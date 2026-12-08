@@ -11,31 +11,34 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/gpt.css">
 <script src="js/icons.js"></script>
 </head>
 <body>
-<div class="stagebg"></div>
+<div class="stagebg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i></div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#c9a24a"/><stop offset="1" stop-color="#a3122a"/></linearGradient></defs></svg>
 
-<div class="dbar">
-  <button class="pillbtn" id="backBtn" disabled><span data-ic="back"></span>Back</button>
-  <span class="sp"></span>
-  <a class="pillbtn" href="admin.html" style="text-decoration:none;color:inherit"><span data-ic="grid"></span>Admin</a>
-  <button class="pillbtn round" data-theme-btn title="Dark or light" onclick="toggleTheme()"></button>
-</div>
-<div class="shell">
-  <!-- left: stories -->
-  <aside class="side left">
-    <div class="brand"><div class="logo"><span>V</span></div><div><h1>Vivaha</h1><small>your wedding, gently planned</small></div></div>
-    <p class="lead">A clickable prototype. Tap anything in the phone, or pick a story below and watch a real conversation play out. Nothing is connected, so explore freely.</p>
-    <div class="zari"></div>
-    <div class="sidehead">Watch a chat story</div>
-    <div id="stories"></div>
-    <a class="adminlink" href="admin.html"><div><b>Open the admin</b><small>Inbox, leads, calendar, tasks · no login</small></div><span class="arr">→</span></a>
+<div class="gpt">
+  <!-- sidebar (ChatGPT-style) -->
+  <aside class="sbar" id="sbar">
+    <div class="sbrand"><div class="logo"><span>V</span></div><div><b>Vivaha</b><small>your wedding, gently planned</small></div><button class="iconb sclose" id="sbClose" aria-label="Close menu"><span data-ic="close"></span></button></div>
+    <button class="newchat" id="newChat"><span data-ic="plus"></span>New chat<kbd>Ctrl N</kbd></button>
+    <nav class="snav" id="snav">
+      <button data-t="0" class="on"><span data-ic="chat"></span>Chat</button>
+      <button data-t="1"><span data-ic="learn"></span>Learn<small>107</small></button>
+      <button data-t="2" id="snavPlan"><span data-ic="plan"></span>My plan<span class="sbadge" id="sbadge">0</span></button>
+    </nav>
+    <div class="shead">Example chats</div>
+    <div class="slist" id="stories"></div>
+    <div class="sfoot">
+      <a class="srow" href="admin.html"><span data-ic="grid"></span>Open the admin<small>no login</small></a>
+      <button class="srow" onclick="toggleTheme()"><span data-theme-btn></span>Dark or light</button>
+      <div class="me2"><div class="ava sm" id="mascotS"></div><div><b>Priya</b><small id="meSub">68 days to go</small></div></div>
+    </div>
   </aside>
+  <div class="sbscrim" id="sbScrim"></div>
 
-  <!-- phone -->
-  <div class="phone"><div class="screen" id="screen">
+  <main class="screen" id="screen">
 
     <!-- intro: how it works -->
     <section class="intro" id="intro">
@@ -67,18 +70,24 @@
     <!-- app -->
     <section class="app" id="app">
       <header class="top">
+        <button class="iconb menub" id="menuBtn" aria-label="Menu"><span data-ic="menu"></span></button>
+        <button class="iconb backb" id="backBtn" data-tip="Back" disabled><span data-ic="back"></span></button>
         <div class="ava" id="mascotT"></div>
-        <div class="tt"><b id="ttl">Malli · Vivaha</b><small id="tsub">14 Feb · Sri Lakshmi Mahal</small></div>
-        <div class="countdown" title="Days to go"><span class="h">♥</span><span id="cd">68</span> days</div>
-        <button class="iconb theme" data-theme-btn onclick="toggleTheme()" title="Dark or light"></button><button class="iconb" id="storyBtn" data-tip="Chat stories"><span data-ic="sparkle"></span></button>
+        <div class="tt"><b id="ttl">Malli <span class="model">wedding planner</span></b><small id="tsub">14 Feb · Sri Lakshmi Mahal</small></div>
+        <div class="countdown" title="Days to go"><span class="h" data-ic="heartf"></span><span id="cd">68</span> days</div>
+        <button class="iconb" id="shareTop" data-tip="Share with family"><span data-ic="share"></span></button>
+        <button class="iconb theme" data-theme-btn onclick="toggleTheme()" data-tip="Dark or light"></button>
       </header>
       <div class="views"><div class="track" id="track">
         <div class="view" data-v="0"><div class="chatwrap">
           <div class="scroll" id="chatScroll"><div class="chat" id="chat"></div></div>
-          <div class="composer">
-            <button class="whisper" id="whisper" data-tip="Ask without your name"><span data-ic="whisper"></span></button>
-            <input id="inp" placeholder="Ask Malli anything…" autocomplete="off">
-            <button class="send" id="send" aria-label="Send"><span data-ic="send"></span></button>
+          <div class="cbox">
+            <div class="composer">
+              <button class="whisper" id="whisper" data-tip="Ask without your name"><span data-ic="whisper"></span></button>
+              <input id="inp" placeholder="Ask Malli anything about your wedding…" autocomplete="off">
+              <button class="send" id="send" aria-label="Send"><span data-ic="send"></span></button>
+            </div>
+            <div class="disc">Malli explains every function. Prices are honest ranges; exact quotes come from the Sivam team.</div>
           </div>
         </div></div>
         <div class="view" data-v="1"><div class="learn" id="learn"></div></div>
@@ -95,24 +104,11 @@
     <div class="scrim" id="scrim"></div>
     <div class="sheet" id="sheet"></div>
     <div class="toast" id="toast"></div>
-  </div></div>
-
-  <!-- right: guide -->
-  <aside class="side right">
-    <div class="tipcard"><b>Things to try</b><ul>
-      <li>Type “will a small stage look cheap?”</li>
-      <li>Tap the heart on a decor card and watch it fly to My plan</li>
-      <li>Open Learn and search “haldi”</li>
-      <li>Play with the stage studio</li>
-      <li>Book a meeting for a keepsake card</li>
-      <li>Tap the lock to ask without your name</li><li>Switch dark and light at the top</li>
-    </ul></div>
-    <div class="tipcard"><b>One honest rule</b><p>Sivam Events &amp; Decoration sells decoration only. Every other service is explained, with market ranges marked “not from Sivam”.</p></div>
-    <div class="tipcard"><b>Prototype only</b><p>No AI, no server, no logins. All chats are scripted, so you can explore every screen safely.</p></div>
-  </aside>
+  </main>
 </div>
 
 <script src="js/art.js"></script>
+<script src="js/pics.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>

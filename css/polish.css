@@ -196,3 +196,18 @@ body,.card,.msg,.tile,.scard,.chip,.btn.ghost,.composer,.tabs,.top,.sheet,.box,.
 [data-theme=dark] .p-hot{background:#4a1420;color:#ffb3c0}
 [data-theme=dark] .p-new{background:#1d2a4a;color:#a9c0ff}
 [data-theme=dark] .p-booked{background:#123a31;color:#9fe0c9}
+/* item pictures */
+.pic2{animation:picin .7s var(--spring) both}
+@keyframes picin{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.pic2 .tw{animation:twinkle 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.pic2 .fl2{transform-box:fill-box;transform-origin:bottom;animation:flick .7s ease-in-out infinite alternate}
+.pic2 .pt2{animation:drift 5s linear infinite}
+.pic2 .st{animation:float 2.4s ease-in-out infinite}
+.tile .pic,.scard .pic{padding:6px 8px 0}
+.tile.sv .pic,.scard.sv .pic,.sheet .shero.sv{background:linear-gradient(160deg,#fff4ef,#f9dccd)}
+.tile:not(.sv) .pic,.scard:not(.sv) .pic,.sheet .shero:not(.sv){background:linear-gradient(160deg,#fffaf1,#f3e6c6)}
+.tile.sv:hover .pic,.scard.sv:hover .pic{background:linear-gradient(160deg,#fde8ec,#f7c9d2)}
+.tile.sv{border-top:3px solid var(--red)}
+.scard.sv{border-top:3px solid var(--red)}
+[data-theme=dark] .tile .pic,[data-theme=dark] .scard .pic,[data-theme=dark] .sheet .shero{background:radial-gradient(120% 90% at 50% 20%,#3a2414,#1d120b)!important}
+.sheet .shero{padding:10px 20px 0}

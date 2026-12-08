@@ -20,7 +20,7 @@ const mascot = (sz = 74) => `<svg viewBox="0 0 80 80" width="${sz}" height="${sz
   <circle cx="31" cy="44" r="2.8" fill="#f29aa8" opacity=".75"/><circle cx="49" cy="44" r="2.8" fill="#f29aa8" opacity=".75"/>
   <path d="M36 45q4 4 8 0" fill="none" stroke="#3a0a12" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 $('#mascotW').innerHTML = mascot(74);
-$('#mascotT').innerHTML = mascot(34);
+$('#mascotT').innerHTML = mascot(34); $('#mascotS').innerHTML = mascot(30);
 const ldr = `<svg class="ldr" viewBox="0 0 24 24"><path pathLength="1" d="M12 19c-2.5-3-2.5-8 0-12 2.5 4 2.5 9 0 12z"/><path pathLength="1" d="M12 19c-4-.5-7-3.5-8-8 4 .5 7 3.5 8 8z"/><path pathLength="1" d="M12 19c4-.5 7-3.5 8-8-4 .5-7 3.5-8 8z"/><path pathLength="1" d="M5 21.5h14"/></svg>`;
 
 /* ---------- welcome ---------- */
@@ -44,21 +44,26 @@ $('#wgo').onclick = () => enter(false);
 $('#wskip').onclick = e => { e.preventDefault(); enter(true); };
 function updateHeader() {
   $('#tsub').textContent = (S.date ? S.date[0].replace(' 2027', '') : 'Date not fixed') + ' · ' + (S.hall ? S.hall.name : 'Mahal not set');
-  $('#cd').textContent = S.date ? S.days : '♡';
+  $('#cd').textContent = S.date ? S.days : '–'; $('#meSub').textContent = S.date ? S.days + ' days to go' : 'Date not fixed yet';
 }
 
 /* ---------- tabs ---------- */
 let tab = 0;
-const go = t => { tab = t; $('#track').style.transform = `translateX(-${t * 33.3334}%)`; $('#ind').style.transform = `translateX(${t * 100}%)`; $$('#tabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === t)); if (t === 1) renderLearn(); if (t === 2) renderPlan(); };
+const go = t => { tab = t; $$('#snav button').forEach(b => b.classList.toggle('on', +b.dataset.t === t)); closeDrawer(); $('#track').style.transform = `translateX(-${t * 33.3334}%)`; $('#ind').style.transform = `translateX(${t * 100}%)`; $$('#tabs button').forEach(b => b.classList.toggle('on', +b.dataset.t === t)); if (t === 1) renderLearn(); if (t === 2) renderPlan(); };
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.t); });
+$('#snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (+b.dataset.t !== tab) tabHist.push(tab); go(+b.dataset.t); } });
+const openDrawer = () => { $('#sbar').classList.add('on'); $('#sbScrim').classList.add('on'); };
+function closeDrawer() { $('#sbar').classList.remove('on'); $('#sbScrim').classList.remove('on'); }
+$('#menuBtn').onclick = openDrawer; $('#sbClose').onclick = closeDrawer; $('#sbScrim').onclick = closeDrawer;
 
 /* ---------- effects ---------- */
 let tt;
 const toast = (t) => { const x = $('#toast'); x.textContent = t; x.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => x.classList.remove('on'), 2200); };
 const rel = (node) => { const r = node.getBoundingClientRect(), m = screen.getBoundingClientRect(); return { x: r.left - m.left + r.width / 2, y: r.top - m.top + r.height / 2 }; };
 const burst = (node) => { if (reduce) return; const p = rel(node); for (let i = 0; i < 12; i++) { const s = document.createElement('span'); s.className = 'petal'; s.style.background = ['#a3122a', '#c9a24a', '#f7c6d0'][i % 3]; s.style.left = p.x - 4 + 'px'; s.style.top = p.y - 4 + 'px'; const a = i / 12 * Math.PI * 2; s.style.setProperty('--dx', Math.cos(a) * (28 + Math.random() * 26) + 'px'); s.style.setProperty('--dy', Math.sin(a) * (28 + Math.random() * 26) + 'px'); screen.appendChild(s); setTimeout(() => s.remove(), 950); } };
-const bumpBadge = () => { const b = $('#pbadge'); b.textContent = S.items.size + S.check.size; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };
-const fly = (node) => { const a = rel(node), b = rel($('#planTab')); if (reduce) { bumpBadge(); return; } const f = document.createElement('span'); f.className = 'flyer'; f.style.left = a.x - 13 + 'px'; f.style.top = a.y - 13 + 'px'; screen.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.x - a.x}px,${b.y - a.y}px) scale(.4)`; f.style.opacity = .3; })); setTimeout(() => { f.remove(); bumpBadge(); }, 780); };
+const bumpBadge = () => ['#pbadge', '#sbadge'].forEach(id => { const b = $(id); b.textContent = S.items.size + S.check.size; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); });
+const planTarget = () => $('#tabs').offsetParent ? $('#planTab') : $('#snavPlan');
+const fly = (node) => { const a = rel(node), b = rel(planTarget()); if (reduce) { bumpBadge(); return; } const f = document.createElement('span'); f.className = 'flyer'; f.style.left = a.x - 13 + 'px'; f.style.top = a.y - 13 + 'px'; screen.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.x - a.x}px,${b.y - a.y}px) scale(.4)`; f.style.opacity = .3; })); setTimeout(() => { f.remove(); bumpBadge(); }, 780); };
 const confetti = () => { if (reduce) return; for (let i = 0; i < 46; i++) { const c = document.createElement('span'); c.className = 'conf'; c.style.left = Math.random() * 100 + '%'; c.style.background = ['#c9a24a', '#a3122a', '#f7c6d0', '#e8c874', '#fff'][i % 5]; c.style.borderRadius = i % 2 ? '50%' : '2px'; c.style.setProperty('--sx', (Math.random() - .5) * 120 + 'px'); c.style.animationDuration = 1.8 + Math.random() * 1.6 + 's'; c.style.animationDelay = Math.random() * .5 + 's'; screen.appendChild(c); setTimeout(() => c.remove(), 4200); } };
 const countUp = (node, to, ms = 700) => { if (reduce) { node.textContent = money(to); return; } const from = +(node.dataset.v || 0), t0 = performance.now(); node.dataset.v = to; const st = x => { const q = Math.min(1, (x - t0) / ms), v = from + (to - from) * (1 - Math.pow(1 - q, 3)); node.textContent = money(Math.round(v / 100) * 100); if (q < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); };
 
@@ -72,8 +77,19 @@ class Cancel extends Error {}
 const sleep = (ms, tk = token) => new Promise((res, rej) => setTimeout(() => tk === token ? res() : rej(new Cancel()), reduce ? Math.min(ms, 60) : ms));
 const scrollDown = () => requestAnimationFrame(() => scroller.scrollTo({ top: scroller.scrollHeight, behavior: reduce ? 'auto' : 'smooth' }));
 const add = (node) => { chat.appendChild(node); scrollDown(); return node; };
-const LOAD = ['Planning your wedding…', 'Checking your mahal…', 'Picking flowers for your stage…', 'Matching colours to your saree…', 'Writing your wedding plan…', 'Thinking like a wedding planner…'];
-const typing = async (txt, ms = 900) => { const t = add(el(`<div class="typing">${ldr}<div class="lt"><span>${txt || LOAD[Math.floor(Math.random() * LOAD.length)]}</span><div class="bar"></div></div></div>`)); await sleep(ms); t.remove(); };
+const LOADS = {
+  general: ['Planning your wedding…', 'Thinking like a wedding planner…', 'Counting the days to your muhurtham…', 'Asking the elders for advice…', 'Writing your wedding plan…'],
+  decor: ['Picking flowers for your stage…', 'Stringing jasmine for your garlands…', 'Sketching your stage…', 'Lighting the diyas…', 'Matching colours to your saree…'],
+  cost: ['Adding up honest prices…', 'Checking prices for your hall…', 'Finding smart ways to save…'],
+  book: ['Finding free slots with the team…', 'Getting your keepsake card ready…', 'Saving your meeting…'],
+  haldi: ['Mixing the haldi…', 'Hanging the marigolds…', 'Setting up the swing…'],
+  learn: ['Opening the wedding book…', 'Remembering every ritual…', 'Drawing each function in gold…'],
+  memory: ['Remembering what you said…', 'Reading your wedding board…', 'Checking what Amma liked…'],
+  person: ['Calling the Sivam team…', 'Finding someone who can help…']
+};
+let CTX = 'general';
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const typing = async (txt, ms = 900) => { const set = LOADS[CTX] || LOADS.general, first = txt || pick(set); const t = add(el(`<div class="typing">${ldr}<div class="lt"><span>${first}</span><div class="bar"></div></div></div>`)); if (ms > 1100) { await sleep(ms / 2); const sp = t.querySelector('span'); sp.style.opacity = 0; await sleep(180); sp.textContent = pick(set.filter(x => x !== first).concat(LOADS.general.filter(x => x !== first)).slice(0, 6)); sp.style.opacity = 1; await sleep(ms / 2 - 180); } else await sleep(ms); t.remove(); };
 const bot = async (html, o = {}) => { await typing(o.lo, o.ms || 700 + Math.min(1400, html.length * 9)); return add(el(`<div class="msg bot">${html}<div class="mact"><button data-tip="Copy" data-m="copy">${ic('copy')}</button><button data-tip="Love it" data-m="love">${ic('heart')}</button><button data-tip="Helpful" data-m="good">${ic('thumb')}</button><button data-tip="Say it again" data-m="again">${ic('refresh')}</button></div></div>`)); };
 chat.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m, msg = b.closest('.msg');
   if (m === 'copy') { navigator.clipboard?.writeText(msg.firstChild.textContent || msg.textContent).catch(() => {}); toast('Copied'); }
@@ -160,22 +176,27 @@ const readiness = () => { let p = 10; if (S.date) p += 15; if (S.hall) p += 15; 
 
 /* ---------- scripts ---------- */
 const SCR = {};
-SCR.welcome = async () => {
-  chat.innerHTML = '<div class="day">Today</div>';
+SCR.welcome = async () => { CTX = 'general';
+  chat.innerHTML = '';
+  add(el(`<div class="chero"><div class="mascot">${mascot(64)}</div><h2>${S.date ? 'Vanakkam! Let’s plan your wedding' : 'Vanakkam! What shall we plan?'}</h2><p>${S.date ? (S.hall ? S.hall.name + ' · ' : '') + S.date[0] + ' · ' + S.days + ' days to go' : 'Ask anything. I explain every function, in simple words.'}</p></div>`));
+  const QC = [['stage', 'Decoration ideas', 'for my stage and entrance', 'Show me decoration ideas', 'decor'], ['help', 'Will a small stage look cheap?', 'an honest answer', 'Will a small stage look cheap?', 'smallstage'], ['rupee', 'What will it cost?', 'simple price ranges', 'What will it cost?', 'cost'], ['learn', 'Explain the functions', 'all 18, in order', 'Explain all the functions', 'learnfun']];
+  const qc = add(el(`<div class="qcards">${QC.map((q, i) => `<button class="qcard" data-i="${i}">${ic(q[0])}<span><b>${q[1]}</b><small>${q[2]}</small></span></button>`).join('')}</div>`));
+  qc.onclick = e => { const b = e.target.closest('.qcard'); if (!b) return; const q = QC[+b.dataset.i]; qc.style.display = 'none'; me(q[3]); runFlow(SCR[q[4]]); };
+  await sleep(600);
   await bot(`Vanakkam${S.date ? '' : ' ma'}! 🌸 I’m <b>Malli</b>. I know a lot about Tamil weddings, and I’ll never push you to buy anything.`, { lo: 'Planning your wedding…' });
   if (S.date) { await bot('First, your date. Look how close it is!'); C.date(); await sleep(900); }
   if (S.hall) { await bot(`And I know <b>${S.hall.name}</b> well.`); C.hall(); await sleep(700); }
-  await bot('What would you like to start with?');
-  chips([['✿ Show me decoration ideas', 'decor'], ['♡ Pick my functions', 'functions'], ['🤔 Will a small stage look cheap?', 'smallstage'], ['₹ What will it cost?', 'cost'], ['📚 Explain all the functions', 'learnfun']]);
+  await bot('Pick a card above, or tell me what’s on your mind.');
+  chips([['♡ Pick my functions', 'functions'], ['✦ Design my stage', 'studio']]);
 };
-SCR.decor = async () => {
+SCR.decor = async () => { CTX = 'decor';
   await bot(`For ${S.hall ? S.hall.name : 'your hall'}, these four look stunning. Tap ♥ to save any you love.`, { lo: 'Picking pretty ideas…' });
   C.svc(['Stage decoration', 'Entrance arch', 'Welcome name board', 'Fresh flower decor', 'Swing (oonjal)', 'Couple entry']);
   await sleep(1000);
   C.fact('Stage decor shows up in almost every wedding photo. If you splurge on one thing, make it the stage.', 'stage');
   chips([['✦ Design my own stage', 'studio'], ['🌼 Haldi and mehendi ideas', 'haldi'], ['₹ How much for all this?', 'cost'], ['📅 Book a meeting', 'book']]);
 };
-SCR.functions = async () => {
+SCR.functions = async () => { CTX = 'learn';
   await bot('Tap every function you’re planning. Even small ones like nalangu count! ✿');
   await C.funcs();
   const n = S.funcs.size;
@@ -183,7 +204,7 @@ SCR.functions = async () => {
   if (S.funcs.has('haldi') || S.funcs.has('mehendi')) C.fact('Haldi and mehendi can share one setup if they’re on the same day. It saves about 30 percent on decor.', 'marigold');
   chips([['✿ Decoration ideas', 'decor'], ['✦ Design my stage', 'studio'], ['♡ Help me shape my plan', 'about']]);
 };
-SCR.smallstage = async () => {
+SCR.smallstage = async () => { CTX = 'decor';
   await bot('Honestly? No! 💛 Don’t worry ma. A small stage looks cheap only when it’s empty.', { lo: 'Thinking about your hall…' });
   await bot(`Three tricks: go <b>tall</b> instead of wide, use <b>layered flowers</b>, and add <b>warm lights</b> behind. ${S.hall ? S.hall.name + ' has a high ceiling, so height works beautifully.' : ''}`);
   C.svc(['Stage decoration', 'Lighting and fairy lights', 'Ceiling and drape decor']);
@@ -191,13 +212,13 @@ SCR.smallstage = async () => {
   C.fact('9 brides asked this same question this week. You’re not alone! 🫶', 'heart');
   chips([['✦ Try it in the stage studio', 'studio'], ['₹ What does a stage cost?', 'cost']]);
 };
-SCR.studio = async () => {
+SCR.studio = async () => { CTX = 'decor';
   await bot('Welcome to your stage studio! Tap a style, flowers and a mood. The price moves with you. ✨', { lo: 'Setting up the studio…' });
   C.studio();
   await sleep(500);
   chips([['♡ Help me shape my plan', 'about'], ['📅 Show me real samples', 'book']]);
 };
-SCR.cost = async () => {
+SCR.cost = async () => { CTX = 'cost';
   S.priceAsks++;
   await bot('Honest answer: it depends on 3 things. Size of hall, real or artificial flowers, and how many functions.', { lo: 'Adding up typical prices…' });
   C.compare([['Look', 'Decor range', 'Feels like'], ['Simple & sweet', '₹40k–80k', 'Cosy, pretty'], ['Classic', '₹80k–1.5L', 'Grand photos'], ['Royal', '₹1.5L–3L+', 'Movie set']]);
@@ -205,13 +226,13 @@ SCR.cost = async () => {
   await bot('These are Sivam’s ranges for decoration. Exact quote only after we see your plan, so no surprises later.');
   chips(S.priceAsks > 1 ? [['📅 Get my exact quote', 'book'], ['✦ Design my stage', 'studio']] : [['♡ Help me shape my plan', 'about'], ['✦ Design my stage', 'studio'], ['🍛 What about catering?', 'catering']]);
 };
-SCR.about = async () => {
+SCR.about = async () => { CTX = 'memory';
   await bot('Three tiny questions, then I can show much better ideas. Skip anything you like ♡');
   await C.about();
   await bot(`Got it! ${S.about.budget === 'Under ₹1L' ? 'Under ₹1L can still look gorgeous. I’ll pick smart ideas that photograph big.' : 'Lovely, that gives us room for a beautiful stage and entrance.'} Your plan is <b>${readiness()}% ready</b>.`);
   chips([['👨‍👩‍👧 Share with Amma & Appa', 'share'], ['📅 Book a meeting', 'book']]);
 };
-SCR.share = async () => {
+SCR.share = async () => { CTX = 'memory';
   await bot('Want Amma and Appa to see your board? They can heart designs too 😄');
   await C.share();
   ev('Shared your board with family');
@@ -220,7 +241,7 @@ SCR.share = async () => {
   await bot('Amma loves the temple stage! 💛 That’s a good sign.');
   chips([['📅 Book a meeting', 'book'], ['✿ More ideas', 'decor']]);
 };
-SCR.book = async () => {
+SCR.book = async () => { CTX = 'book';
   await bot('See real samples and get an exact quote. Pick a time that suits you ✨', { lo: 'Finding free slots…' });
   await C.book();
   ev(`Meeting booked · ${S.booked.day}, ${S.booked.time} · ${S.booked.place}`);
@@ -232,7 +253,7 @@ SCR.book = async () => {
   chips([['⏩ Skip to after the meeting', 'after'], ['✿ Keep exploring', 'decor']]);
   renderPlan();
 };
-SCR.after = async () => {
+SCR.after = async () => { CTX = 'book';
   ev('The next evening');
   await bot('How was your meeting with the Sivam team? ✨');
   const n = await C.rating();
@@ -241,20 +262,20 @@ SCR.after = async () => {
   await C.quote();
   await bot('Congratulations! 🎉 Your decoration is booked. I’ll keep helping with everything else, for free.');
 };
-SCR.haldi = async () => {
+SCR.haldi = async () => { CTX = 'haldi';
   await bot('Haldi and mehendi are my favourite! 🌼 Bright, playful and so photogenic.', { lo: 'Picking sunny ideas…' });
   C.svc(['Haldi backdrop', 'Swing (oonjal)', 'Mehendi seating setup', 'Flower jewellery', 'Balloon decor']);
   await sleep(700);
   C.fact(V.functions.find(f => f.id === 'mehendi').tip, 'henna');
   chips([['🌸 Pastel or yellow?', async () => { await bot('Yellow is classic and cheerful. Pastel pink with white jasmine is trending and looks dreamy on camera. Both are ₹15k to ₹45k.'); chips([['✿ Show me in Learn', () => { go(1); setLearn('services', 'decor', 'haldi'); }], ['📅 Book a meeting', 'book']]); }], ['✿ More decor', 'decor']]);
 };
-SCR.learnfun = async () => {
+SCR.learnfun = async () => { CTX = 'learn';
   await bot('A Tamil wedding has up to 18 functions! Here are a few. The full list with pictures is in <b>Learn</b> ✿');
   const w = add(el(`<div class="hscroll">${['nichayam', 'nalangu', 'haldi', 'kasi', 'muhurtham', 'reception'].map((id, i) => { const f = V.functions.find(x => x.id === id); return `<div class="scard" style="--i:${i}" data-f="${id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${f.name}</b><small>${f.sub}</small><div class="acts"><button>Read more</button></div></div></div>`; }).join('')}</div>`));
   w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); };
   chips([['📚 Open Learn', () => go(1)], ['♡ Pick my functions', 'functions']]);
 };
-SCR.catering = async () => {
+SCR.catering = async () => { CTX = 'cost';
   await bot('Catering isn’t something Sivam sells, but I’ll explain it honestly 🍛', { lo: 'Checking market prices…' });
   await bot('Usually <b>₹350 to ₹1,200 per plate</b>. Banana leaf meals are classic; live counters add fun. Ask caterers about tasting and leftovers.');
   C.svc(['Catering', 'Live food counters', 'Early morning tiffin']);
@@ -262,7 +283,7 @@ SCR.catering = async () => {
   await bot('<small style="color:var(--mute)">Market ranges, not from Sivam. Tap ♥ to add to your checklist.</small>');
   chips([['✿ Dining hall decor ideas', async () => { C.svc(['Dining hall decor', 'Table centrepieces']); }], ['₹ Total cost help', 'cost']]);
 };
-SCR.person = async () => {
+SCR.person = async () => { CTX = 'person';
   ev('Malli called the Sivam team · they got a WhatsApp alert');
   await team('Hi! This is Meena from the Sivam team 😊 How can I help?');
   chips([['Can we see real jasmine samples?', async () => { await team('Of course! We have them at the studio this Saturday. Shall I book you?'); chips([['Yes please!', 'book']]); }]]);
@@ -287,7 +308,7 @@ $('#inp').addEventListener('keydown', e => { if (e.key === 'Enter') sendTyped();
 $('#whisper').onclick = () => { S.whisper = !S.whisper; $('#whisper').classList.toggle('on', S.whisper); $('#inp').placeholder = S.whisper ? 'Ask anything, anonymously…' : 'Ask Malli anything…'; toast(S.whisper ? 'Whisper mode: no name attached' : 'Whisper mode off'); };
 
 /* ---------- stories (example chats that play themselves) ---------- */
-const story = (fn) => async () => { go(0); chat.innerHTML = '<div class="day">Story</div>'; await fn(); };
+const story = (fn) => async () => { CTX = 'general'; go(0); chat.innerHTML = '<div class="day">Story</div>'; await fn(); };
 const STORIES = [
   ['flower', 'Priya’s first visit', 'Date, hall, ideas and a stage', story(async () => { S.date = dates[0]; S.hall = V.halls[0]; updateHeader(); await SCR.welcome(); await sleep(1200); await typeInto('Show me decoration ideas'); await SCR.decor(); })],
   ['help', 'Will a small stage look cheap?', 'A worried bride, a kind answer', story(async () => { await typeInto('will a small stage look cheap? my hall is small 🙈'); await SCR.smallstage(); })],
@@ -305,9 +326,11 @@ const STORIES = [
   ['person', 'Talk to a real person', 'The team steps in', story(async () => { await typeInto('can I talk to someone?'); await SCR.person(); })]
 ];
 $('#stories').innerHTML = STORIES.map((s, i) => `<button class="story" data-i="${i}"><span class="em">${ic(s[0])}</span><span><b>${s[1]}</b><small>${s[2]}</small></span><span class="play">${ic('play')}</span></button>`).join('');
-const playStory = (i) => { $('#intro').classList.add('gone'); $$('.story').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); $('#welcome').classList.add('gone'); updateHeader(); closeSheet(); runFlow(STORIES[i][3]); };
+const playStory = (i) => { $('#intro').classList.add('gone'); closeDrawer(); $$('.story').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); $('#welcome').classList.add('gone'); updateHeader(); closeSheet(); runFlow(STORIES[i][3]); };
 $('#stories').addEventListener('click', e => { const b = e.target.closest('.story'); if (b) playStory(+b.dataset.i); });
-$('#storyBtn').onclick = () => openSheet(`<div class="grab"></div><div class="sb"><h3>Chat stories</h3><div class="sub">Watch a conversation play out</div><div style="margin-top:12px">${STORIES.map((s, i) => `<button class="story" data-i="${i}"><span class="em">${ic(s[0])}</span><span><b>${s[1]}</b><small>${s[2]}</small></span><span class="play">${ic('play')}</span></button>`).join('')}</div><a class="adminlink" href="admin.html"><div><b>Open the admin</b><small>No login needed</small></div><span class="arr">→</span></a></div>`, sh => sh.addEventListener('click', e => { const b = e.target.closest('.story'); if (b) playStory(+b.dataset.i); }));
+$('#shareTop').onclick = () => { go(0); me('Can my family see my plan?'); runFlow(SCR.share); };
+$('#newChat').onclick = () => { closeSheet(); $$('.story').forEach(b => b.classList.toggle('on', false)); go(0); runFlow(SCR.welcome); };
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && $('#intro').classList.contains('gone')) { e.preventDefault(); $('#newChat').click(); } });
 
 /* ---------- sheet ---------- */
 const sheet = $('#sheet'), scrim = $('#scrim');

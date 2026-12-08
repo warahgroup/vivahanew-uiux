@@ -51,6 +51,7 @@ const P = {
   ring: '<circle cx="12" cy="14.5" r="5.5"/><path d="M9.5 6l2.5-2.5L14.5 6 12 8.5z"/>',
   mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/>',
   info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5"/><path d="M12 8h.01" stroke-width="2.6"/>',
+  menu: '<path d="M4 7h16M4 12h10M4 17h16"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'
 };
 window.ICONS = P;

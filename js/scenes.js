@@ -27,6 +27,8 @@ const BG = {
 const SPOTS = { decor: [110, 34, 100], flowers: [116, 52, 88], photo: [56, 56, 64], beauty: [115, 50, 90], food: [124, 78, 72], music: [115, 60, 90], rituals: [115, 56, 92], invites: [118, 48, 84], guests: [126, 100, 66], func: [116, 34, 88] };
 
 window.scene = (item, kind) => {
+  const pc = window.picFor && window.picFor(item, kind);
+  if (pc) return `<svg class="scene pic2 sc-${kind || item.group || 'decor'}" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="80" cy="96" rx="70" ry="6" fill="#c9a24a" opacity=".12"/>${pc}</svg>`;
   const k = kind || item.group || 'decor';
   const [x, y, s] = SPOTS[k] || SPOTS.decor;
   const extra = k === 'func' ? couple(64, 176, .95) + couple(232, 176, .95) : '';
