@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vivaha · your wedding, gently planned</title>
+<meta name="description" content="Vivaha: a chat-first wedding planner. Clickable prototype with mock data.">
+<meta name="theme-color" content="#5b0e23">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235b0e23'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e8c874' font-family='Georgia'%3EV%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="stagebg"></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#c9a24a"/><stop offset="1" stop-color="#a3122a"/></linearGradient></defs></svg>
+
+<div class="shell">
+  <!-- left: stories -->
+  <aside class="side left">
+    <div class="brand"><div class="logo"><span>V</span></div><div><h1>Vivaha</h1><small>your wedding, gently planned</small></div></div>
+    <p class="lead">A clickable prototype. Tap anything in the phone, or pick a story below and watch a real conversation play out. Nothing is connected, so explore freely.</p>
+    <div class="zari"></div>
+    <div class="sidehead">Watch a chat story</div>
+    <div id="stories"></div>
+    <a class="adminlink" href="admin.html"><div><b>Open the admin</b><small>Inbox, leads, calendar, tasks · no login</small></div><span class="arr">→</span></a>
+  </aside>
+
+  <!-- phone -->
+  <div class="phone"><div class="screen" id="screen">
+
+    <!-- welcome -->
+    <section class="welcome" id="welcome">
+      <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#e8c874" stroke-width=".6"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="44"/></g><g id="mpet"></g></svg>
+      <div class="hi">
+        <div class="mascot" id="mascotW"></div>
+        <small>Vanakkam, bride-to-be ✿</small>
+        <h2>Vivaha</h2>
+        <p>I’m <b>Malli</b>, your wedding friend. Tell me two little things and I’ll plan the whole wedding with you.</p>
+      </div>
+      <div class="wform">
+        <div class="row"><label>When is the big day?</label>
+          <div class="chips" id="wdates"></div></div>
+        <div class="row"><label>Which mahal?</label>
+          <select id="whall"></select></div>
+        <button class="btn full red" id="wgo">Start planning ♡</button>
+        <a href="#" class="skipl" id="wskip">Just looking around, skip for now</a>
+      </div>
+    </section>
+
+    <!-- app -->
+    <section class="app" id="app">
+      <header class="top">
+        <div class="ava" id="mascotT"></div>
+        <div class="tt"><b id="ttl">Malli · Vivaha</b><small id="tsub">14 Feb · Sri Lakshmi Mahal</small></div>
+        <div class="countdown" title="Days to go"><span class="h">♥</span><span id="cd">68</span> days</div>
+        <button class="iconb" id="storyBtn" title="Chat stories">✦</button>
+      </header>
+      <div class="views"><div class="track" id="track">
+        <div class="view" data-v="0"><div class="chatwrap">
+          <div class="scroll" id="chatScroll"><div class="chat" id="chat"></div></div>
+          <div class="composer">
+            <button class="whisper" id="whisper" title="Ask without your name">🤫</button>
+            <input id="inp" placeholder="Ask Malli anything…" autocomplete="off">
+            <button class="send" id="send" aria-label="Send">➤</button>
+          </div>
+        </div></div>
+        <div class="view" data-v="1"><div class="learn" id="learn"></div></div>
+        <div class="view" data-v="2"><div class="plan" id="plan"></div></div>
+      </div></div>
+      <nav class="tabs" id="tabs">
+        <span class="ind" id="ind"></span>
+        <button data-t="0" class="on"><span class="ic">💬</span>Chat</button>
+        <button data-t="1"><span class="ic">✿</span>Learn</button>
+        <button data-t="2" id="planTab"><span class="ic">♡</span>My plan<span class="badge" id="pbadge">0</span></button>
+      </nav>
+    </section>
+
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
+  </div></div>
+
+  <!-- right: guide -->
+  <aside class="side right">
+    <div class="tipcard"><b>Things to try ✨</b><ul>
+      <li>Type “will a small stage look cheap?”</li>
+      <li>Tap ♡ on a decor card and watch it fly to My plan</li>
+      <li>Open Learn and search “haldi”</li>
+      <li>Play with the stage studio</li>
+      <li>Book a meeting for a keepsake card</li>
+      <li>Tap 🤫 to ask without your name</li>
+    </ul></div>
+    <div class="tipcard"><b>One honest rule</b><p>Sivam Events &amp; Decoration sells decoration only. Every other service is explained, with market ranges marked “not from Sivam”.</p></div>
+    <div class="tipcard"><b>Prototype only</b><p>No AI, no server, no logins. All chats are scripted, so you can explore every screen safely.</p></div>
+  </aside>
+</div>
+
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
