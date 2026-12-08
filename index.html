@@ -10,11 +10,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/polish.css">
+<script src="js/icons.js"></script>
 </head>
 <body>
 <div class="stagebg"></div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#c9a24a"/><stop offset="1" stop-color="#a3122a"/></linearGradient></defs></svg>
 
+<div class="dbar">
+  <button class="pillbtn" id="backBtn" disabled><span data-ic="back"></span>Back</button>
+  <span class="sp"></span>
+  <a class="pillbtn" href="admin.html" style="text-decoration:none;color:inherit"><span data-ic="grid"></span>Admin</a>
+  <button class="pillbtn round" data-theme-btn title="Dark or light" onclick="toggleTheme()"></button>
+</div>
 <div class="shell">
   <!-- left: stories -->
   <aside class="side left">
@@ -29,21 +37,29 @@
   <!-- phone -->
   <div class="phone"><div class="screen" id="screen">
 
+    <!-- intro: how it works -->
+    <section class="intro" id="intro">
+      <button class="skip" id="introSkip">Skip</button>
+      <div class="slides" id="slides"></div>
+      <div class="ifoot"><div class="idots" id="idots"></div><button class="btn red" id="introNext">Next</button></div>
+    </section>
+
     <!-- welcome -->
     <section class="welcome" id="welcome">
       <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#e8c874" stroke-width=".6"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="44"/></g><g id="mpet"></g></svg>
       <div class="hi">
         <div class="mascot" id="mascotW"></div>
-        <small>Vanakkam, bride-to-be ✿</small>
+        <small>Vanakkam, bride-to-be</small>
         <h2>Vivaha</h2>
         <p>I’m <b>Malli</b>, your wedding friend. Tell me two little things and I’ll plan the whole wedding with you.</p>
       </div>
       <div class="wform">
+        <div class="steps3"><span>1 · How it works</span><span class="on">2 · Date and mahal</span><span>3 · Chat</span></div>
         <div class="row"><label>When is the big day?</label>
           <div class="chips" id="wdates"></div></div>
         <div class="row"><label>Which mahal?</label>
           <select id="whall"></select></div>
-        <button class="btn full red" id="wgo">Start planning ♡</button>
+        <button class="btn full red" id="wgo">Start planning</button>
         <a href="#" class="skipl" id="wskip">Just looking around, skip for now</a>
       </div>
     </section>
@@ -54,15 +70,15 @@
         <div class="ava" id="mascotT"></div>
         <div class="tt"><b id="ttl">Malli · Vivaha</b><small id="tsub">14 Feb · Sri Lakshmi Mahal</small></div>
         <div class="countdown" title="Days to go"><span class="h">♥</span><span id="cd">68</span> days</div>
-        <button class="iconb" id="storyBtn" title="Chat stories">✦</button>
+        <button class="iconb theme" data-theme-btn onclick="toggleTheme()" title="Dark or light"></button><button class="iconb" id="storyBtn" data-tip="Chat stories"><span data-ic="sparkle"></span></button>
       </header>
       <div class="views"><div class="track" id="track">
         <div class="view" data-v="0"><div class="chatwrap">
           <div class="scroll" id="chatScroll"><div class="chat" id="chat"></div></div>
           <div class="composer">
-            <button class="whisper" id="whisper" title="Ask without your name">🤫</button>
+            <button class="whisper" id="whisper" data-tip="Ask without your name"><span data-ic="whisper"></span></button>
             <input id="inp" placeholder="Ask Malli anything…" autocomplete="off">
-            <button class="send" id="send" aria-label="Send">➤</button>
+            <button class="send" id="send" aria-label="Send"><span data-ic="send"></span></button>
           </div>
         </div></div>
         <div class="view" data-v="1"><div class="learn" id="learn"></div></div>
@@ -70,9 +86,9 @@
       </div></div>
       <nav class="tabs" id="tabs">
         <span class="ind" id="ind"></span>
-        <button data-t="0" class="on"><span class="ic">💬</span>Chat</button>
-        <button data-t="1"><span class="ic">✿</span>Learn</button>
-        <button data-t="2" id="planTab"><span class="ic">♡</span>My plan<span class="badge" id="pbadge">0</span></button>
+        <button data-t="0" class="on"><span class="ic" data-ic="chat"></span>Chat</button>
+        <button data-t="1"><span class="ic" data-ic="learn"></span>Learn</button>
+        <button data-t="2" id="planTab"><span class="ic" data-ic="plan"></span>My plan<span class="badge" id="pbadge">0</span></button>
       </nav>
     </section>
 
@@ -83,13 +99,13 @@
 
   <!-- right: guide -->
   <aside class="side right">
-    <div class="tipcard"><b>Things to try ✨</b><ul>
+    <div class="tipcard"><b>Things to try</b><ul>
       <li>Type “will a small stage look cheap?”</li>
-      <li>Tap ♡ on a decor card and watch it fly to My plan</li>
+      <li>Tap the heart on a decor card and watch it fly to My plan</li>
       <li>Open Learn and search “haldi”</li>
       <li>Play with the stage studio</li>
       <li>Book a meeting for a keepsake card</li>
-      <li>Tap 🤫 to ask without your name</li>
+      <li>Tap the lock to ask without your name</li><li>Switch dark and light at the top</li>
     </ul></div>
     <div class="tipcard"><b>One honest rule</b><p>Sivam Events &amp; Decoration sells decoration only. Every other service is explained, with market ranges marked “not from Sivam”.</p></div>
     <div class="tipcard"><b>Prototype only</b><p>No AI, no server, no logins. All chats are scripted, so you can explore every screen safely.</p></div>
@@ -97,6 +113,7 @@
 </div>
 
 <script src="js/art.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>

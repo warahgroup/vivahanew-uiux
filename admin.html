@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="css/polish.css">
+<script src="js/icons.js"></script>
 </head>
 <body>
 <div class="stagebg"></div>
@@ -19,9 +21,9 @@
   </nav>
   <div class="main">
     <header class="abar">
-      <h2 id="vtitle">Today</h2>
-      <div class="cmd" id="cmdOpen"><span>⌘</span><span class="t">Ask or do anything… “remind me to call Arun 10am”</span><kbd>Ctrl K</kbd></div>
-      <button class="iconb bell" id="bell" title="Alerts">🔔<span class="dot" id="belln">4</span></button>
+      <button class="pillbtn back2" id="aback" disabled><span data-ic="back"></span>Back</button><h2 id="vtitle">Today</h2>
+      <div class="cmd" id="cmdOpen"><span data-ic="cmd"></span><span class="t">Ask or do anything… “remind me to call Arun 10am”</span><kbd>Ctrl K</kbd></div>
+      <button class="iconb" data-theme-btn onclick="toggleTheme()" data-tip="Dark or light"></button><button class="iconb bell" id="bell" data-tip="Alerts"><span data-ic="bell"></span><span class="dot" id="belln">4</span></button>
       <div class="me" title="Sivam">S</div>
     </header>
     <div class="body" id="body"></div>
