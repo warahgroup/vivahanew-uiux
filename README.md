@@ -38,4 +38,4 @@ One Cloudflare Worker serves the app and the API. Files:
   - `GROK_API` (a Groq `gsk_…` or xAI `xai-…` key; without it, chat uses Cloudflare Workers AI)
   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - **Reminders:** nothing is sent automatically. The admin's Tasks page lists WhatsApp reminders with a "Send on WhatsApp" button that opens the message ready to send.
-- **Local run:** put `ADMIN_KEY=...` (and optionally `MOCK_AI=1`) in `.dev.vars`, then run `./build.sh`, `npx wrangler d1 migrations apply vivaha --local` and `npx wrangler dev`.
+- **Local run:** put `ADMIN_KEY=...` (and optionally `MOCK_AI=1`) in `.dev.vars`, then run `./build.sh`, `npx wrangler d1 migrations apply vivaha-app --local` and `npx wrangler dev`.

@@ -46,17 +46,17 @@ jobs:
       - name: Find or create the D1 database
         if: steps.gate.outputs.ready == 'yes'
         run: |
-          id=$(wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha") | .uuid' | head -n1)
+          id=$(wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha-app") | .uuid' | head -n1)
           if [ -z "$id" ]; then
-            wrangler d1 create vivaha
-            id=$(wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha") | .uuid' | head -n1)
+            wrangler d1 create vivaha-app < /dev/null
+            id=$(wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha-app") | .uuid' | head -n1)
           fi
           echo "D1 database id: $id"
           sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.toml
 
       - name: Apply database migrations
         if: steps.gate.outputs.ready == 'yes'
-        run: wrangler d1 migrations apply vivaha --remote
+        run: wrangler d1 migrations apply vivaha-app --remote
 
       - name: Deploy
         if: steps.gate.outputs.ready == 'yes'

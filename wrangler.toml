@@ -1,5 +1,5 @@
 # Vivaha on Cloudflare: one Worker serves the app (static files in dist/) and the API (/api/*).
-name = "vivaha"
+name = "vivaha-app"
 main = "worker/index.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
@@ -11,7 +11,7 @@ run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "vivaha"
+database_name = "vivaha-app"
 database_id = "00000000-0000-0000-0000-000000000000" # filled in by the deploy workflow
 migrations_dir = "migrations"
 
