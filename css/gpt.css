@@ -171,3 +171,6 @@ body{overflow:hidden}
 .learn,.plan{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .sheet{overscroll-behavior:contain}
 .sheet .sb{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media (max-width:600px){.top .model{display:none}}
+.studio .stg .pr{background:#fff}
+[data-theme=dark] .stat b,[data-theme=dark] .mrow .t,[data-theme=dark] .wh .c{color:var(--rose)}
