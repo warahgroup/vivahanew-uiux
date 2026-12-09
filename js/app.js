@@ -10,9 +10,9 @@ const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const k = n => n >= 100 ? '₹' + (n / 100).toFixed(n % 100 ? 2 : 0).replace(/\.?0+$/, '') + 'L' : '₹' + Math.round(n) + 'k';
 
 /* ---------- state ---------- */
-const S = { date: null, days: 68, hall: null, items: new Map(), check: new Set(), done: new Set(), funcs: new Set(), about: {}, booked: null, whisper: false, priceAsks: 0 };
+const S = { name: '', date: null, days: 68, hall: null, items: new Map(), check: new Set(), done: new Set(), funcs: new Set(), about: {}, booked: null, whisper: false, priceAsks: 0 };
 
-/* ---------- mascot: Malli the jasmine ---------- */
+/* ---------- mascot: the Vivaha AI jasmine ---------- */
 const mascot = (sz = 74) => `<svg viewBox="0 0 80 80" width="${sz}" height="${sz}" aria-hidden="true">
   <g transform="translate(40 40)">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="13" ry="21" transform="rotate(${a}) translate(0 -18)" fill="#fffdf6" stroke="#e8c874" stroke-width="1.5"/>`).join('')}</g>
   <circle cx="40" cy="40" r="15" fill="#f3d27a" stroke="#c9a24a" stroke-width="1.5"/>
@@ -33,19 +33,16 @@ $('#wdates').addEventListener('click', e => { const b = e.target.closest('.chip'
 const petals = (host, n = 14) => { if (reduce) return; for (let i = 0; i < n; i++) { const s = document.createElement('span'); s.className = 'fall'; s.style.left = Math.random() * 100 + '%'; s.style.background = ['#a3122a', '#fff3df', '#f7c6d0', '#e8c874'][i % 4]; s.style.setProperty('--sx', (Math.random() - .5) * 160 + 'px'); s.style.animationDuration = 8 + Math.random() * 9 + 's'; s.style.animationDelay = -Math.random() * 14 + 's'; s.style.width = s.style.height = 7 + Math.random() * 8 + 'px'; host.appendChild(s); } };
 petals($('#welcome'), 18);
 
-const enter = (skip) => {
-  const d = dates[wd], h = $('#whall').value;
-  if (!skip) { S.date = d[1] ? d : null; S.hall = V.halls.find(x => x.name === h) || null; S.days = d[1] || 0; }
+const enter = (quiet) => {
   $('#welcome').classList.add('gone');
   updateHeader();
-  if (!skip && window.API) API.ready.then(on => on && API.call('/session/' + LV.lead, { method: 'PATCH', body: { wedding_date: S.date ? S.date[0] : '', hall: S.hall ? S.hall.name : '' } }).catch(() => {}));
-  setTimeout(() => runFlow(SCR.welcome), 500);
+  if (!quiet) setTimeout(() => runFlow(SCR.welcome), 300);
 };
-$('#wgo').onclick = () => enter(false);
-$('#wskip').onclick = e => { e.preventDefault(); enter(true); };
+const saveProfile = (body) => { if (window.API) API.ready.then(on => on && API.call('/session/' + LV.lead, { method: 'PATCH', body }).catch(() => {})); };
+
 function updateHeader() {
   $('#tsub').textContent = (S.date ? S.date[0].replace(' 2027', '') : 'Date not fixed') + ' · ' + (S.hall ? S.hall.name : 'Mahal not set');
-  $('#cd').textContent = S.date ? S.days : '–'; $('#meSub').textContent = S.date ? S.days + ' days to go' : 'Date not fixed yet';
+  $('#cd').textContent = S.date ? S.days : '–'; $('#meSub').textContent = S.date ? S.days + ' days to go' : 'Date not fixed yet'; $('#meName').textContent = S.name || 'You';
 }
 
 /* ---------- tabs ---------- */
@@ -95,8 +92,8 @@ const bot = async (html, o = {}) => { await typing(o.lo, o.ms || 700 + Math.min(
 chat.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m, msg = b.closest('.msg');
   if (m === 'copy') { navigator.clipboard?.writeText(msg.firstChild.textContent || msg.textContent).catch(() => {}); toast('Copied'); }
   if (m === 'love') { b.classList.toggle('on'); b.innerHTML = ic(b.classList.contains('on') ? 'heartf' : 'heart'); if (b.classList.contains('on')) burst(b); }
-  if (m === 'good') { b.classList.toggle('on'); toast('Thanks! Malli learns from this'); }
-  if (m === 'again') { msg.animate([{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { duration: 600 }); toast('Malli will rephrase this in the real app'); } });
+  if (m === 'good') { b.classList.toggle('on'); toast('Thanks! Vivaha AI learns from this'); }
+  if (m === 'again') { msg.animate([{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { duration: 600 }); toast('Vivaha AI will say it another way'); } });
 const team = async (html) => { await typing('Decor team is typing…', 1200); return add(el(`<div class="msg team"><span class="who">Decor team · a real person</span>${html}</div>`)); };
 const me = (t) => add(el(`<div class="msg me">${S.whisper ? '<span class="who">🤫 anonymous</span>' : ''}${esc(t)}</div>`));
 const ev = (t) => add(el(`<div class="event">${t}</div>`));
@@ -107,11 +104,11 @@ const runFlow = async (fn) => { const tk = ++token; try { await fn(tk); } catch 
 
 /* ---------- chat cards ---------- */
 const C = {};
-C.date = () => { const d = S.date || ['14 Feb 2027', 68, 'Sun']; const [dd, mm, yy] = d[0].split(' '); return add(el(`<div class="card datecard"><small>${d[2] === 'Sun' ? 'Sunday' : 'Friday'} · a lovely muhurtham day</small><div class="big">${dd} · ${mm} · ${yy}</div><small>Malli saved your date ✿</small><div class="row3"><div><b>${d[1]}</b>days</div><div><b>${Math.round(d[1] / 7)}</b>weeks</div><div><b>${Math.max(1, Math.round(d[1] / 30))}</b>months</div></div></div>`)); };
+C.date = () => { const d = S.date || ['14 Feb 2027', 68, 'Sun']; const [dd, mm, yy] = d[0].split(' '); return add(el(`<div class="card datecard"><small>${d[2] === 'Sun' ? 'Sunday' : 'Friday'} · a lovely muhurtham day</small><div class="big">${dd} · ${mm} · ${yy}</div><small>Vivaha AI saved your date ✿</small><div class="row3"><div><b>${d[1]}</b>days</div><div><b>${Math.round(d[1] / 7)}</b>weeks</div><div><b>${Math.max(1, Math.round(d[1] / 30))}</b>months</div></div></div>`)); };
 C.hall = () => { const h = S.hall || V.halls[0]; return add(el(`<div class="card hallcard"><div class="ch">${ic('sparkle')}We know your hall</div><div class="cb"><div class="hrow"><div class="himg">${art('temple')}</div><ul><li><b>${h.name}</b></li><li>${h.area} · ${h.cap}</li><li>${h.stage}</li><li style="color:var(--red)">♡ ${h.note}</li></ul></div></div></div>`)); };
-C.svc = (names) => { const list = names.map(n => V.svc(n)).filter(Boolean); const w = add(el(`<div class="hscroll">${list.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); return w; };
-const scard = (s, i) => `<div class="scard${s.ours ? ' sv' : ''}" style="--i:${i}" data-id="${s.id}"><div class="pic"><span class="tag${s.ours ? '' : ' x'}">${s.ours ? 'Our decor' : 'Explained'}</span><button class="heart${S.items.has(s.id) || S.check.has(s.id) ? ' on' : ''}" aria-label="Save">${ic('heartf')}</button>${scene(s)}</div><div class="txt"><b>${s.name}</b><small>${V.priceOf(s)}${s.ours ? '' : ' · market'}</small><div class="acts"><button data-a="more">Details</button><button data-a="ask">Ask</button></div></div></div>`;
-const bindScards = (w) => w.addEventListener('click', e => { const c = e.target.closest('.scard'); if (!c) return; const s = V.services.find(x => x.id === c.dataset.id); if (e.target.closest('.heart')) { save(s, e.target.closest('.heart')); } else if (e.target.closest('[data-a=more]')) openSvc(s); else if (e.target.closest('[data-a=ask]')) { me('Tell me more about ' + s.name.toLowerCase()); runFlow(() => askAbout(s)); } });
+C.svc = (names) => { const list = names.map(n => V.svc(n)).filter(Boolean).slice(0, 4); const w = add(el(`<div class="hscroll">${list.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); return w; };
+const scard = (s, i) => `<div class="scard${s.ours ? ' sv' : ''}" style="--i:${i}" data-id="${s.id}"><div class="pic"><span class="tag${s.ours ? '' : ' x'}">${s.ours ? 'Our decor' : 'Explained'}</span><button class="heart${S.items.has(s.id) || S.check.has(s.id) ? ' on' : ''}" aria-label="Save">${ic('heartf')}</button>${scene(s)}</div><div class="txt"><b>${s.name}</b><small>${V.priceOf(s)}${s.ours ? '' : ' · market'}</small><div class="acts"><button class="addp${S.items.has(s.id) || S.check.has(s.id) ? ' on' : ''}" data-a="add">${S.items.has(s.id) || S.check.has(s.id) ? ic('check') + ' Added' : ic('plus') + (s.ours ? ' Add to plan' : ' Add to list')}</button><button data-a="more">Details</button></div></div></div>`;
+const bindScards = (w) => w.addEventListener('click', e => { const c = e.target.closest('.scard'); if (!c) return; const s = V.services.find(x => x.id === c.dataset.id); if (e.target.closest('.heart') || e.target.closest('[data-a=add]')) { const h = c.querySelector('.heart'), ab = c.querySelector('[data-a=add]'); save(s, h); const on = S.items.has(s.id) || S.check.has(s.id); if (ab) { ab.classList.toggle('on', on); ab.innerHTML = on ? ic('check') + ' Added' : ic('plus') + (s.ours ? ' Add to plan' : ' Add to list'); } } else if (e.target.closest('[data-a=more]')) openSvc(s); else if (e.target.closest('[data-a=ask]')) { me('Tell me more about ' + s.name.toLowerCase()); runFlow(() => askAbout(s)); } });
 C.fact = (t, m = 'lotus') => add(el(`<div class="card factcard"><div class="ch">${ic('heart')}Did you know?</div><div class="cb"><span class="fi">${art(m)}</span><span>${t}</span></div></div>`));
 C.funcs = () => { const w = add(el(`<div class="card"><div class="ch">${ic('flower')}Which functions are you having?</div><div class="cb"><div class="funcgrid">${V.functions.map(f => `<button data-id="${f.id}" class="${S.funcs.has(f.id) ? 'on' : ''}"><i>${art(f.motif, false)}</i>${f.name}</button>`).join('')}</div><button class="btn full sm" style="margin-top:10px" data-done>These ones ✓</button></div></div>`)); return new Promise(res => w.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { b.classList.toggle('on'); const id = b.dataset.id; S.funcs.has(id) ? S.funcs.delete(id) : S.funcs.add(id); } if (e.target.closest('[data-done]')) { w.querySelector('[data-done]').disabled = true; w.querySelector('[data-done]').textContent = S.funcs.size + ' functions saved ✓'; res(); } })); };
 C.studio = () => {
@@ -187,19 +184,32 @@ const readiness = () => { let p = 10; if (S.date) p += 15; if (S.hall) p += 15; 
 
 /* ---------- scripts ---------- */
 const SCR = {};
+const QC = [['stage', 'Decoration ideas', 'what’s trending now', 'What’s trending in decoration?', 'decor'], ['learn', 'Explain the functions', 'from engagement to reception', 'Explain the wedding functions', 'learnfun'], ['rupee', 'What will it cost?', 'simple price ranges', 'What will my wedding cost?', 'cost'], ['help', 'Will a small stage look cheap?', 'an honest answer', 'Will a small stage look cheap?', 'smallstage']];
+const askLive = (t, key) => isLive() ? () => liveAsk(t) : SCR[key];
+const exploreCards = () => { const qc = add(el(`<div class="qcards">${QC.map((q, i) => `<button class="qcard" data-i="${i}" style="--i:${i}">${ic(q[0])}<span><b>${q[1]}</b><small>${q[2]}</small></span></button>`).join('')}</div>`)); qc.onclick = e => { const b = e.target.closest('.qcard'); if (!b) return; const q = QC[+b.dataset.i]; qc.remove(); me(q[3]); runFlow(askLive(q[3], q[4])); }; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateFromISO = (iso) => { const d = new Date(iso + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0); return [`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`, Math.max(0, Math.round((d - t) / 864e5)), d.toLocaleDateString('en-US', { weekday: 'short' }), iso]; };
+C.name = () => new Promise(res => { const w = add(el(`<div class="card ask1"><div class="cb"><label>Your first name</label><div class="irow"><input id="nmIn" maxlength="40" autocomplete="given-name" placeholder="Type your name"><button class="btn red" data-ok>${ic('arrow')}</button></div></div></div>`)); const i = w.querySelector('input'); setTimeout(() => i.focus({ preventScroll: true }), 200);
+  const go2 = () => { const v = i.value.trim().replace(/\s+/g, ' ').split(' ')[0]; if (!v) { i.focus(); return; } const nm = v.charAt(0).toUpperCase() + v.slice(1); w.remove(); me(nm); res(nm); };
+  w.querySelector('[data-ok]').onclick = go2; i.onkeydown = e => { if (e.key === 'Enter') go2(); }; });
+C.when = () => new Promise(res => { const t = new Date(), min = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const w = add(el(`<div class="card ask1"><div class="cb"><label>Wedding date</label><div class="irow"><input type="date" id="dtIn" min="${min}" max="${t.getFullYear() + 3}-12-31"><button class="btn red" data-ok>${ic('arrow')}</button></div><button class="chip nf" data-nf>Date not fixed yet</button></div></div>`)); const i = w.querySelector('input');
+  const go2 = () => { if (!i.value) { i.focus(); i.showPicker?.(); return; } const d = dateFromISO(i.value); w.remove(); me(`${d[2]}, ${d[0]}`); res(d); };
+  w.querySelector('[data-ok]').onclick = go2; i.onchange = go2; i.onkeydown = e => { if (e.key === 'Enter') go2(); };
+  w.querySelector('[data-nf]').onclick = () => { w.remove(); me('Date not fixed yet'); res(null); }; });
+C.mahal = () => new Promise(res => { const w = add(el(`<div class="card ask1"><div class="cb"><label>Your mahal</label><div class="hpick">${V.halls.slice(0, 3).map((h, i) => `<button data-h="${i}"><b>${esc(h.name)}</b><small>${esc(h.area)}${h.cap ? ' · ' + esc(h.cap) : ''}</small></button>`).join('')}</div><button class="chip nf" data-nf>Not booked yet</button></div></div>`));
+  w.onclick = e => { const b = e.target.closest('[data-h]'); if (b) { const h = V.halls[+b.dataset.h]; w.remove(); me(h.name); res(h); } if (e.target.closest('[data-nf]')) { w.remove(); me('Not booked yet'); res(null); } }; });
 SCR.welcome = async () => { CTX = 'general';
   chat.innerHTML = '';
-  add(el(`<div class="chero"><div class="mascot">${mascot(64)}</div><h2>${S.date ? 'Vanakkam! Let’s plan your wedding' : 'Vanakkam! What shall we plan?'}</h2><p>${S.date ? (S.hall ? S.hall.name + ' · ' : '') + S.date[0] + ' · ' + S.days + ' days to go' : 'Ask anything. I explain every function, in simple words.'}</p></div>`));
-  const QC = [['stage', 'Decoration ideas', 'for my stage and entrance', 'Show me decoration ideas', 'decor'], ['help', 'Will a small stage look cheap?', 'an honest answer', 'Will a small stage look cheap?', 'smallstage'], ['rupee', 'What will it cost?', 'simple price ranges', 'What will it cost?', 'cost'], ['learn', 'Explain the functions', 'all 18, in order', 'Explain all the functions', 'learnfun']];
-  const qc = add(el(`<div class="qcards">${QC.map((q, i) => `<button class="qcard" data-i="${i}">${ic(q[0])}<span><b>${q[1]}</b><small>${q[2]}</small></span></button>`).join('')}</div>`));
-  qc.onclick = e => { const b = e.target.closest('.qcard'); if (!b) return; const q = QC[+b.dataset.i]; qc.style.display = 'none'; me(q[3]); runFlow(SCR[q[4]]); };
-  await sleep(600);
-  await bot(`Vanakkam${S.date ? '' : ' ma'}! 🌸 I’m <b>Malli</b>. I know a lot about Tamil weddings, and I’ll never push you to buy anything.`, { lo: 'Planning your wedding…' });
-  if (S.date) { await bot('First, your date. Look how close it is!'); C.date(); await sleep(900); }
-  if (S.hall) { await bot(`And I know <b>${S.hall.name}</b> well.`); C.hall(); await sleep(700); }
-  await bot('Pick a card above, or tell me what’s on your mind.');
-  chips([['♡ Pick my functions', 'functions'], ['✦ Design my stage', 'studio']]);
+  add(el(`<div class="chero"><div class="mascot">${mascot(64)}</div><h2>Let’s plan your wedding</h2><p>Vivaha AI explains every function and service in simple words. No pressure to buy anything.</p></div>`));
+  await sleep(400);
+  if (!S.name) { await bot('Hi! I’m <b>Vivaha AI</b> 🌸 What’s your first name?', { lo: 'Getting ready…', ms: 700 }); S.name = await C.name(); updateHeader(); saveProfile({ name: S.name }); }
+  if (S.date === null && !S.dateAsked) { await bot(`Nice to meet you, ${esc(S.name)}! When is the wedding?`, { ms: 600 }); const d = await C.when(); S.dateAsked = true; if (d) { S.date = d; S.days = d[1]; updateHeader(); saveProfile({ wedding_date: d[3] }); await bot('Saved! Look how close it is ✨', { ms: 500 }); C.date(); await sleep(700); } else { await bot('No problem. You can add it later in My plan.', { ms: 500 }); } }
+  if (!S.hall && !S.hallAsked) { await bot('Which mahal is it at?', { ms: 500 }); const h = await C.mahal(); S.hallAsked = true; if (h) { S.hall = h; updateHeader(); saveProfile({ hall: h.name }); await bot(`I know <b>${esc(h.name)}</b> well.`, { ms: 500 }); C.hall(); await sleep(600); } else saveProfile({ hall: '' }); }
+  await bot('What would you like to explore first? Tap one, or just ask me anything 💬', { ms: 600 });
+  exploreCards();
 };
+
 SCR.decor = async () => { CTX = 'decor';
   await bot(`For ${S.hall ? S.hall.name : 'your hall'}, these four look stunning. Tap ♥ to save any you love.`, { lo: 'Picking pretty ideas…' });
   C.svc(['Stage decoration', 'Entrance arch', 'Welcome name board', 'Fresh flower decor', 'Swing (oonjal)', 'Couple entry']);
@@ -252,6 +262,11 @@ SCR.share = async () => { CTX = 'memory';
   await bot('Amma loves the temple stage! 💛 That’s a good sign.');
   chips([['📅 Book a meeting', 'book'], ['✿ More ideas', 'decor']]);
 };
+SCR.quote = async (s) => { CTX = 'book';
+  if (S.booked) { await bot(`I’ve added <b>${esc(s.name)}</b> to your plan. Your meeting is on <b>${S.booked.long || S.booked.day}, ${S.booked.time}</b>, and the team will give you the exact price there ✨`, { lo: 'Adding it to your quote…' }); renderPlan(); return; }
+  await bot(`<b>${esc(s.name)}</b> is in your plan${V.vendor.showPrices === false ? '' : ' (' + V.priceOf(S.items.get(s.id) ? { ...s, ...S.items.get(s.id) } : s) + ')'}. The exact price depends on your hall and size, so the team gives it at a free meeting. Pick a time 👇`, { lo: 'Preparing your quote…' });
+  await C.book(); ev(`Meeting booked · ${S.booked.long || S.booked.day}, ${S.booked.time} · ${S.booked.place}`); await sleep(400); C.keep(); renderPlan();
+};
 SCR.book = async () => { CTX = 'book';
   await bot('See real samples and get an exact quote. Pick a time that suits you ✨', { lo: 'Finding free slots…' });
   await C.book();
@@ -281,7 +296,7 @@ SCR.haldi = async () => { CTX = 'haldi';
   chips([['🌸 Pastel or yellow?', async () => { await bot('Yellow is classic and cheerful. Pastel pink with white jasmine is trending and looks dreamy on camera. Both are ₹15k to ₹45k.'); chips([['✿ Show me in Learn', () => { go(1); setLearn('services', 'decor', 'haldi'); }], ['📅 Book a meeting', 'book']]); }], ['✿ More decor', 'decor']]);
 };
 SCR.learnfun = async () => { CTX = 'learn';
-  await bot('A Tamil wedding has up to 18 functions! Here are a few. The full list with pictures is in <b>Learn</b> ✿');
+  await bot('A wedding here can have up to 18 functions! Here are a few. The full list with pictures is in <b>Learn</b> ✿');
   const w = add(el(`<div class="hscroll">${['nichayam', 'nalangu', 'haldi', 'kasi', 'muhurtham', 'reception'].map(id => V.functions.find(x => x.id === id)).filter(Boolean).map((f, i) => { const id = f.id; return `<div class="scard" style="--i:${i}" data-f="${id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${f.name}</b><small>${f.sub}</small><div class="acts"><button>Read more</button></div></div></div>`; }).join('')}</div>`));
   w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); };
   chips([['📚 Open Learn', () => go(1)], ['♡ Pick my functions', 'functions']]);
@@ -295,7 +310,7 @@ SCR.catering = async () => { CTX = 'cost';
   chips([['✿ Dining hall decor ideas', async () => { C.svc(['Dining hall decor', 'Table centrepieces']); }], ['₹ Total cost help', 'cost']]);
 };
 SCR.person = async () => { CTX = 'person';
-  ev('Malli called the decor team · they got a WhatsApp alert');
+  ev('Vivaha AI called the decor team · they got an alert');
   await team('Hi! This is Meena from the decor team 😊 How can I help?');
   chips([['Can we see real jasmine samples?', async () => { await team('Of course! We have them at the studio this Saturday. Shall I book you?'); chips([['Yes please!', 'book']]); }]]);
 };
@@ -316,7 +331,7 @@ const route = (t) => { const r = ROUTES.find(([re]) => re.test(t)); if (r) retur
 const sendTyped = () => { const i = $('#inp'), t = i.value.trim(); if (!t) return; i.value = ''; $$('.qchips', chat).forEach(c => c.remove()); me(t); if (isLive()) { runFlow(() => liveAsk(t)); return; } if (S.whisper) { runFlow(async () => { await bot('Asked anonymously 🤫 Your name isn’t attached. Here’s my honest answer:'); await route(t)(); }); } else runFlow(route(t)); };
 $('#send').onclick = sendTyped;
 $('#inp').addEventListener('keydown', e => { if (e.key === 'Enter') sendTyped(); });
-$('#whisper').onclick = () => { S.whisper = !S.whisper; $('#whisper').classList.toggle('on', S.whisper); $('#inp').placeholder = S.whisper ? 'Ask anything, anonymously…' : 'Ask Malli anything…'; toast(S.whisper ? 'Whisper mode: no name attached' : 'Whisper mode off'); };
+$('#whisper').onclick = () => { S.whisper = !S.whisper; $('#whisper').classList.toggle('on', S.whisper); $('#inp').placeholder = S.whisper ? 'Ask anything, anonymously…' : 'Ask Vivaha AI anything…'; toast(S.whisper ? 'Whisper mode: no name attached' : 'Whisper mode off'); };
 
 /* ---------- stories (example chats that play themselves) ---------- */
 const story = (fn) => async () => { CTX = 'general'; go(0); chat.innerHTML = '<div class="day">Story</div>'; await fn(); };
@@ -325,13 +340,13 @@ const STORIES = [
   ['help', 'Will a small stage look cheap?', 'A worried bride, a kind answer', story(async () => { await typeInto('will a small stage look cheap? my hall is small 🙈'); await SCR.smallstage(); })],
   ['today', 'Haldi in pastel', 'Swing, flower jewellery, mehendi', story(async () => { await typeInto('haldi ideas? I want something cute and pastel'); await SCR.haldi(); })],
   ['car', 'Arun’s car surprise', 'A groom plans a secret', story(async () => { await typeInto('hi, I want to surprise my fiancée with a decorated car'); await bot('Aww, she’s lucky! 💛 Front only or the full car? Full car with orchids is a showstopper.'); C.svc(['Car decoration', 'Bouquets']); await sleep(900); await typeInto('full car, orchids. also plate decor for 11 plates'); await bot('Lovely! Full car with orchids is <b>₹8k to ₹18k</b>, and 11 plates are <b>₹3k to ₹6k</b>.'); const s1 = V.svc('Car decoration'), s2 = V.svc('Plate decor'); save(s1); save(s2); ev('Added to plan: car decoration, plate decor × 11'); await bot('Both are in your plan. Your secret is safe with me 🤫'); })],
-  ['heart', 'Amma loves jasmine', 'Malli remembers, 98 messages later', story(async () => { await typeInto('small doubt. my amma loves jasmine, can we use it somewhere?'); await bot('Of course! Jasmine works beautifully for garlands and the entrance. I’ve noted it ♡'); ev('Saved to memory: family loves jasmine'); await sleep(900); ev('· · · 98 messages later · · ·'); await sleep(900); await typeInto('ok now what flowers for the reception stage?'); await bot('Since your amma loves jasmine, how about <b>white jasmine and pale pink roses</b> on a soft gold-lit stage? It ties back to the jasmine garlands you liked 🌸', { lo: 'Remembering what you said…', ms: 1800 }); C.studio(); })],
+  ['heart', 'Amma loves jasmine', 'Vivaha AI remembers, 98 messages later', story(async () => { await typeInto('small doubt. my amma loves jasmine, can we use it somewhere?'); await bot('Of course! Jasmine works beautifully for garlands and the entrance. I’ve noted it ♡'); ev('Saved to memory: family loves jasmine'); await sleep(900); ev('· · · 98 messages later · · ·'); await sleep(900); await typeInto('ok now what flowers for the reception stage?'); await bot('Since your amma loves jasmine, how about <b>white jasmine and pale pink roses</b> on a soft gold-lit stage? It ties back to the jasmine garlands you liked 🌸', { lo: 'Remembering what you said…', ms: 1800 }); C.studio(); })],
   ['rupee', 'Budget bride, under ₹1L', 'Smart ideas that look grand', story(async () => { await typeInto('my decor budget is under 1 lakh. is it possible?'); await bot('Absolutely possible! 💪 Spend on what the camera sees: the stage and the entrance.'); C.compare([['Item', 'Smart pick', 'Range'], ['Stage', 'Floral wall', '₹45k–70k'], ['Entrance', 'Thoranam + banana', '₹5k–15k'], ['Lights', 'Fairy curtain', '₹15k']]); await sleep(900); C.fact('Artificial flowers in the back rows and real ones in front saves up to 40 percent. Nobody can tell in photos!', 'rose'); })],
   ['calendar', 'Booking a meeting', 'One card, then a keepsake', story(async () => { S.items.size || save(V.svc('Stage decoration')); await typeInto('can I see real samples?'); await SCR.book(); })],
   ['star', 'After the meeting', 'Rating, quote and confirm', story(async () => { S.booked = S.booked || { day: 'Sat 13', time: '4 PM', place: 'Studio', name: 'Priya' }; await SCR.after(); })],
   ['food', 'Honest about catering', 'Explained, not sold', story(async () => { await typeInto('how much does catering cost?'); await SCR.catering(); })],
   ['glass', 'Bachelorette with the girls', 'Balloons, sashes, a photo wall', story(async () => { await typeInto('planning a bachelorette for my bestie 💃 ideas?'); await bot('Ooh fun! 🎀 Pastel balloons, a flower photo wall and matching sashes. Here are cute ideas:'); C.svc(['Balloon decor', 'Selfie and photo booth', 'Flower jewellery', 'Wedding cake']); await sleep(800); C.fact(V.functions.find(f => f.id === 'bachelorette').tip, 'balloon'); })],
-  ['chat', 'Tanglish chat', 'Malli follows your style', story(async () => { await typeInto('nalangu ku enna decoration venum?'); await bot('Nalangu ku oru <b>oonjal</b> (swing) irundha semma cute ah irukum! 😍 Marigold or jasmine wrap, small kolam in front.'); C.svc(['Swing (oonjal)', 'Kolam and rangoli', 'Aarthi plate decor']); await sleep(700); await typeInto('evlo aagum?'); await bot('Swing ku <b>₹12k to ₹35k</b>. Kolam <b>₹3k to ₹15k</b>. Full nalangu setup approx <b>₹20k to ₹50k</b> 💛'); })],
+  ['chat', 'Tanglish chat', 'Vivaha AI follows your style', story(async () => { await typeInto('nalangu ku enna decoration venum?'); await bot('Nalangu ku oru <b>oonjal</b> (swing) irundha semma cute ah irukum! 😍 Marigold or jasmine wrap, small kolam in front.'); C.svc(['Swing (oonjal)', 'Kolam and rangoli', 'Aarthi plate decor']); await sleep(700); await typeInto('evlo aagum?'); await bot('Swing ku <b>₹12k to ₹35k</b>. Kolam <b>₹3k to ₹15k</b>. Full nalangu setup approx <b>₹20k to ₹50k</b> 💛'); })],
   ['whisper', 'A whisper question', 'Asked without a name', story(async () => { if (!S.whisper) $('#whisper').click(); await typeInto('do we have to feed the decoration team?'); await bot('Asked anonymously 🤫 Honest answer: it’s a kind gesture but not required. Most families give the team simple lunch packets on the day.'); C.fact('6 other couples asked this week. The decor team will make a reel about it!', 'heart'); $('#whisper').click(); })],
   ['users', 'Sharing with family', 'Amma hearts the stage', story(async () => { await typeInto('can my parents see this?'); await SCR.share(); })],
   ['person', 'Talk to a real person', 'The team steps in', story(async () => { await typeInto('can I talk to someone?'); await SCR.person(); })]
@@ -339,7 +354,6 @@ const STORIES = [
 $('#stories').innerHTML = STORIES.map((s, i) => `<button class="story" data-i="${i}"><span class="em">${ic(s[0])}</span><span><b>${s[1]}</b><small>${s[2]}</small></span><span class="play">${ic('play')}</span></button>`).join('');
 const playStory = (i) => { $('#intro').classList.add('gone'); closeDrawer(); $$('.story').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); $('#welcome').classList.add('gone'); updateHeader(); closeSheet(); runFlow(STORIES[i][3]); };
 $('#stories').addEventListener('click', e => { const b = e.target.closest('.story'); if (b) playStory(+b.dataset.i); });
-$('#shareTop').onclick = () => { go(0); me('Can my family see my plan?'); runFlow(SCR.share); };
 $('#newChat').onclick = () => { closeSheet(); $$('.story').forEach(b => b.classList.toggle('on', false)); go(0); runFlow(SCR.welcome); };
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && $('#intro').classList.contains('gone')) { e.preventDefault(); $('#newChat').click(); } });
 
@@ -359,13 +373,13 @@ const openSvc = (s) => {
     <div class="ls"><h5>${ic('info')}Good to know</h5><p>${s.good}</p></div>
     <div class="pricebox"><div><small>${s.ours ? 'Our price range' : 'Typical market range'}</small><b data-p>${V.priceOf(s)}</b></div><span style="color:var(--goldt)">${ic(s.ours ? 'flower' : 'info')}</span></div>
     ${s.ours ? `<div class="note pink">Customise it. The price moves as you tap.</div>${opts.map(([l, o], oi) => `<div class="opt"><small>${l}</small><div class="chips" data-o="${oi}">${o.map((x, xi) => `<button class="chip${xi === 0 ? ' on' : ''}" data-m="${xi}">${x}</button>`).join('')}</div></div>`).join('')}` : `<div class="note">We don’t sell this. We explain it so your wedding is complete.</div><div class="opt"><small>What to ask a vendor</small>${(ASK[s.group] || []).map(q => `<div class="check" style="cursor:default"><span class="bx" style="color:var(--goldt);border:0">${ic('help')}</span><span>${q}</span></div>`).join('')}</div>`}
-    <div class="sacts">${s.ours ? `<button class="btn ghost" data-q>Get a quote</button><button class="btn red" data-add>${S.items.has(s.id) ? 'In your plan ✓' : ic('heart') + ' Add to my plan'}</button>` : `<button class="btn ghost" data-ask>Ask Malli</button><button class="btn" data-add>${S.check.has(s.id) ? 'On checklist ✓' : '✓ Add to checklist'}</button>`}</div></div>`, sh => {
+    <div class="sacts">${s.ours ? `<button class="btn ghost" data-q>Get a quote</button><button class="btn red" data-add>${S.items.has(s.id) ? 'In your plan ✓' : ic('heart') + ' Add to my plan'}</button>` : `<button class="btn ghost" data-ask>Ask Vivaha AI</button><button class="btn" data-add>${S.check.has(s.id) ? 'On checklist ✓' : '✓ Add to checklist'}</button>`}</div></div>`, sh => {
     let mult = opts ? opts.map(() => 0) : [];
     sh.querySelector('.close').onclick = closeSheet;
     sh.addEventListener('click', e => {
       const c = e.target.closest('[data-m]'); if (c) { const gr = c.parentElement; gr.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); mult[+gr.dataset.o] = +c.dataset.m; const f = 1 + mult.reduce((a, b) => a + b, 0) * .18; const p = sh.querySelector('[data-p]'); p.textContent = V.priceOf({ ...s, lo: Math.round(s.lo * f), hi: Math.round(s.hi * f) }); p.parentElement.parentElement.animate([{ transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 300 }); s._f = f; }
       const a = e.target.closest('[data-add]'); if (a) { const f = s._f || 1; if (s.ours && !S.items.has(s.id)) { S.items.set(s.id, { name: s.name, lo: Math.round(s.lo * f), hi: Math.round(s.hi * f), motif: s.motif }); burst(a); fly(a); toast('Added to My plan ♡'); syncLearn(); } else if (!s.ours && !S.check.has(s.id)) { save(s, null); burst(a); fly(a); } a.textContent = s.ours ? 'In your plan ✓' : 'On checklist ✓'; setTimeout(closeSheet, 700); }
-      if (e.target.closest('[data-q]')) { closeSheet(); go(0); if (!S.items.has(s.id)) S.items.set(s.id, { name: s.name, lo: s.lo, hi: s.hi, motif: s.motif }), bumpBadge(); me('Can I get a quote for ' + s.name.toLowerCase() + '?'); runFlow(SCR.book); }
+      if (e.target.closest('[data-q]')) { const f = s._f || 1; closeSheet(); go(0); if (!S.items.has(s.id)) { S.items.set(s.id, { name: s.name, lo: Math.round(s.lo * f), hi: Math.round(s.hi * f), motif: s.motif }); bumpBadge(); syncLearn(); } me('Can I get a quote for ' + s.name.toLowerCase() + '?'); runFlow(() => SCR.quote(s)); }
       if (e.target.closest('[data-ask]')) { closeSheet(); go(0); me('Tell me more about ' + s.name.toLowerCase()); runFlow(() => askAbout(s)); }
     });
   });
@@ -374,7 +388,7 @@ const usedAt = s => (s.usedAt && s.usedAt.length) ? s.usedAt : ['Wedding day'];
 const svcById = id => V.services.find(s => s.id === id);
 const openFunc = (f) => {
   const dec = (f.decor || []).map(svcById).filter(Boolean);
-  openSheet(`<button class="close">${ic('close')}</button><div class="grab"></div><div class="shero">${scene(f, 'func')}</div><div class="sb"><h3>${f.name}</h3><div class="sub">${f.sub}${f.tag ? ' · ' + f.tag : ''} · function ${V.functions.indexOf(f) + 1} of ${V.functions.length}</div><div class="ls"><h5>${ic('help')}What happens?</h5><p>${f.desc}</p></div><div class="ls"><h5>${ic('clock')}When</h5><p>${f.when || 'Around the wedding day.'}</p></div><div class="ls"><h5>${ic('info')}Good to know</h5><p>${f.tip}</p></div><div class="opt"><small>Decor for this function, by us</small><div class="mini">${dec.map(s => `<button data-s="${s.id}"><i>${art(s.motif, false)}</i>${s.name}</button>`).join('')}</div></div><div class="sacts"><button class="btn ghost" data-ask>Ask Malli</button><button class="btn red" data-add>${S.funcs.has(f.id) ? 'In my wedding ✓' : ic('heart') + ' Add to my wedding'}</button></div></div>`, sh => {
+  openSheet(`<button class="close">${ic('close')}</button><div class="grab"></div><div class="shero">${scene(f, 'func')}</div><div class="sb"><h3>${f.name}</h3><div class="sub">${f.sub}${f.tag ? ' · ' + f.tag : ''} · function ${V.functions.indexOf(f) + 1} of ${V.functions.length}</div><div class="ls"><h5>${ic('help')}What happens?</h5><p>${f.desc}</p></div><div class="ls"><h5>${ic('clock')}When</h5><p>${f.when || 'Around the wedding day.'}</p></div><div class="ls"><h5>${ic('info')}Good to know</h5><p>${f.tip}</p></div><div class="opt"><small>Decor for this function, by us</small><div class="mini">${dec.map(s => `<button data-s="${s.id}"><i>${art(s.motif, false)}</i>${s.name}</button>`).join('')}</div></div><div class="sacts"><button class="btn ghost" data-ask>Ask Vivaha AI</button><button class="btn red" data-add>${S.funcs.has(f.id) ? 'In my wedding ✓' : ic('heart') + ' Add to my wedding'}</button></div></div>`, sh => {
     sh.querySelector('.close').onclick = closeSheet;
     sh.addEventListener('click', e => { const m = e.target.closest('[data-s]'); if (m) openSvc(V.services.find(s => s.id === m.dataset.s)); const a = e.target.closest('[data-add]'); if (a && !S.funcs.has(f.id)) { S.funcs.add(f.id); burst(a); fly(a); a.textContent = 'In my wedding ✓'; toast(f.name + ' added ♡'); syncLearn(); } if (e.target.closest('[data-ask]')) { closeSheet(); go(0); me('What happens at ' + f.name + '?'); runFlow(async () => { await bot(`<b>${f.name}</b> (${f.sub}): ${f.desc}`); C.fact(f.tip, f.motif); if (dec.length) C.svc(dec.map(d => d.name)); }); } });
   });
@@ -425,8 +439,9 @@ const emptyRes = () => `<div class="empty">${art('flower', false).replace('class
 const renderPlan = () => {
   const p = readiness(), items = [...S.items.entries()], check = [...S.check].map(id => V.services.find(s => s.id === id));
   const lo = items.reduce((a, [, v]) => a + v.lo, 0), hi = items.reduce((a, [, v]) => a + v.hi, 0);
-  $('#plan').innerHTML = `<div class="phead"><div class="ring"><svg viewBox="0 0 66 66" width="66" height="66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" cx="33" cy="33" r="28" stroke-dasharray="176" stroke-dashoffset="176"/></svg><b>${p}%</b></div><div><h3>${S.booked?.name || 'Your'} wedding board</h3><small>${S.date ? S.date[0] : 'Date not fixed'} · ${S.hall ? S.hall.name : 'Mahal not set'}</small></div></div>
-  <div class="total"><small>Decoration estimate</small><div class="num"><span data-lo>₹0</span></div><p>${items.length ? 'up to ' + money(hi * 1000) + ' · exact quote at the meeting' : 'Save decor to see your estimate'}</p></div>
+  $('#plan').innerHTML = `<div class="phead"><div class="ring"><svg viewBox="0 0 66 66" width="66" height="66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" cx="33" cy="33" r="28" stroke-dasharray="176" stroke-dashoffset="176"/></svg><b>${p}%</b></div><div><h3>${esc(S.name || S.booked?.name || 'Your')}${S.name || S.booked?.name ? '’s' : ''} wedding plan</h3><small>${S.hall ? esc(S.hall.name) : 'Mahal not set'}</small></div></div>
+  <div class="pdate">${ic('calendar')}<div><small>Wedding date</small><b>${S.date ? S.date[0] : 'Not fixed yet'}</b></div>${S.date ? `<span class="dleft">${S.days} days to go</span>` : '<button class="btn sm ghost" data-setdate>Add date</button>'}</div>
+  <div class="total"><small>Your total</small><div class="num"><span data-lo>₹0</span></div><p>${items.length ? 'Market price ' + money(Math.round(lo * 1000 / 0.8)) + ' · exact quote at the meeting' : 'Add decor to see your total'}</p>${items.length ? '<div class="save20">' + ic('sparkle') + ' You save 20% through Vivaha</div>' : ''}</div>
   ${S.booked ? `<div class="card keep" style="margin-bottom:12px;padding:16px"><small>Your meeting</small><div class="when">${S.booked.day} · ${S.booked.time}</div><p>${S.booked.place} with the decor team</p></div>` : ''}
   <div class="sec"><h4>Decoration</h4><small>${items.length} saved</small></div>
   ${items.length ? items.map(([id, v], i) => `<div class="pitem" style="--i:${i}"><i>${art(v.motif, false)}</i><div class="pt"><b>${v.name}</b><small>Our decor</small></div><div class="pp">${V.vendor.showPrices === false ? 'Quote at meeting' : k(v.lo) + '–' + k(v.hi)}</div><button class="rm" data-rm="${id}" data-tip="Remove">${ic('close')}</button></div>`).join('') : `<div class="emptyplan"><i>${art('heart', false)}</i>Tap ♥ on any decoration to start your board</div>`}
@@ -443,27 +458,31 @@ $('#plan').addEventListener('click', e => {
   const c = e.target.closest('[data-ck]'); if (c) { const id = c.dataset.ck; S.done.has(id) ? S.done.delete(id) : (S.done.add(id), burst(c.querySelector('.bx'))); c.classList.toggle('done'); }
   if (e.target.closest('[data-share]')) { go(0); me('Can my family see my plan?'); runFlow(SCR.share); }
   if (e.target.closest('[data-book]') && !S.booked) { go(0); me('I’d like to book a meeting'); runFlow(SCR.book); }
+  if (e.target.closest('[data-setdate]')) { go(0); runFlow(async () => { await bot('When is the wedding?', { ms: 400 }); const d = await C.when(); if (d) { S.date = d; S.days = d[1]; updateHeader(); saveProfile({ wedding_date: d[3] }); C.date(); renderPlan(); } }); }
 });
 
 /* ---------- intro: how Vivaha works ---------- */
 const SLIDES = [
-  ['Step 1', { motif: 'mahal' }, 'guests', 'Tell us your date and mahal', 'Two taps. Then Malli knows your hall, your season and how many days are left.', [['calendar', 'Pick your wedding date'], ['pin', 'Choose your mahal'], ['clock', 'See your countdown']]],
-  ['Step 2', { motif: 'stage' }, 'decor', 'Chat and learn', 'Ask anything in simple words. Malli explains every function and service, with pictures and honest prices.', [['chat', 'Chat: ask your doubts'], ['learn', 'Learn: 18 functions, 89 services'], ['whisper', 'Ask without your name']]],
-  ['Step 3', { motif: 'heart' }, 'func', 'Save what you love', 'Tap the heart to add ideas to My plan. When you’re ready, book a free meeting with our decor team.', [['plan', 'My plan: your wedding board'], ['users', 'Share it with Amma and Appa'], ['calendar', 'Book a meeting in one tap']]]
+  ['1', { motif: 'mahal' }, 'guests', 'Tell us about your wedding', 'Your name, date and mahal. Takes 10 seconds.', [['calendar', 'Date, or “not fixed yet”'], ['pin', 'Your mahal']]],
+  ['2', { motif: 'stage' }, 'decor', 'Learn everything', 'Ask anything in English or Tanglish. Vivaha AI explains every function and service, simply.', [['chat', 'Chat with Vivaha AI'], ['learn', 'See all functions and services']]],
+  ['3', { motif: 'heart' }, 'func', 'Save and plan', 'Add ideas to My plan, see your total, and talk to a real person when you’re ready.', [['plan', 'Your plan and total'], ['users', 'A real person, any time']]]
 ];
-$('#slides').innerHTML = SLIDES.map(([b, it, k2, h, p, li]) => `<div class="slide"><div class="pic">${scene(it, k2)}<span class="badge2">${b}</span></div><small>How Vivaha works</small><h3>${h}</h3><p>${p}</p><ul>${li.map(([i, t]) => `<li>${ic(i)}${t}</li>`).join('')}</ul></div>`).join('');
+$('#slides').innerHTML = SLIDES.map(([b, it, k2, h, p, li]) => `<div class="slide"><div class="pic">${scene(it, k2)}</div><small>Step ${b} of 3</small><h3>${h}</h3><p>${p}</p><ul>${li.map(([i, t]) => `<li>${ic(i)}${t}</li>`).join('')}</ul></div>`).join('');
 $('#idots').innerHTML = SLIDES.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('');
+$('#isteps').innerHTML = SLIDES.map((x, i) => `<button class="${i ? '' : 'on'}" data-s="${i}" aria-label="Step ${i + 1}"><b>${i + 1}</b></button>`).join('<i></i>');
+$('#isteps').onclick = e => { const b = e.target.closest('[data-s]'); if (b) toSlide(+b.dataset.s); };
+$('#introBack').onclick = () => slide > 0 && toSlide(slide - 1);
 let slide = 0;
-const toSlide = (n) => { slide = n; $('#slides').style.transform = `translateX(-${n * 100}%)`; $$('#idots i').forEach((d, i) => d.classList.toggle('on', i === n)); $('#introNext').textContent = n === SLIDES.length - 1 ? 'Let’s begin' : 'Next'; };
-const endIntro = () => $('#intro').classList.add('gone');
+const toSlide = (n) => { slide = n; $('#slides').style.transform = `translateX(-${n * 100}%)`; $$('#idots i').forEach((d, i) => d.classList.toggle('on', i === n)); $('#introNext').textContent = n === SLIDES.length - 1 ? 'Let’s begin' : 'Next'; $$('#isteps [data-s]').forEach((d, i) => { d.classList.toggle('on', i === n); d.classList.toggle('done', i < n); }); $('#introBack').classList.toggle('show', n > 0); };
+const endIntro = (start = true) => { if ($('#intro').classList.contains('gone') && !start) return; $('#intro').classList.add('gone'); $('#welcome').classList.add('gone'); if (start) enter(); };
 $('#introNext').onclick = () => slide < SLIDES.length - 1 ? toSlide(slide + 1) : endIntro();
-$('#introSkip').onclick = endIntro;
-let sx = null; $('#slides').addEventListener('pointerdown', e => sx = e.clientX); addEventListener('pointerup', e => { if (sx === null) return; const d = e.clientX - sx; sx = null; if (d < -40 && slide < SLIDES.length - 1) toSlide(slide + 1); if (d > 40 && slide > 0) toSlide(slide - 1); });
+$('#introSkip').onclick = () => endIntro();
+let sx = null; $('#slides').addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true }); $('#slides').addEventListener('touchend', e => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; sx = null; if (d < -40 && slide < SLIDES.length - 1) toSlide(slide + 1); if (d > 40 && slide > 0) toSlide(slide - 1); }); $('#slides').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') sx = e.clientX; }); addEventListener('pointerup', e => { if (sx === null) return; const d = e.clientX - sx; sx = null; if (d < -40 && slide < SLIDES.length - 1) toSlide(slide + 1); if (d > 40 && slide > 0) toSlide(slide - 1); });
 
 /* ---------- back (desktop) ---------- */
 const tabHist = [];
 const _go = go;
-const backState = () => sheet.classList.contains('on') ? 'sheet' : tabHist.length ? 'tab' : !$('#welcome').classList.contains('gone') ? ($('#intro').classList.contains('gone') ? 'welcome' : (slide > 0 ? 'slide' : '')) : 'app';
+const backState = () => sheet.classList.contains('on') ? 'sheet' : tabHist.length ? 'tab' : !$('#intro').classList.contains('gone') ? (slide > 0 ? 'slide' : '') : '';
 const doBack = () => { const st = backState(); if (st === 'sheet') closeSheet(); else if (st === 'tab') { _go(tabHist.pop()); } else if (st === 'app') { $('#welcome').classList.remove('gone'); token++; } else if (st === 'welcome') $('#intro').classList.remove('gone'); else if (st === 'slide') toSlide(slide - 1); };
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && +b.dataset.t !== tab) tabHist.push(tab); }, true);
 $('#backBtn').onclick = doBack;
@@ -490,9 +509,9 @@ const liveAsk = async (t) => {
   if (!d.reply) return route(t)(); // AI not reachable: fall back to the built-in answers
   if (!S.whisper) startPoll();
   await bot(esc(d.reply).replace(/\n/g, '<br>'), { ms: 250 });
-  const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean);
+  const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean).slice(0, ['where', 'book', 'cost'].includes(d.intent) ? 4 : 1);
   if (svcs.length) { const w = add(el(`<div class="hscroll">${svcs.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); }
-  const fns = (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean);
+  const fns = svcs.length ? [] : (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean).slice(0, 1);
   if (fns.length) fnCards(fns);
   if (d.intent === 'book' && !S.booked) { CTX = 'book'; await C.book(); ev(`Meeting booked · ${S.booked.long || S.booked.day}, ${S.booked.time} · ${S.booked.place}`); await sleep(400); C.keep(); renderPlan(); }
   else if (d.intent === 'studio') await SCR.studio();
@@ -503,6 +522,12 @@ document.addEventListener('vivaha:live', () => {
   $('#whall').innerHTML = V.halls.map(h => `<option>${esc(h.name)}</option>`).join('') + '<option>Not booked yet</option>';
   $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan();
 });
+/* ---------- chat with a real person ---------- */
+$('#humanBtn').onclick = () => { closeDrawer(); go(0); me('I’d like to talk to a real person'); runFlow(async () => {
+  if (isLive()) { await API.call('/human', { method: 'POST', body: { lead: LV.lead, name: S.name } }).catch(() => {}); await bot('Sure! I’ve told our decor team. A real person will reply right here soon 🌸', { ms: 500 }); ev('You’ll see their reply in this chat'); startPoll(); }
+  else await SCR.person();
+}); };
+document.addEventListener('vivaha:live', () => { const a = $('#adminLink'); if (a) a.style.display = 'none'; });
 /* Admin edits in another tab show up here live */
 addEventListener('storage', e => { if (e.key !== V.STORE) return; V.useData(V.loadSaved() || JSON.parse(JSON.stringify(V.defaultData))); $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan(); toast(V.vendor.short + ' updated the catalogue ✿'); });
 const qs = new URLSearchParams(location.search);

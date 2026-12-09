@@ -27,13 +27,14 @@
       <button data-t="0" class="on"><span data-ic="chat"></span>Chat</button>
       <button data-t="1"><span data-ic="learn"></span>Learn<small>107</small></button>
       <button data-t="2" id="snavPlan"><span data-ic="plan"></span>My plan<span class="sbadge" id="sbadge">0</span></button>
+      <button class="human" id="humanBtn"><span data-ic="users"></span>Chat with a real person</button>
     </nav>
     <div class="shead">Example chats</div>
     <div class="slist" id="stories"></div>
     <div class="sfoot">
-      <a class="srow" href="admin.html"><span data-ic="grid"></span>Open the admin<small>no login</small></a>
+      <a class="srow" id="adminLink" href="admin.html"><span data-ic="grid"></span>Open the admin<small>no login</small></a>
       <button class="srow" onclick="toggleTheme()"><span data-theme-btn></span>Dark or light</button>
-      <div class="me2"><div class="ava sm" id="mascotS"></div><div><b>Priya</b><small id="meSub">68 days to go</small></div></div>
+      <div class="me2"><div class="ava sm" id="mascotS"></div><div><b id="meName">You</b><small id="meSub">Date not fixed yet</small></div></div>
     </div>
   </aside>
   <div class="sbscrim" id="sbScrim"></div>
@@ -42,9 +43,9 @@
 
     <!-- intro: how it works -->
     <section class="intro" id="intro">
-      <button class="skip" id="introSkip">Skip</button>
+      <div class="itop"><button class="iback" id="introBack" aria-label="Back"><span data-ic="back"></span></button><div class="isteps" id="isteps"></div><button class="skip" id="introSkip">Skip</button></div>
       <div class="slides" id="slides"></div>
-      <div class="ifoot"><div class="idots" id="idots"></div><button class="btn red" id="introNext">Next</button></div>
+      <div class="ifoot"><div class="idots" id="idots" hidden></div><button class="btn red" id="introNext">Next</button></div>
     </section>
 
     <!-- welcome -->
@@ -52,9 +53,9 @@
       <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#e8c874" stroke-width=".6"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="44"/></g><g id="mpet"></g></svg>
       <div class="hi">
         <div class="mascot" id="mascotW"></div>
-        <small>Vanakkam, bride-to-be</small>
+        <small>Welcome</small>
         <h2>Vivaha</h2>
-        <p>I’m <b>Malli</b>, your wedding friend. Tell me two little things and I’ll plan the whole wedding with you.</p>
+        <p>I’m <b>Vivaha AI</b>. Tell me two little things and we’ll plan the whole wedding together.</p>
       </div>
       <div class="wform">
         <div class="steps3"><span>1 · How it works</span><span class="on">2 · Date and mahal</span><span>3 · Chat</span></div>
@@ -73,10 +74,8 @@
         <button class="iconb menub" id="menuBtn" aria-label="Menu"><span data-ic="menu"></span></button>
         <button class="iconb backb" id="backBtn" data-tip="Back" disabled><span data-ic="back"></span></button>
         <div class="ava" id="mascotT"></div>
-        <div class="tt"><b id="ttl">Malli <span class="model">wedding planner</span></b><small id="tsub">14 Feb · Sri Lakshmi Mahal</small></div>
-        <div class="countdown" title="Days to go"><span class="h" data-ic="heartf"></span><span id="cd">68</span> days</div>
-        <button class="iconb" id="shareTop" data-tip="Share with family"><span data-ic="share"></span></button>
-        <button class="iconb theme" data-theme-btn onclick="toggleTheme()" data-tip="Dark or light"></button>
+        <div class="tt"><b id="ttl">Vivaha AI</b><small id="tsub" hidden></small></div>
+        <span id="cd" hidden></span>
       </header>
       <div class="views"><div class="track" id="track">
         <div class="view" data-v="0"><div class="chatwrap">
@@ -84,10 +83,10 @@
           <div class="cbox">
             <div class="composer">
               <button class="whisper" id="whisper" data-tip="Ask without your name"><span data-ic="whisper"></span></button>
-              <input id="inp" placeholder="Ask Malli anything about your wedding…" autocomplete="off">
+              <input id="inp" placeholder="Ask Vivaha AI anything about your wedding…" autocomplete="off">
               <button class="send" id="send" aria-label="Send"><span data-ic="send"></span></button>
             </div>
-            <div class="disc">Malli explains every function. Prices are honest ranges; exact quotes come from our decor team.</div>
+            <div class="disc">Vivaha AI explains every function and service. Prices are honest ranges; exact quotes come from our decor team.</div>
           </div>
         </div></div>
         <div class="view" data-v="1"><div class="learn" id="learn"></div></div>

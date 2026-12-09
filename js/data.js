@@ -6,9 +6,7 @@ V.couple = { bride: 'Priya', groom: 'Karthik', date: 'Sun, 14 Feb 2027', days: 6
 V.halls = [
   { name: 'Sri Lakshmi Mahal', area: 'Anna Nagar', cap: '600 guests', stage: '32 ft stage', note: 'High ceiling, loves a temple stage' },
   { name: 'Kalyana Vaibhavam Hall', area: 'KK Nagar', cap: '450 guests', stage: '24 ft stage', note: 'Pillared hall, great for drapes' },
-  { name: 'Meenakshi Grand', area: 'Bypass Road', cap: '900 guests', stage: '40 ft stage', note: 'Huge, needs a wide stage' },
-  { name: 'Rose Garden Lawn', area: 'Thiruparankundram', cap: '400 guests', stage: 'Open lawn', note: 'Outdoor, fairy lights shine here' },
-  { name: 'Thamarai Thirumana Mandapam', area: 'Simmakkal', cap: '350 guests', stage: '20 ft stage', note: 'Cosy and traditional' }
+  { name: 'Meenakshi Grand', area: 'Bypass Road', cap: '900 guests', stage: '40 ft stage', note: 'Huge, needs a wide stage' }
 ];
 
 /* 18 functions: id, name, sub, tag, desc, motif, did-you-know */
@@ -117,7 +115,7 @@ const S = {
     ['Named water bottles', 'bottle', 'Water bottles with your names on the label.', 3, 10]
   ],
   music: [
-    ['Nadaswaram and thavil', 'nadaswaram', 'The sound of a Tamil wedding. Essential for the muhurtham.', 15, 45],
+    ['Nadaswaram and thavil', 'nadaswaram', 'The traditional wedding sound. Essential for the muhurtham.', 15, 45],
     ['Live band or orchestra', 'music', 'Film songs and melodies through the reception.', 30, 120],
     ['DJ', 'disco', 'For sangeet and cocktail nights.', 15, 60],
     ['Sangeet choreographer', 'dance', 'Teaches both families their dances.', 20, 80],
@@ -216,12 +214,12 @@ V.studio = {
 
   /* Everything a couple sees about the vendor. Placeholders until the owner fills them in admin. */
   V.vendor = {
-    business: 'Vivaha Decor', short: 'Vivaha', tagline: 'Wedding decoration, made with love', owner: '', assistant: 'Malli',
+    business: 'Vivaha Decor', short: 'Vivaha', tagline: 'Wedding decoration, made with love', owner: '', assistant: 'Vivaha AI',
     phone: '', whatsapp: '', email: '', instagram: '', website: '',
     address: 'Our studio, Madurai', city: 'Madurai', area: 'Madurai and nearby towns', mapLink: '',
     meetDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], meetSlots: ['11 AM', '4 PM', '6 PM'], meetPlaces: ['Studio', 'At the mahal', 'Video call'], meetMinutes: 45,
     advance: 30, payments: ['UPI', 'Bank transfer', 'Cash'], gst: '', languages: ['Tamil', 'English'],
-    about: 'We design stages, mandaps, entrances and every little decor detail for Tamil weddings.',
+    about: 'We design stages, mandaps, entrances and every little decor detail for your wedding.',
     numberNote: 'The only time we ask for your number. Promise ♡', showPrices: true
   };
 
