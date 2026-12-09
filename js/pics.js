@@ -233,5 +233,5 @@ const FPICS = {
 };
 
 window.PICS = PICS; window.FPICS = FPICS;
-window.picFor = (item, kind) => { const f = kind === 'func' ? FPICS[item.id] : PICS[item.name]; return f ? f() : null; };
+window.picFor = (item, kind) => { const f = kind === 'func' ? FPICS[item.id] : PICS[item.key || item.name]; return f ? f() : null; };
 })();

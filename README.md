@@ -10,3 +10,12 @@ Deep links: `index.html?story=4` plays a story, `admin.html#inbox` opens a scree
 
 Design: Kanjeevaram look, gold first, red second, ivory, Cormorant Garamond + Jost.
 Hosted with GitHub Pages straight from the `main` branch.
+
+## Editing the catalogue (admin → Catalogue)
+
+The admin can edit every Learn service and function, the service groups, the vendor profile and the mahal list.
+Edits are saved in the browser (`localStorage` key `vivaha-data-v1`), and the couple app in the same browser picks them up straight away, even in an open tab.
+Use **Export JSON** to back up or move the data, and **Import JSON** to load it again.
+
+That JSON is the shape the backend will serve (see the comment above `V.useData` in `js/data.js`):
+`{ version, vendor, halls[], groups[], functions[], services[] }`. Prices are in thousands of rupees.
