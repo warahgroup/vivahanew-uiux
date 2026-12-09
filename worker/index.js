@@ -27,39 +27,69 @@ const catalogueBrief = (c) => {
   if (!c) return 'No catalogue saved yet.';
   const v = c.vendor || {};
   const groups = Object.fromEntries((c.groups || []).map(g => [g.id, g]));
-  const svc = (c.services || []).filter(s => !s.hidden).map(s => `${s.id} | ${s.name} | ${groups[s.group]?.name || s.group} | ${s.ours ? 'WE SELL' : 'explain only'} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.blurb}`).join('\n');
+  const svc = (c.services || []).filter(s => !s.hidden).map(s => `${s.id} | ${s.name} | ${groups[s.group]?.name || s.group} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.blurb}`).join('\n');
   const fn = (c.functions || []).filter(f => !f.hidden).map(f => `${f.id} | ${f.name} (${f.sub}) | ${f.when} | ${f.desc}`).join('\n');
-  return `BUSINESS: ${v.business || 'our decor team'}. ${v.about || ''} City: ${v.city || ''}. Serves: ${v.area || ''}. Meetings: ${(v.meetDays || []).join(', ')} at ${(v.meetSlots || []).join(', ')}; places: ${(v.meetPlaces || []).join(', ')}. Show prices: ${v.showPrices === false ? 'NO, never quote our prices, say exact price at a free meeting' : 'yes, give ranges'}.
+  return `APP: Vivaha. City: ${v.city || ''}. Serves: ${v.area || ''}. Meetings: ${(v.meetDays || []).join(', ')} at ${(v.meetSlots || []).join(', ')}; places: ${(v.meetPlaces || []).join(', ')}. 
 MAHALS WE KNOW: ${(c.halls || []).map(h => `${h.name} (${h.area}, ${h.cap}, ${h.stage}; ${h.note})`).join('; ')}
-SERVICES (id | name | group | sold? | price | what):\n${svc}
+SERVICES (id | name | group | usual price | what):\n${svc}
 FUNCTIONS (id | name | when | what):\n${fn}`;
 };
 
 /* ---------- AI ---------- */
-const SYSTEM = (cat, lead, lang) => `You are "Vivaha AI", the friendly wedding guide inside the Vivaha app (weddings in Tamil Nadu).
-Your job: EDUCATE FIRST. Help people understand every wedding function and service in simple words. Only after they understand, and only when they ask where to get something, show our decoration offer.
+const daysTo = (d) => { const t = Date.parse(String(d || '').slice(0, 10) + 'T00:00:00+05:30'); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 864e5); };
+const SYSTEM = (cat, lead, lang) => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date);
+  return `You are "Vivaha AI", a warm friend inside the Vivaha wedding app (weddings in Tamil Nadu).
+Vivaha is ONE app that shows every wedding service equally: decoration, flowers, photography, food, makeup, music, rituals, invitations, guest care. The Vivaha team can help with any of them at a free meeting.
+Your job: EDUCATE. Explain things simply, like a friend who has planned many weddings. Never pressure anyone to buy.
 
-HOW TO CHAT (follow every rule):
+HOW TO REPLY (follow every rule):
 1. ${langRule(lang)}
-2. Short: 2 to 4 short sentences. Warm and friendly, at most one emoji. No headings, no long lists (max 3 bullet-like points in one sentence).
-3. Anyone can use Vivaha: bride, groom, parents, friends, planners. NEVER guess gender from a name. Never call them bride, groom, "ma", "da", "di" or "anna" unless they tell you their role. Use their first name now and then.
-4. Never say "Tamil wedding" or "Vanakkam". Just say "your wedding".
-5. Teach with real detail. For decoration, share 2 or 3 things that are TRENDING right now across different spots: stage, entrance arch, manavarai/mandap, pathway, ceiling, photo booth, haldi/mehendi setups (e.g. pastel florals, floral ceiling drapes, temple-style brass with jasmine, neon name boards). Do the same depth for every service: what it is, what's trending, a typical price range, one honest tip.
-6. CARDS: Put service ids in "services" ONLY when they ask where to get it, ask for price/quote, or want to book (intent "where", "cost" or "book"): then up to 4 related ids. Otherwise give at most ONE most relevant id, or none.
-7. We only SELL services marked WE SELL (decoration). For everything else explain honestly, give the market range, and say we don't provide it.
-8. Never invent services, prices or mahals that aren't in the catalogue. If unsure, say the team will confirm at a free meeting.
-9. Budget: if the budget is unknown and they've asked 2 or more questions, gently ask their rough decoration budget once (e.g. "Under 1 lakh, 1 to 2 lakh, or more?"). Never push.
-10. Ask at most ONE question back, and only after giving something useful.
-11. Always give 3 or 4 "chips": short next things to explore, in the same language as your reply (e.g. "Trending entrance ideas", "What is manavarai?", "Stage price for my hall", "Talk to a real person").
-12. Never say you are a language model or which company made you. You are Vivaha AI.
-Intent: "where" if they ask where/who can do it or want our offer, "book" to meet, "cost" for price, "person" for a human, "studio" to design a stage, "share" to share with family, else "none".
+2. Very short: 1 or 2 sentences, at most 35 words, like a friend texting. Never a paragraph, never a list, no headings.
+3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply". The app shows prices on the card. If they ask the price, say the card shows the usual range and the exact quote comes at a free meeting.
+4. Teach one thing at a time: what it is, or 1 or 2 things trending right now (e.g. pastel florals, floral ceiling drapes, temple-style brass with jasmine, neon name boards, candid + drone photos, live food counters).
+5. CARDS: whenever you talk about a service, put the ONE most relevant service id in "services" (the app shows a card with a picture, the price range and sample images). Only if they ask where to get it, the price or a quote: up to 4 related ids, with intent "where" or "cost".
+6. The app itself shows sample images and asks "want a quote?". Don't ask that yourself.
+7. Never invent business names, studios, shops, people, prices or mahals. If they ask where to get something, say the Vivaha team can arrange it for them. Never send them to other shops or websites.
+8. Anyone can use Vivaha: bride, groom, parents, friends. NEVER guess gender from a name. Never call them bride, groom, "ma", "da", "di" or "anna" unless they say so. Use their first name now and then.
+9. Never say "Tamil wedding" or "Vanakkam". Say "your wedding".
+10. Don't ask for their budget; the app asks it. If you know it, suggest ideas that fit it.
+11. ${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.` : 'If the wedding date is very close, focus on must-haves.'}
+12. Ask at most ONE question back, and only after giving something useful.
+13. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply. NEVER put "next you could explore" or a list of options in "reply"; options go only in chips.
+14. Never say you are a language model or which company made you. You are Vivaha AI.
+Intent: "where" if they ask where/who can do it, "book" to meet the team, "cost" for price, "person" for a human, "studio" to design a stage, "share" to share with family, else "none".
+facts: only what they clearly said. wedding_date as YYYY-MM-DD; budget as written (e.g. "5 lakh").
 Return ONLY JSON: {"reply": string, "services": [ids], "functions": [up to 1 function id], "chips": [3-4 strings], "intent": string, "facts": {"name"?, "wedding_date"?, "hall"?, "guests"?, "budget"?, "likes"?}, "memory": "one short line of NEW lasting facts, or empty"}
 
 ${catalogueBrief(cat)}
 
-THIS PERSON: first name ${lead.name || 'unknown'}; wedding date ${lead.wedding_date || 'not fixed'}; mahal ${lead.hall || 'not set'}; guests ${lead.guests || '?'}; budget ${lead.budget || 'unknown'}.
+THIS PERSON: first name ${lead.name || 'unknown'}; wedding date ${lead.wedding_date || (prof.month ? 'not fixed, around ' + prof.month : 'not fixed')}${dl !== null && dl >= 0 ? ` (${dl} days away)` : ''}; mahal ${lead.hall || 'not set'}; guests ${lead.guests || '?'}; total budget ${lead.budget || 'unknown'}.
 Saved plan: ${clip(lead.plan, 600)}
-What you remember: ${clip(lead.memory, 1500) || 'nothing yet'}`;
+What you remember: ${clip(lead.memory, 1500) || 'nothing yet'}`; };
+
+/* The model sometimes slips: keep replies short, without prices or "next you could explore" lists. */
+const PRICEY = /₹|\brs\.?\s?\d|\binr\b|\d[\d,.]*\s?(k|l|lakhs?|lacs?|thousand|crores?|cr)\b|\bper plate\b|\d{1,3},\d{2,3}/i;
+const MENU = /^(next|you could also|you can also|you could explore|you might also|also explore|would you like to explore)/i;
+const cleanReply = (t) => {
+  const flat = String(t || '').replace(/\*\*|__|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/\s*\n+\s*/g, ' ').trim();
+  const parts = flat.split(/(?<=[.!?])\s+/).filter(Boolean);
+  let keep = parts.filter(p => !PRICEY.test(p) && !MENU.test(p)).slice(0, 3);
+  while (keep.join(' ').length > 300 && keep.length > 1) keep.pop();
+  let out = keep.join(' ');
+  return out;
+};
+const DEFAULT_CHIPS = { en: ['Trending decor ideas', 'Explain the functions', 'Talk to a real person'], tanglish: ['Trending decor ideas', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['அலங்கார யோசனைகள்', 'சடங்குகள் பற்றி', 'ஒருவரிடம் பேச'] };
+const tidy = (out, cat, lang) => {
+  const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
+  out.reply = cleanReply(out.reply);
+  out.services = (out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
+  out.functions = out.services.length ? [] : (out.functions || []).filter(id => !cat || fids.has(id)).slice(0, 1);
+  out.chips = (out.chips || []).filter(c => typeof c === 'string' && c.trim()).map(c => clip(c.trim(), 40)).slice(0, 4);
+  for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
+  if (!out.reply && out.services.length) out.reply = lang === 'tanglish' ? 'Inga paarunga 👇' : 'Here’s a quick look 👇';
+  if (!out.reply && !out.services.length) out.reply = lang === 'tanglish' ? 'Sorry, konjam clear ah sollunga? 🌸' : 'Sorry, could you say that another way? 🌸';
+  return out;
+};
 
 /* GROK_API secret: a Groq key (gsk_…) or an xAI Grok key (xai-…). Both speak the OpenAI chat format.
    Without it, Cloudflare Workers AI answers. */
@@ -91,7 +121,7 @@ const callWorkersAI = async (env, system, history) => {
 };
 
 const askAI = async (env, system, history) => {
-  if (env.MOCK_AI) return JSON.stringify({ reply: `(test reply in ${detectLang(history.at(-1)?.text || '')})`, services: ['decor-0'], functions: [], chips: ['Book a meeting'], intent: /book/i.test(history.at(-1)?.text) ? 'book' : 'none', facts: {}, memory: '' });
+  if (env.MOCK_AI) { const q = history.at(-1)?.text || ''; return JSON.stringify({ reply: `(test reply in ${detectLang(q)}) Stage decor is trending in pastel. It costs ₹45,000 to ₹1,80,000. Next, you could explore: lights.`, services: /where/i.test(q) ? ['decor-0', 'decor-1', 'decor-2', 'decor-3', 'decor-4'] : ['decor-0'], functions: [], chips: ['Book a meeting'], intent: /book/i.test(q) ? 'book' : /where/i.test(q) ? 'where' : /person/i.test(q) ? 'person' : 'none', facts: /budget/i.test(q) ? { budget: '5 lakh' } : {}, memory: '' }); }
   if (env.GROK_API) { try { return await callChat(env, system, history); } catch (e) { console.log(e.message); if (!env.AI) throw e; } }
   if (env.AI) return callWorkersAI(env, system, history);
   throw new Error('no AI configured');
@@ -107,7 +137,11 @@ const ensureLead = async (env, id) => {
   return l;
 };
 const addMsg = (env, lead, role, text, data = {}) => env.DB.prepare('INSERT INTO messages (lead_id, role, text, data, created_at) VALUES (?,?,?,?,?)').bind(lead, role, clip(text, 4000), JSON.stringify(data), now()).run();
-const temp = (l) => l.status === 'booked' || l.status === 'won' || l.status === 'needs' ? l.status : l.price_asks >= 3 ? 'hot' : (l.price_asks >= 1 || (parse(l.plan, {}).items || []).length >= 2) ? 'warm' : 'new';
+/* lead score: budget, how close the wedding is, saved ideas, price questions and a number */
+const temp = (l) => { if (['booked', 'won', 'needs', 'lost'].includes(l.status)) return l.status;
+  const dl = daysTo(l.wedding_date), items = (parse(l.plan, {}).items || []).length;
+  const pts = (l.budget ? 1 : 0) + (dl !== null && dl >= 0 && dl <= 120 ? 1 : 0) + (dl !== null && dl >= 0 && dl <= 45 ? 1 : 0) + (items >= 2 ? 1 : 0) + (items >= 4 ? 1 : 0) + (l.price_asks >= 1 ? 1 : 0) + (l.price_asks >= 3 ? 1 : 0) + (l.phone ? 1 : 0);
+  return pts >= 4 ? 'hot' : pts >= 2 ? 'warm' : 'new'; };
 
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
@@ -116,7 +150,7 @@ const chat = async (req, env, ctx) => {
   const cat = await getCatalogue(env);
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
     await env.DB.prepare('INSERT INTO whispers (text, created_at) VALUES (?,?)').bind(text, now()).run();
-    const out = readJSON(await askAI(env, SYSTEM(cat, { plan: '{}', memory: '' }, lang), [{ role: 'couple', text }]));
+    const out = tidy(readJSON(await askAI(env, SYSTEM(cat, { plan: '{}', memory: '' }, lang), [{ role: 'couple', text }])), cat, lang);
     return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
@@ -128,10 +162,7 @@ const chat = async (req, env, ctx) => {
   let out;
   try { out = readJSON(await askAI(env, SYSTEM(cat, lead, lang), rows.map(r => ({ role: r.role === 'couple' ? 'couple' : 'ai', text: r.text })))); }
   catch (e) { console.log('ai error', e.message); return J({ reply: null, error: 'ai', lang }, 200); }
-  const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
-  out.services = (out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
-  out.functions = out.services.length ? [] : (out.functions || []).filter(id => !cat || fids.has(id)).slice(0, 1);
-  out.chips = (out.chips || []).filter(c => typeof c === 'string').map(c => clip(c, 60)).slice(0, 4);
+  tidy(out, cat, lang);
   await addMsg(env, lead.id, 'ai', out.reply, { services: out.services, functions: out.functions, chips: out.chips, intent: out.intent });
   ctx.waitUntil((async () => { // remember facts in the background
     const f = out.facts || {}, sets = [], vals = [];
@@ -142,7 +173,8 @@ const chat = async (req, env, ctx) => {
     const l2 = await env.DB.prepare('SELECT * FROM leads WHERE id=?').bind(lead.id).first();
     if (l2 && out.intent !== 'person') await env.DB.prepare('UPDATE leads SET status=? WHERE id=?').bind(temp(l2), lead.id).run();
   })());
-  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', lang });
+  const f = out.facts && typeof out.facts === 'object' ? out.facts : {};
+  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', lang, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
 };
 
 const history = async (lead, url, env) => {
@@ -187,6 +219,17 @@ const book = async (req, env) => {
       `Hi ${name}, see you tomorrow (${dayTxt}) at ${time} · ${place}${place === 'Studio' && v.address ? ', ' + v.address : ''}. Bring any photos you love! 🌸 ${v.short || ''}`.trim(), t)
   ]);
   return J({ ok: true, id, day: b.day, dayText: dayTxt, time, place });
+};
+
+/* chat with a real person: their answers go to the owner's inbox */
+const human = async (req, env) => {
+  const b = await req.json().catch(() => ({})); const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
+  const name = clip(b.name, 80).trim() || l.name, phone = clip(b.phone, 20).replace(/[^\d+]/g, '') || l.phone, need = clip(b.need, 60), prefer = clip(b.prefer, 20);
+  const line = `Wants a real person · ${need || 'help'} · prefers ${prefer || 'any'}${phone ? ' · ' + phone : ''}`;
+  await addMsg(env, l.id, 'event', line, { need, prefer, phone });
+  await env.DB.prepare("UPDATE leads SET name=?, phone=?, profile=?, status='needs', unread=unread+1, last_text=?, updated_at=? WHERE id=?")
+    .bind(name || '', phone || '', clip(JSON.stringify({ ...parse(l.profile, {}), contact: { need, prefer, at: now() } }), 4000), clip(line, 200), now(), l.id).run();
+  return J({ ok: true });
 };
 
 /* ---------- owner (admin) ---------- */
@@ -274,7 +317,7 @@ export default {
         const out = { ok: true, ai: providerOf(env.GROK_API) || (env.AI ? 'workers-ai' : 'none') };
         if (url.searchParams.has('ai') && env.ADMIN_KEY && safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) { // owner-only smoke test used by the deploy workflow; stores nothing
           const t0 = Date.now(), text = url.searchParams.get('ai') || 'stage decoration evlo aagum?', lang = detectLang(text);
-          try { const r = readJSON(await askAI(env, SYSTEM(await getCatalogue(env), { plan: '{}', memory: '' }, lang), [{ role: 'couple', text }])); Object.assign(out, { lang, reply: r.reply, services: r.services, intent: r.intent, ms: Date.now() - t0 }); }
+          try { const c = await getCatalogue(env), r = tidy(readJSON(await askAI(env, SYSTEM(c, { plan: '{}', memory: '' }, lang), [{ role: 'couple', text }])), c, lang); Object.assign(out, { lang, reply: r.reply, services: r.services, chips: r.chips, intent: r.intent, ms: Date.now() - t0 }); }
           catch (e) { Object.assign(out, { ok: false, error: e.message, ms: Date.now() - t0 }); }
         }
         return J(out);
@@ -285,7 +328,7 @@ export default {
       if ((mm = p.match(/^\/api\/chat\/([\w-]+)$/)) && req.method === 'GET') return history(mm[1], url, env);
       if ((mm = p.match(/^\/api\/session\/([\w-]+)$/)) && req.method === 'PATCH') return session(mm[1], req, env);
       if (p === '/api/book' && req.method === 'POST') return book(req, env);
-      if (p === '/api/human' && req.method === 'POST') { const b = await req.json().catch(() => ({})); const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id'); if (b.name && !l.name) await env.DB.prepare('UPDATE leads SET name=? WHERE id=?').bind(clip(b.name, 80), l.id).run(); await addMsg(env, l.id, 'event', 'Asked to chat with a real person'); await env.DB.prepare("UPDATE leads SET status='needs', unread=unread+1, last_text=?, updated_at=? WHERE id=?").bind('Wants to talk to a real person', now(), l.id).run(); return J({ ok: true }); }
+      if (p === '/api/human' && req.method === 'POST') return human(req, env);
       if (p.startsWith('/api/admin/')) return admin(p.slice('/api/admin/'.length), req, env, url);
       return bad('not found', 404);
     } catch (e) { console.log('error', p, e.stack || e.message); return bad('server error', 500); }
