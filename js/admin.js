@@ -38,7 +38,7 @@ const R = {};
 /* ---------- today ---------- */
 R.brief = () => {
   const p = $('[data-p=brief]'), h = new Date().getHours();
-  p.innerHTML = `<div class="hello"><div class="sun">${art('lotus')}</div><div><h3>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, Sivam ✿</h3><p>2 meetings today, ${tasks.filter(t => !t.done).length} tasks, 1 quote to send. Priya &amp; Karthik turned hot last night.</p></div></div>
+  p.innerHTML = `<div class="hello"><div class="sun">${art('lotus')}</div><div><h3>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} ✿</h3><p>2 meetings today, ${tasks.filter(t => !t.done).length} tasks, 1 quote to send. Priya &amp; Karthik turned hot last night.</p></div></div>
   <div class="stats">${[['New leads this week', 21, '+6 vs last week'], ['Hot leads', leads.filter(l => l.status === 'hot' || l.status === 'needs').length, 'asked price 2×+'], ['Meetings this week', meetings.length, '2 today'], ['Booked this month', 145000, '₹ confirmed']].map((s, i) => `<div class="stat" style="--i:${i}"><small>${s[0]}</small><b data-c="${s[1]}" data-p="${i === 3 ? '₹' : ''}">0</b><span>${s[2]}</span></div>`).join('')}</div>
   <div class="cols"><div>
     <div class="box"><h4>Today’s meetings <small>tap to open</small></h4>${[['11:00', 'Priya & Karthik', 'Studio · bring jasmine samples', 'priya'], ['4:00', 'Meena’s family', 'At Meenakshi Grand · site visit', 'meena']].map(m => `<div class="mrow" data-open="${m[3]}"><span class="t">${m[0]}</span><div><b>${m[1]}</b><small>${m[2]}</small></div></div>`).join('')}</div>
@@ -67,18 +67,18 @@ R.inbox = () => {
 };
 const fmatch = l => filt === 'All' || (filt === 'Hot' && l.status === 'hot') || (filt === 'Needs you' && l.status === 'needs') || (filt === 'Booked' && l.status === 'booked') || (filt === 'New' && l.status === 'new');
 const drawRows = (flash) => { const lr = $('#lrows'); if (!lr) return; lr.innerHTML = leads.filter(fmatch).map(l => `<button class="lrow${l.id === sel ? ' on' : ''}${flash === l.id ? ' flash' : ''}" data-id="${l.id}"><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><span class="lt"><b>${l.name}<small>${l.time}</small></b><p>${esc(l.last)}</p><span class="pill p-${l.status}">${l.tag}</span></span>${l.unread && l.id !== sel ? `<span class="un">${l.unread}</span>` : ''}</button>`).join(''); };
-const bubble = ([t, x]) => t === 'c' ? `<div class="msg c">${esc(x)}</div>` : t === 'a' ? `<div class="msg a"><span class="who">Vivaha AI</span>${esc(x)}</div>` : t === 'y' ? `<div class="msg y"><span class="who">You · Sivam team</span>${esc(x)}</div>` : t === 'sg' ? `<div class="sugg">✦ ${esc(x)} <button class="btn sm" data-act="meet">Offer meeting</button></div>` : `<div class="event">${esc(x)}</div>`;
+const bubble = ([t, x]) => t === 'c' ? `<div class="msg c">${esc(x)}</div>` : t === 'a' ? `<div class="msg a"><span class="who">Vivaha AI</span>${esc(x)}</div>` : t === 'y' ? `<div class="msg y"><span class="who">You · Decor team</span>${esc(x)}</div>` : t === 'sg' ? `<div class="sugg">✦ ${esc(x)} <button class="btn sm" data-act="meet">Offer meeting</button></div>` : `<div class="event">${esc(x)}</div>`;
 const drawThread = () => {
   const l = leads.find(x => x.id === sel), t = $('#thread'); if (!t || !l) return; l.unread = 0; updCounts();
   t.innerHTML = `<div class="thead"><button class="iconb" data-act="back" style="display:none">${ic('back')}</button><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><b>${l.name}</b>${l.ai ? '<button class="btn sm red" data-act="take">Take over chat</button>' : ''}<button class="btn sm ghost" data-act="wa">WhatsApp</button><button class="btn sm ghost" data-act="quote">Send quote</button></div>
-  ${l.ai ? '' : `<div class="banner">You’re live in ${l.name.split(' ')[0]}’s chat as “Sivam team”. The AI is paused.<button data-act="back2ai">Hand back to AI</button></div>`}
+  ${l.ai ? '' : `<div class="banner">You’re live in ${l.name.split(' ')[0]}’s chat as “Decor team”. The AI is paused.<button data-act="back2ai">Hand back to AI</button></div>`}
   <div class="tmsgs" id="tmsgs">${l.chat.map(bubble).join('')}</div>
   <div class="saved">${['Happy to help! 🌸', 'We have real samples at the studio this Saturday.', 'Shall I book you a slot?', 'Our quote is on its way ✨'].map(s => `<button class="chip" data-saved>${s}</button>`).join('')}</div>
-  <div class="tcomp"><input id="tin" placeholder="${l.ai ? 'Reply as Sivam team, or let the AI continue…' : 'Type as Sivam team…'}"><button class="send" data-act="send">${ic('send')}</button></div>`;
+  <div class="tcomp"><input id="tin" placeholder="${l.ai ? 'Reply as the decor team, or let the AI continue…' : 'Type as the decor team…'}"><button class="send" data-act="send">${ic('send')}</button></div>`;
   if (matchMedia('(max-width:760px)').matches) t.querySelector('[data-act=back]').style.display = 'grid';
   const m = $('#tmsgs'); m.scrollTop = m.scrollHeight;
   t.onclick = e => { const a = e.target.closest('[data-act]')?.dataset.act; const s = e.target.closest('[data-saved]'); if (s) { $('#tin').value = s.textContent; $('#tin').focus(); }
-    if (a === 'take') { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); drawThread(); notify('You’re live in ' + l.name + '’s chat', 'The couple sees “Sivam team”'); }
+    if (a === 'take') { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); drawThread(); notify('You’re live in ' + l.name + '’s chat', 'The couple sees “Decor team”'); }
     if (a === 'back2ai') { l.ai = true; l.chat.push(['ev', 'Handed back to AI']); drawThread(); }
     if (a === 'send') sendAdmin(l);
     if (a === 'back') $('.inbox').classList.remove('open');
@@ -197,22 +197,22 @@ const drawCat = () => {
   const q = CT.q.toLowerCase();
   if (CT.tab === 'svc') {
     const l = V.allServices.filter(s => (CT.g === 'all' || s.group === CT.g) && (!q || (s.name + s.blurb).toLowerCase().includes(q)));
-    host.innerHTML = `<div class="ctool"><input id="cq" placeholder="Search ${V.allServices.length} services…" value="${esc(CT.q)}"><select id="cg"><option value="all">All groups</option>${V.groups.map(g => `<option value="${g.id}"${CT.g === g.id ? ' selected' : ''}>${esc(g.name)}${g.sivam ? ' · Sivam' : ''}</option>`).join('')}</select><button class="btn sm red" id="cadd">${ic('plus')} New service</button></div>
-    <div class="catg">${l.map((s, i) => `<button class="ci${s.hidden ? ' off' : ''}" style="--i:${Math.min(i, 20)}" data-sid="${s.id}"><div class="pic2">${scene(s)}<span class="badge ${s.sivam ? 'sv' : ''}">${s.sivam ? 'By Sivam' : 'Explained'}</span>${s.hidden ? '<span class="badge hid">Hidden</span>' : ''}${s.photos && s.photos.length ? `<span class="ph">${ic('photo')} ${s.photos.length}</span>` : ''}</div><div class="cb"><b>${esc(s.name)}</b><small>${esc((V.groups.find(g => g.id === s.group) || {}).name || '')} · ${V.fmtPrice(s.lo, s.hi, s.unit)}</small></div></button>`).join('') || '<p class="empty">Nothing matches.</p>'}</div>`;
+    host.innerHTML = `<div class="ctool"><input id="cq" placeholder="Search ${V.allServices.length} services…" value="${esc(CT.q)}"><select id="cg"><option value="all">All groups</option>${V.groups.map(g => `<option value="${g.id}"${CT.g === g.id ? ' selected' : ''}>${esc(g.name)}${g.ours ? ' · we sell' : ''}</option>`).join('')}</select><button class="btn sm red" id="cadd">${ic('plus')} New service</button></div>
+    <div class="catg">${l.map((s, i) => `<button class="ci${s.hidden ? ' off' : ''}" style="--i:${Math.min(i, 20)}" data-sid="${s.id}"><div class="pic2">${scene(s)}<span class="badge ${s.ours ? 'sv' : ''}">${s.ours ? 'Our decor' : 'Explained'}</span>${s.hidden ? '<span class="badge hid">Hidden</span>' : ''}${s.photos && s.photos.length ? `<span class="ph">${ic('photo')} ${s.photos.length}</span>` : ''}</div><div class="cb"><b>${esc(s.name)}</b><small>${esc((V.groups.find(g => g.id === s.group) || {}).name || '')} · ${V.fmtPrice(s.lo, s.hi, s.unit)}</small></div></button>`).join('') || '<p class="empty">Nothing matches.</p>'}</div>`;
   } else if (CT.tab === 'fn') {
     const l = V.allFunctions.filter(f => !q || (f.name + f.sub + f.desc).toLowerCase().includes(q));
     host.innerHTML = `<div class="ctool"><input id="cq" placeholder="Search ${V.allFunctions.length} functions…" value="${esc(CT.q)}"><button class="btn sm red" id="cadd">${ic('plus')} New function</button></div>
     <div class="catg">${l.map((f, i) => `<button class="ci${f.hidden ? ' off' : ''}" style="--i:${i}" data-fid="${f.id}"><div class="pic2">${scene(f, 'func')}${f.tag ? `<span class="badge">${esc(f.tag)}</span>` : ''}${f.hidden ? '<span class="badge hid">Hidden</span>' : ''}</div><div class="cb"><b>${esc(f.name)}</b><small>${esc(f.sub)} · ${(f.decor || []).length} decor items</small></div></button>`).join('') || '<p class="empty">Nothing matches.</p>'}</div>`;
   } else if (CT.tab === 'grp') {
-    host.innerHTML = `<p class="chint">Groups sort the services in Learn. Turn on “Sivam sells this” for groups you provide; the rest are explained only, with market prices.</p>${V.groups.map((g, i) => `<div class="grow" data-gi="${i}">${fld('Group name', inp('name', g.name))}<label class="swl"><span class="tog${g.sivam ? ' on' : ''}" data-gs></span>Sivam sells this</label>${fld('Good to know (shown on every service in this group)', area('good', g.good, 2))}<small class="gcount">${V.allServices.filter(s => s.group === g.id).length} services</small></div>`).join('')}<div class="savebar"><button class="btn red" id="gsave">Save groups</button></div>`;
+    host.innerHTML = `<p class="chint">Groups sort the services in Learn. Turn on “We sell this” for groups you provide; the rest are explained only, with market prices.</p>${V.groups.map((g, i) => `<div class="grow" data-gi="${i}">${fld('Group name', inp('name', g.name))}<label class="swl"><span class="tog${g.ours ? ' on' : ''}" data-gs></span>We sell this</label>${fld('Good to know (shown on every service in this group)', area('good', g.good, 2))}<small class="gcount">${V.allServices.filter(s => s.group === g.id).length} services</small></div>`).join('')}<div class="savebar"><button class="btn red" id="gsave">Save groups</button></div>`;
   } else if (CT.tab === 'ven') {
     const v = V.vendor, D = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     host.innerHTML = `<div class="vgrid" id="vform">
-    <div class="vsec"><h4>${ic('sparkle')} Business</h4>${fld('Business name', inp('business', v.business))}${fld('Short name', inp('short', v.short), 'Used in sentences, like “from Sivam”')}${fld('Tagline', inp('tagline', v.tagline))}${fld('Owner name', inp('owner', v.owner, 'Your name'))}${fld('Assistant name', inp('assistant', v.assistant), 'The chat helper couples talk to')}${fld('About you', area('about', v.about, 3))}</div>
+    <div class="vsec"><h4>${ic('sparkle')} Business</h4>${fld('Business name', inp('business', v.business))}${fld('Short name', inp('short', v.short), 'Short name used in sentences')}${fld('Tagline', inp('tagline', v.tagline))}${fld('Owner name', inp('owner', v.owner, 'Your name'))}${fld('Assistant name', inp('assistant', v.assistant), 'The chat helper couples talk to')}${fld('About you', area('about', v.about, 3))}</div>
     <div class="vsec"><h4>${ic('chat')} Contact</h4>${fld('Phone', inp('phone', v.phone, '+91', 'tel'))}${fld('WhatsApp number', inp('whatsapp', v.whatsapp, '+91', 'tel'))}${fld('Email', inp('email', v.email, 'you@example.com', 'email'))}${fld('Instagram', inp('instagram', v.instagram, '@yourpage'))}${fld('Website', inp('website', v.website, 'https://'))}</div>
     <div class="vsec"><h4>${ic('pin')} Place</h4>${fld('Studio address', area('address', v.address, 2))}${fld('City', inp('city', v.city))}${fld('Areas you serve', inp('area', v.area))}${fld('Google Maps link', inp('mapLink', v.mapLink, 'https://maps.google.com/…'))}</div>
     <div class="vsec"><h4>${ic('calendar')} Meetings</h4><label class="fld"><span>Days you meet couples</span><div class="chips" id="vdays">${D.map(d => `<button type="button" class="chip${v.meetDays.includes(d) ? ' on' : ''}">${d}</button>`).join('')}</div></label>${fld('Time slots', inp('meetSlots', list(v.meetSlots)), 'Comma separated, like 11 AM, 4 PM, 6 PM')}${fld('Meeting places', inp('meetPlaces', list(v.meetPlaces)), 'Comma separated')}${fld('Meeting length (minutes)', inp('meetMinutes', v.meetMinutes, '', 'number'))}${fld('Note under the phone number', inp('numberNote', v.numberNote))}</div>
-    <div class="vsec"><h4>${ic('rupee')} Money</h4>${fld('Advance to confirm (%)', inp('advance', v.advance, '', 'number'))}${fld('Payment methods', inp('payments', list(v.payments)), 'Comma separated')}${fld('GST number', inp('gst', v.gst, 'Optional'))}<label class="swl"><span class="tog${v.showPrices !== false ? ' on' : ''}" id="vprice"></span>Show Sivam price ranges to couples</label></div>
+    <div class="vsec"><h4>${ic('rupee')} Money</h4>${fld('Advance to confirm (%)', inp('advance', v.advance, '', 'number'))}${fld('Payment methods', inp('payments', list(v.payments)), 'Comma separated')}${fld('GST number', inp('gst', v.gst, 'Optional'))}<label class="swl"><span class="tog${v.showPrices !== false ? ' on' : ''}" id="vprice"></span>Show our price ranges to couples</label></div>
     <div class="vsec"><h4>${ic('mic')} Language</h4>${fld('Languages you speak', inp('languages', list(v.languages)), 'Comma separated')}</div>
     </div><div class="savebar"><button class="btn red" id="vsave">Save vendor details</button></div>`;
     $('#vdays').onclick = e => { const c = e.target.closest('.chip'); if (c) c.classList.toggle('on'); };
@@ -231,7 +231,7 @@ const drawCat = () => {
   host.onclick = e => { const s = e.target.closest('[data-sid]'); if (s) editSvc(V.allServices.find(x => x.id === s.dataset.sid)); const f = e.target.closest('[data-fid]'); if (f) editFn(V.allFunctions.find(x => x.id === f.dataset.fid)); };
   if (CT.tab === 'grp') {
     $$('[data-gs]').forEach(t => t.onclick = () => t.classList.toggle('on'));
-    $('#gsave').onclick = () => { $$('.grow').forEach(r => { const g = V.groups[+r.dataset.gi]; g.name = $('[data-k=name]', r).value.trim() || g.name; g.good = $('[data-k=good]', r).value.trim(); g.sivam = $('[data-gs]', r).classList.contains('on'); }); persist('Groups saved'); };
+    $('#gsave').onclick = () => { $$('.grow').forEach(r => { const g = V.groups[+r.dataset.gi]; g.name = $('[data-k=name]', r).value.trim() || g.name; g.good = $('[data-k=good]', r).value.trim(); g.ours = $('[data-gs]', r).classList.contains('on'); }); persist('Groups saved'); };
   }
 };
 
@@ -255,12 +255,12 @@ const editor = (title, item, kind, body, onSave, onDelete) => {
 const editSvc = (s) => {
   const isNew = !s;
   if (isNew) s = { id: 'custom-' + Date.now().toString(36), key: '', group: CT.g !== 'all' ? CT.g : 'decor', name: '', motif: 'flower', blurb: '', lo: 5, hi: 15, unit: '', good: '', usedAt: [], options: [], photos: [], hidden: false, order: V.allServices.length, custom: true };
-  const body = `<div class="two">${fld('Name', inp('name', s.name, 'Like “Mandap canopy”'))}<label class="fld"><span>Group</span><select data-k="group">${V.groups.map(g => `<option value="${g.id}"${g.id === s.group ? ' selected' : ''}>${esc(g.name)}${g.sivam ? ' · Sivam' : ''}</option>`).join('')}</select></label></div>
+  const body = `<div class="two">${fld('Name', inp('name', s.name, 'Like “Mandap canopy”'))}<label class="fld"><span>Group</span><select data-k="group">${V.groups.map(g => `<option value="${g.id}"${g.id === s.group ? ' selected' : ''}>${esc(g.name)}${g.ours ? ' · we sell' : ''}</option>`).join('')}</select></label></div>
   ${fld('What is it? (one or two simple lines)', area('blurb', s.blurb, 2))}
   <div class="three">${fld('Price from (₹)', inp('lo', rupee(s.lo), '', 'number'))}${fld('Price to (₹)', inp('hi', rupee(s.hi), '', 'number'))}${fld('Unit', inp('unit', s.unit, 'per plate, per hour…'))}</div>
   ${fld('Where it is used', inp('usedAt', list(s.usedAt), 'Muhurtham, Reception'), 'Comma separated function names')}
   ${fld('Good to know', area('good', s.good, 3), 'Leave empty to use the group’s note')}
-  ${fld('Customise options (Sivam items)', area('options', optsText(s.options), 3, 'Size: Simple, Classic, Grand\nColours: Red & gold, Pastel'), 'One per line: Label: choice, choice, choice')}`;
+  ${fld('Customise options (items we sell)', area('options', optsText(s.options), 3, 'Size: Simple, Classic, Grand\nColours: Red & gold, Pastel'), 'One per line: Label: choice, choice, choice')}`;
   editor(isNew ? 'New service' : 'Edit service', s, null, body, o => {
     if (!o.name) { notify('Name needed', 'Give the service a name'); return false; }
     const lo = (+o.lo || 0) / 1000, hi = (+o.hi || 0) / 1000; if (hi < lo) { notify('Check the price', '“To” should be more than “from”'); return false; }
@@ -273,13 +273,13 @@ const editSvc = (s) => {
 const editFn = (f) => {
   const isNew = !f;
   if (isNew) f = { id: 'fn-' + Date.now().toString(36), name: '', sub: '', tag: '', desc: '', motif: 'lotus', tip: '', when: '', decor: [], photos: [], hidden: false, order: V.allFunctions.length, custom: true };
-  const dec = V.allServices.filter(s => s.sivam);
+  const dec = V.allServices.filter(s => s.ours);
   const body = `<div class="two">${fld('Name', inp('name', f.name, 'Like “Haldi”'))}${fld('Also called', inp('sub', f.sub, 'Short English name'))}</div>
   ${fld('Tag', inp('tag', f.tag, 'Modern, Optional… (can be empty)'))}
   ${fld('What happens?', area('desc', f.desc, 3))}
   ${fld('When', inp('when', f.when, 'Like “2 days before the wedding”'))}
   ${fld('Good to know', area('tip', f.tip, 2))}
-  <label class="fld"><span>Decor by Sivam for this function</span><div class="dpick">${dec.map(s => `<label class="dp"><input type="checkbox" data-dec="${s.id}"${(f.decor || []).includes(s.id) ? ' checked' : ''}>${esc(s.name)}</label>`).join('')}</div></label>`;
+  <label class="fld"><span>Our decor for this function</span><div class="dpick">${dec.map(s => `<label class="dp"><input type="checkbox" data-dec="${s.id}"${(f.decor || []).includes(s.id) ? ' checked' : ''}>${esc(s.name)}</label>`).join('')}</div></label>`;
   editor(isNew ? 'New function' : 'Edit function', f, 'func', body, o => {
     if (!o.name) { notify('Name needed', 'Give the function a name'); return false; }
     const picked = $$('#mbox [data-dec]').filter(x => x.checked).map(x => x.dataset.dec);
@@ -295,7 +295,7 @@ R.whis = () => {
   p.innerHTML = `<div class="hello" style="margin-bottom:16px"><div><h3>This week’s worries</h3><p>Anonymous questions couples asked, grouped by topic. Never linked to a couple. Perfect ideas for your next reel.</p></div></div>
   ${V.whispers.map((w, i) => `<div class="wh" style="--i:${i}"><span class="c">${w[2]}</span><div class="q"><b>“${w[0]}”</b><small>${w[1]}</small></div><div class="meter"><i data-w="${w[2] / max * 100}"></i></div><button class="btn sm" data-r="${i}">Make a reel idea</button></div>`).join('')}<div id="reel"></div>`;
   setTimeout(() => $$('.meter i', p).forEach(i => i.style.width = i.dataset.w + '%'), 150);
-  p.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const w = V.whispers[+b.dataset.r]; $('#reel').innerHTML = `<div class="reel"><h4>Reel idea: “${w[0]}”</h4><ol><li>Hook (2s): “${w[2]} brides asked us this week…”</li><li>Show a before and after of a real Sivam setup</li><li>Give the honest answer in one line</li><li>End: “Ask Malli anything, anonymously ♡”</li></ol></div>`; $('#reel').scrollIntoView({ behavior: 'smooth' }); };
+  p.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const w = V.whispers[+b.dataset.r]; $('#reel').innerHTML = `<div class="reel"><h4>Reel idea: “${w[0]}”</h4><ol><li>Hook (2s): “${w[2]} brides asked us this week…”</li><li>Show a before and after of a real setup of ours</li><li>Give the honest answer in one line</li><li>End: “Ask Malli anything, anonymously ♡”</li></ol></div>`; $('#reel').scrollIntoView({ behavior: 'smooth' }); };
 };
 
 /* ---------- command bar ---------- */

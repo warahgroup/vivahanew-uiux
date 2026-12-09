@@ -1,6 +1,6 @@
 # Vivaha · clickable prototype
 
-A front-end-only prototype of Vivaha, the chat-first wedding planner for Sivam Events & Decoration.
+A front-end-only prototype of Vivaha, a chat-first wedding planner.
 Nothing is connected: no AI, no server, no logins. All chats are scripted and all data is mock.
 
 - `index.html` · couple app: welcome, Chat (14 playable chat stories), Learn (18 functions, 89 services, gold line drawings), My plan
@@ -14,7 +14,7 @@ Hosted with GitHub Pages straight from the `main` branch.
 ## Editing the catalogue (admin → Catalogue)
 
 The admin can edit every Learn service and function, the service groups, the vendor profile and the mahal list.
-Edits are saved in the browser (`localStorage` key `vivaha-data-v1`), and the couple app in the same browser picks them up straight away, even in an open tab.
+Edits are saved in the browser (`localStorage` key `vivaha-data-v2`), and the couple app in the same browser picks them up straight away, even in an open tab.
 Use **Export JSON** to back up or move the data, and **Import JSON** to load it again.
 
 That JSON is the shape the backend will serve (see the comment above `V.useData` in `js/data.js`):

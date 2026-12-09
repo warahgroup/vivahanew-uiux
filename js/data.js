@@ -33,9 +33,9 @@ V.functions = [
   ['maruveedu', 'Maruveedu', 'Post-wedding visit', '', 'The couple visits the bride’s home for a feast and a lot of hugs.', 'leaf', 'A small welcome board with the new couple’s names is a sweet touch.']
 ].map(f => ({ id: f[0], name: f[1], sub: f[2], tag: f[3], desc: f[4], motif: f[5], tip: f[6] }));
 
-/* 89 services in 9 groups. Decoration = By Sivam. Others are explained only. */
+/* 89 services in 9 groups. Decoration = sold by us. Others are explained only. */
 V.groups = [
-  { id: 'decor', name: 'Decoration', sivam: true, emoji: '✿' },
+  { id: 'decor', name: 'Decoration', ours: true, emoji: '✿' },
   { id: 'flowers', name: 'Flowers and garlands', emoji: '❀' },
   { id: 'photo', name: 'Photo and video', emoji: '◉' },
   { id: 'beauty', name: 'Beauty and styling', emoji: '♡' },
@@ -159,17 +159,17 @@ const S = {
 
 V.services = [];
 V.groups.forEach(g => S[g.id].forEach((s, i) => V.services.push({
-  id: g.id + '-' + i, group: g.id, sivam: !!g.sivam, name: s[0], motif: s[1], blurb: s[2], lo: s[3], hi: s[4], unit: s[5] || ''
+  id: g.id + '-' + i, group: g.id, ours: !!g.ours, name: s[0], motif: s[1], blurb: s[2], lo: s[3], hi: s[4], unit: s[5] || ''
 })));
 
 V.fmtPrice = (lo, hi, unit) => {
   const f = n => n >= 100 ? '₹' + (n / 100).toFixed(n % 100 ? 1 : 0) + 'L' : n >= 1 ? '₹' + n + 'k' : '₹' + Math.round(n * 1000);
   return f(lo) + ' to ' + f(hi) + (unit ? ' ' + unit : '');
 };
-V.priceOf = (s, unit = true) => s.sivam && V.vendor && V.vendor.showPrices === false ? 'Exact price at a free meeting' : V.fmtPrice(s.lo, s.hi, unit ? s.unit : '');
+V.priceOf = (s, unit = true) => s.ours && V.vendor && V.vendor.showPrices === false ? 'Exact price at a free meeting' : V.fmtPrice(s.lo, s.hi, unit ? s.unit : '');
 V.svc = name => V.services.find(s => s.name.toLowerCase().startsWith(name.toLowerCase()));
 
-/* Customise options per Sivam item (others get a generic set) */
+/* Customise options per item we sell (others get a generic set) */
 V.options = {
   'Plate decor (seer varisai thattu)': [['Plates', ['11', '21', '51']], ['Theme colour', ['Red & gold', 'Pastel pink', 'Silver']], ['On the plates', ['Fruits', 'Sweets', 'Sarees', 'Mixed']]],
   'Car decoration': [['Car type', ['Sedan', 'SUV', 'Vintage']], ['Coverage', ['Front only', 'Full car']], ['Flowers', ['Rose', 'Orchid', 'Mixed']]],
@@ -192,40 +192,40 @@ V.studio = {
 
 
 /* ================= Learn content + vendor: one backend-friendly shape =================
-   service:  { id, key, group, sivam, name, motif, blurb, lo, hi, unit, good, usedAt[], options[[label,[choices]]], photos[], hidden, order, custom? }
+   service:  { id, key, group, ours, name, motif, blurb, lo, hi, unit, good, usedAt[], options[[label,[choices]]], photos[], hidden, order, custom? }
    function: { id, name, sub, tag, desc, motif, tip, when, decor[serviceId], photos[], hidden, order, custom? }
-   group:    { id, name, sivam, good }
+   group:    { id, name, ours, good }
    vendor:   see V.vendor below.   hall: { name, area, cap, stage, note }
    Prices are in thousands of rupees (lo 25 = ₹25,000). The admin saves the whole bundle
    (V.exportData()) to localStorage 'vivaha-data-v1'; a real backend will serve the same JSON. */
 (() => {
-  const GOOD = { decor: 'Sivam makes this for you. The price depends on size, real or artificial flowers, and your hall. You get an exact quote at a free meeting.', flowers: 'Not from Sivam. Fresh flowers wilt in heat, so they are delivered on the morning of the function.', photo: 'Not from Sivam. Book early, good teams fill up in wedding season. Ask to see one full wedding, not just highlights.', beauty: 'Not from Sivam. Always do a trial a few weeks before, with your real saree and jewellery.', food: 'Not from Sivam. Usually priced per plate. Plan for about 10 percent more guests than you invite.', music: 'Not from Sivam. Share your song list early so they can practise.', rituals: 'Not from Sivam. Your priest will give you the full list of items a week before.', invites: 'Not from Sivam. Order about 15 percent extra and print 6 to 8 weeks before.', guests: 'Not from Sivam. Ask what is included in the price so there are no surprises.' };
+  const GOOD = { decor: 'We make this for you. The price depends on size, real or artificial flowers, and your hall. You get an exact quote at a free meeting.', flowers: 'We don’t sell this. Fresh flowers wilt in heat, so they are delivered on the morning of the function.', photo: 'We don’t sell this. Book early, good teams fill up in wedding season. Ask to see one full wedding, not just highlights.', beauty: 'We don’t sell this. Always do a trial a few weeks before, with your real saree and jewellery.', food: 'We don’t sell this. Usually priced per plate. Plan for about 10 percent more guests than you invite.', music: 'We don’t sell this. Share your song list early so they can practise.', rituals: 'We don’t sell this. Your priest will give you the full list of items a week before.', invites: 'We don’t sell this. Order about 15 percent extra and print 6 to 8 weeks before.', guests: 'We don’t sell this. Ask what is included in the price so there are no surprises.' };
   const USED = { flowers: ['Muhurtham', 'Reception', 'Haldi', 'Mehendi'], photo: ['Every function', 'Pre-wedding shoot'], beauty: ['Muhurtham', 'Reception', 'Haldi', 'Mehendi'], food: ['Muhurtham', 'Reception', 'Nichayathartham'], music: ['Mappillai azhaippu', 'Muhurtham', 'Sangeet', 'Reception'], rituals: ['Muhurtham', 'Nichayathartham', 'Pandha kaal muhurtham'], invites: ['Before the wedding', 'After the wedding'], guests: ['Wedding day', 'Reception'] };
   const WHEN = { ponnu: 'A few months before, when families first meet.', nichayam: 'Usually 1 to 6 months before the wedding.', preshoot: '1 to 2 months before, so photos are ready for the invite.', bachelor: 'About a week or two before.', bachelorette: 'About a week or two before.', pandhakaal: '3 to 7 days before the wedding, at home.', sumangali: 'A few days before the wedding, at home.', nalangu: 'The evening before, or after the wedding.', haldi: '1 or 2 days before the wedding, in the morning.', mehendi: '2 days before, so the colour is darkest on the day.', sangeet: 'The night before, or two nights before.', cocktail: 'The night before the wedding.', mappillai: 'The evening before the wedding.', kasi: 'Wedding morning, just before the muhurtham.', muhurtham: 'Wedding morning, at the auspicious time.', reception: 'Wedding evening, or the next day.', griha: 'Right after the wedding.', maruveedu: 'A few days after the wedding.' };
   const FDECOR = { ponnu: ['Home entrance decor', 'Fresh flower decor'], nichayam: ['Stage decoration', 'Plate decor', 'Welcome name board'], preshoot: ['Selfie and photo booth'], bachelor: ['Lighting and fairy lights', 'Balloon decor'], bachelorette: ['Balloon decor', 'Selfie and photo booth'], pandhakaal: ['Thoranam', 'Banana tree entrance'], sumangali: ['Diya and lamp decor', 'Kolam and rangoli'], nalangu: ['Swing (oonjal)', 'Kolam and rangoli', 'Aarthi plate decor'], haldi: ['Haldi backdrop', 'Swing (oonjal)'], mehendi: ['Mehendi seating setup', 'Lighting and fairy lights'], sangeet: ['Stage decoration', 'Lighting and fairy lights'], cocktail: ['Lighting and fairy lights', 'Table centrepieces'], mappillai: ['Car decoration', 'Pathway decor'], kasi: ['Pathway decor'], muhurtham: ['Muhurtham mandap', 'Fresh flower decor', 'Entrance arch'], reception: ['Stage decoration', 'Couple entry setup', 'Ceiling and drape decor'], griha: ['Home entrance decor', 'Kolam and rangoli'], maruveedu: ['Home entrance decor', 'First night room decor'] };
   const clone = o => JSON.parse(JSON.stringify(o));
-  V.groups.forEach(g => { g.sivam = !!g.sivam; g.good = GOOD[g.id] || ''; delete g.emoji; });
+  V.groups.forEach(g => { g.ours = !!g.ours; g.good = GOOD[g.id] || ''; delete g.emoji; });
   V.functions.forEach((f, i) => { f.when = WHEN[f.id] || 'Around the wedding day.'; f.decor = (FDECOR[f.id] || []).map(n => (V.svc(n) || {}).id).filter(Boolean); f.photos = []; f.hidden = false; f.order = i; });
   V.services.forEach((s, i) => {
     s.key = s.name; s.order = i; s.hidden = false; s.photos = [];
     s.good = GOOD[s.group] || '';
-    if (s.sivam) { const u = V.functions.filter(f => (FDECOR[f.id] || []).some(n => s.name.startsWith(n))).map(f => f.name); s.usedAt = u.length ? u : ['Reception', 'Muhurtham']; }
+    if (s.ours) { const u = V.functions.filter(f => (FDECOR[f.id] || []).some(n => s.name.startsWith(n))).map(f => f.name); s.usedAt = u.length ? u : ['Reception', 'Muhurtham']; }
     else s.usedAt = (USED[s.group] || ['Wedding day']).slice();
-    s.options = s.sivam ? clone(V.options[s.name] || V.options[Object.keys(V.options).find(k => s.name.startsWith(k.split(' (')[0]))] || V.defaultOptions) : [];
+    s.options = s.ours ? clone(V.options[s.name] || V.options[Object.keys(V.options).find(k => s.name.startsWith(k.split(' (')[0]))] || V.defaultOptions) : [];
   });
 
   /* Everything a couple sees about the vendor. Placeholders until the owner fills them in admin. */
   V.vendor = {
-    business: 'Sivam Events & Decoration', short: 'Sivam', tagline: 'Wedding decoration, made with love', owner: '', assistant: 'Malli',
+    business: 'Vivaha Decor', short: 'Vivaha', tagline: 'Wedding decoration, made with love', owner: '', assistant: 'Malli',
     phone: '', whatsapp: '', email: '', instagram: '', website: '',
-    address: 'Sivam studio, Madurai', city: 'Madurai', area: 'Madurai and nearby towns', mapLink: '',
+    address: 'Our studio, Madurai', city: 'Madurai', area: 'Madurai and nearby towns', mapLink: '',
     meetDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], meetSlots: ['11 AM', '4 PM', '6 PM'], meetPlaces: ['Studio', 'At the mahal', 'Video call'], meetMinutes: 45,
     advance: 30, payments: ['UPI', 'Bank transfer', 'Cash'], gst: '', languages: ['Tamil', 'English'],
     about: 'We design stages, mandaps, entrances and every little decor detail for Tamil weddings.',
     numberNote: 'The only time we ask for your number. Promise ♡', showPrices: true
   };
 
-  V.STORE = 'vivaha-data-v1';
+  V.STORE = 'vivaha-data-v2';
   V.exportData = () => clone({ version: 1, savedAt: new Date().toISOString(), vendor: V.vendor, halls: V.halls, groups: V.groups, functions: V.allFunctions, services: V.allServices });
   V.defaultData = clone({ version: 1, vendor: V.vendor, halls: V.halls, groups: V.groups, functions: V.functions, services: V.services });
   V.useData = d => {
@@ -233,7 +233,7 @@ V.studio = {
     V.halls = d.halls || V.halls; V.groups = d.groups || V.groups;
     V.allFunctions = (d.functions || V.functions).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     V.allServices = (d.services || V.services).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    V.allServices.forEach(s => { const g = V.groups.find(x => x.id === s.group); s.sivam = !!(g && g.sivam); });
+    V.allServices.forEach(s => { const g = V.groups.find(x => x.id === s.group); s.ours = !!(g && g.ours); });
     V.functions = V.allFunctions.filter(f => !f.hidden);
     V.services = V.allServices.filter(s => !s.hidden);
   };

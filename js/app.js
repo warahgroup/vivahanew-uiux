@@ -85,7 +85,7 @@ const LOADS = {
   haldi: ['Mixing the haldi…', 'Hanging the marigolds…', 'Setting up the swing…'],
   learn: ['Opening the wedding book…', 'Remembering every ritual…', 'Drawing each function in gold…'],
   memory: ['Remembering what you said…', 'Reading your wedding board…', 'Checking what Amma liked…'],
-  person: ['Calling the Sivam team…', 'Finding someone who can help…']
+  person: ['Calling the decor team…', 'Finding someone who can help…']
 };
 let CTX = 'general';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -96,7 +96,7 @@ chat.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if
   if (m === 'love') { b.classList.toggle('on'); b.innerHTML = ic(b.classList.contains('on') ? 'heartf' : 'heart'); if (b.classList.contains('on')) burst(b); }
   if (m === 'good') { b.classList.toggle('on'); toast('Thanks! Malli learns from this'); }
   if (m === 'again') { msg.animate([{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { duration: 600 }); toast('Malli will rephrase this in the real app'); } });
-const team = async (html) => { await typing('Sivam team is typing…', 1200); return add(el(`<div class="msg team"><span class="who">Sivam team · a real person</span>${html}</div>`)); };
+const team = async (html) => { await typing('Decor team is typing…', 1200); return add(el(`<div class="msg team"><span class="who">Decor team · a real person</span>${html}</div>`)); };
 const me = (t) => add(el(`<div class="msg me">${S.whisper ? '<span class="who">🤫 anonymous</span>' : ''}${esc(t)}</div>`));
 const ev = (t) => add(el(`<div class="event">${t}</div>`));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -109,7 +109,7 @@ const C = {};
 C.date = () => { const d = S.date || ['14 Feb 2027', 68, 'Sun']; const [dd, mm, yy] = d[0].split(' '); return add(el(`<div class="card datecard"><small>${d[2] === 'Sun' ? 'Sunday' : 'Friday'} · a lovely muhurtham day</small><div class="big">${dd} · ${mm} · ${yy}</div><small>Malli saved your date ✿</small><div class="row3"><div><b>${d[1]}</b>days</div><div><b>${Math.round(d[1] / 7)}</b>weeks</div><div><b>${Math.max(1, Math.round(d[1] / 30))}</b>months</div></div></div>`)); };
 C.hall = () => { const h = S.hall || V.halls[0]; return add(el(`<div class="card hallcard"><div class="ch">${ic('sparkle')}We know your hall</div><div class="cb"><div class="hrow"><div class="himg">${art('temple')}</div><ul><li><b>${h.name}</b></li><li>${h.area} · ${h.cap}</li><li>${h.stage}</li><li style="color:var(--red)">♡ ${h.note}</li></ul></div></div></div>`)); };
 C.svc = (names) => { const list = names.map(n => V.svc(n)).filter(Boolean); const w = add(el(`<div class="hscroll">${list.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); return w; };
-const scard = (s, i) => `<div class="scard${s.sivam ? ' sv' : ''}" style="--i:${i}" data-id="${s.id}"><div class="pic"><span class="tag${s.sivam ? '' : ' x'}">${s.sivam ? 'By Sivam' : 'Explained'}</span><button class="heart${S.items.has(s.id) || S.check.has(s.id) ? ' on' : ''}" aria-label="Save">${ic('heartf')}</button>${scene(s)}</div><div class="txt"><b>${s.name}</b><small>${V.priceOf(s)}${s.sivam ? '' : ' · market'}</small><div class="acts"><button data-a="more">Details</button><button data-a="ask">Ask</button></div></div></div>`;
+const scard = (s, i) => `<div class="scard${s.ours ? ' sv' : ''}" style="--i:${i}" data-id="${s.id}"><div class="pic"><span class="tag${s.ours ? '' : ' x'}">${s.ours ? 'Our decor' : 'Explained'}</span><button class="heart${S.items.has(s.id) || S.check.has(s.id) ? ' on' : ''}" aria-label="Save">${ic('heartf')}</button>${scene(s)}</div><div class="txt"><b>${s.name}</b><small>${V.priceOf(s)}${s.ours ? '' : ' · market'}</small><div class="acts"><button data-a="more">Details</button><button data-a="ask">Ask</button></div></div></div>`;
 const bindScards = (w) => w.addEventListener('click', e => { const c = e.target.closest('.scard'); if (!c) return; const s = V.services.find(x => x.id === c.dataset.id); if (e.target.closest('.heart')) { save(s, e.target.closest('.heart')); } else if (e.target.closest('[data-a=more]')) openSvc(s); else if (e.target.closest('[data-a=ask]')) { me('Tell me more about ' + s.name.toLowerCase()); runFlow(() => askAbout(s)); } });
 C.fact = (t, m = 'lotus') => add(el(`<div class="card factcard"><div class="ch">${ic('heart')}Did you know?</div><div class="cb"><span class="fi">${art(m)}</span><span>${t}</span></div></div>`));
 C.funcs = () => { const w = add(el(`<div class="card"><div class="ch">${ic('flower')}Which functions are you having?</div><div class="cb"><div class="funcgrid">${V.functions.map(f => `<button data-id="${f.id}" class="${S.funcs.has(f.id) ? 'on' : ''}"><i>${art(f.motif, false)}</i>${f.name}</button>`).join('')}</div><button class="btn full sm" style="margin-top:10px" data-done>These ones ✓</button></div></div>`)); return new Promise(res => w.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { b.classList.toggle('on'); const id = b.dataset.id; S.funcs.has(id) ? S.funcs.delete(id) : S.funcs.add(id); } if (e.target.closest('[data-done]')) { w.querySelector('[data-done]').disabled = true; w.querySelector('[data-done]').textContent = S.funcs.size + ' functions saved ✓'; res(); } })); };
@@ -162,17 +162,17 @@ C.keep = () => { const b = S.booked || { day: 'Sat 13', time: '4 PM', place: 'St
 C.wa = (t) => add(el(`<div class="wa"><small>WhatsApp · Fri 6 PM</small>${t}</div>`));
 C.share = () => { const w = add(el(`<div class="card share"><div class="ch">${ic('heart')}Share with family</div><div class="cb"><b style="font-family:var(--serif);font-size:20px;color:var(--head)">${S.booked?.name || 'Priya'}’s wedding board</b><div style="font-size:12.5px;color:var(--mute)">${Math.max(3, S.items.size)} designs · ${(S.hall || V.halls[0]).name} · ${(S.date || dates[0])[0]}</div><div class="fam"><span>👩</span><span style="animation-delay:.1s">👨</span><span style="animation-delay:.2s">👵</span><span style="animation-delay:.3s">👧</span></div><button class="btn full sm" data-go>Send to Amma &amp; Appa on WhatsApp</button></div></div>`));
   return new Promise(res => w.querySelector('[data-go]').onclick = e => { e.target.textContent = 'Sent ✓'; e.target.disabled = true; res(); }); };
-C.quote = () => { const w = add(el(`<div class="card quote"><div class="ch">${ic('sparkle')}Your decor quote from Sivam</div><div class="cb">${[['Temple stage, jasmine', 85000], ['Entrance arch', 30000], ['Reception lights', 30000]].map(x => `<div class="li"><span>${x[0]}</span><b>${money(x[1])}</b></div>`).join('')}<div class="tot"><span>Total</span><span data-n>₹0</span></div><button class="btn full red" data-ok>Confirm booking ♡</button></div></div>`)); countUp(w.querySelector('[data-n]'), 145000, 1100); return new Promise(res => w.querySelector('[data-ok]').onclick = e => { e.target.textContent = 'Confirmed! ✓'; burst(e.target); confetti(); res(); }); };
+C.quote = () => { const w = add(el(`<div class="card quote"><div class="ch">${ic('sparkle')}Your decor quote</div><div class="cb">${[['Temple stage, jasmine', 85000], ['Entrance arch', 30000], ['Reception lights', 30000]].map(x => `<div class="li"><span>${x[0]}</span><b>${money(x[1])}</b></div>`).join('')}<div class="tot"><span>Total</span><span data-n>₹0</span></div><button class="btn full red" data-ok>Confirm booking ♡</button></div></div>`)); countUp(w.querySelector('[data-n]'), 145000, 1100); return new Promise(res => w.querySelector('[data-ok]').onclick = e => { e.target.textContent = 'Confirmed! ✓'; burst(e.target); confetti(); res(); }); };
 C.rating = () => { const w = add(el(`<div class="card"><div class="ch">${ic('sparkle')}How was your meeting?</div><div class="cb"><div class="stars">${[1, 2, 3, 4, 5].map(i => `<button data-s="${i}">★</button>`).join('')}</div></div></div>`)); return new Promise(res => w.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const n = +b.dataset.s; w.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', +x.dataset.s <= n)); burst(b); setTimeout(() => res(n), 400); })); };
 C.compare = (rows) => add(el(`<div class="card"><div class="ch">${ic('sparkle')}Side by side</div><div class="cb" style="font-size:13px">${rows.map((r, i) => `<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;padding:7px 0;border-bottom:1px dashed var(--line);${i === 0 ? 'font-weight:600;color:var(--goldt)' : ''}">${r.map(c => `<span>${c}</span>`).join('')}</div>`).join('')}</div></div>`));
 
 /* ---------- saving ---------- */
 const save = (s, node) => {
-  const set = s.sivam ? S.items : S.check;
+  const set = s.ours ? S.items : S.check;
   if (set.has(s.id)) { set.delete(s.id); node && node.classList.remove('on'); bumpBadge(); toast('Removed from your plan'); syncLearn(); return; }
-  if (s.sivam) set.set(s.id, { name: s.name, lo: s.lo, hi: s.hi, motif: s.motif }); else set.add(s.id);
+  if (s.ours) set.set(s.id, { name: s.name, lo: s.lo, hi: s.hi, motif: s.motif }); else set.add(s.id);
   if (node) { node.classList.add('on'); burst(node); fly(node); }
-  toast(s.sivam ? 'Added to My plan ♡' : 'Added to your checklist ✓'); syncLearn();
+  toast(s.ours ? 'Added to My plan ♡' : 'Added to your checklist ✓'); syncLearn();
 };
 const readiness = () => { let p = 10; if (S.date) p += 15; if (S.hall) p += 15; if (S.funcs.size) p += 10; if (S.items.size) p += 15; if (S.items.size >= 3) p += 5; p += Object.keys(S.about).length * 5; if (S.booked) p += 15; return Math.min(100, p); };
 
@@ -225,7 +225,7 @@ SCR.cost = async () => { CTX = 'cost';
   await bot('Honest answer: it depends on 3 things. Size of hall, real or artificial flowers, and how many functions.', { lo: 'Adding up typical prices…' });
   C.compare([['Look', 'Decor range', 'Feels like'], ['Simple & sweet', '₹40k–80k', 'Cosy, pretty'], ['Classic', '₹80k–1.5L', 'Grand photos'], ['Royal', '₹1.5L–3L+', 'Movie set']]);
   await sleep(600);
-  await bot('These are Sivam’s ranges for decoration. Exact quote only after we see your plan, so no surprises later.');
+  await bot('These are our ranges for decoration. Exact quote only after we see your plan, so no surprises later.');
   chips(S.priceAsks > 1 ? [['📅 Get my exact quote', 'book'], ['✦ Design my stage', 'studio']] : [['♡ Help me shape my plan', 'about'], ['✦ Design my stage', 'studio'], ['🍛 What about catering?', 'catering']]);
 };
 SCR.about = async () => { CTX = 'memory';
@@ -251,16 +251,16 @@ SCR.book = async () => { CTX = 'book';
   C.keep();
   await sleep(1400);
   await bot('Here’s your keepsake! I’ll send you a WhatsApp reminder the day before.');
-  C.wa(`Hi ${S.booked.name}, see you tomorrow at ${S.booked.time} at the Sivam ${S.booked.place.toLowerCase()}. Your board is ready 🌸`);
+  C.wa(`Hi ${S.booked.name}, see you tomorrow at ${S.booked.time} at the ${S.booked.place.toLowerCase()}. Your board is ready 🌸`);
   chips([['⏩ Skip to after the meeting', 'after'], ['✿ Keep exploring', 'decor']]);
   renderPlan();
 };
 SCR.after = async () => { CTX = 'book';
   ev('The next evening');
-  await bot('How was your meeting with the Sivam team? ✨');
+  await bot('How was your meeting with the decor team? ✨');
   const n = await C.rating();
   await bot(n >= 4 ? 'Yay! 🥰 So happy you liked it.' : 'Thank you for telling me. I’ll make sure the team calls you.');
-  await sleep(600); ev('Sivam sent you a quote');
+  await sleep(600); ev('The decor team sent you a quote');
   await C.quote();
   await bot('Congratulations! 🎉 Your decoration is booked. I’ll keep helping with everything else, for free.');
 };
@@ -278,22 +278,22 @@ SCR.learnfun = async () => { CTX = 'learn';
   chips([['📚 Open Learn', () => go(1)], ['♡ Pick my functions', 'functions']]);
 };
 SCR.catering = async () => { CTX = 'cost';
-  await bot('Catering isn’t something Sivam sells, but I’ll explain it honestly 🍛', { lo: 'Checking market prices…' });
+  await bot('We don’t do catering ourselves, but I’ll explain it honestly 🍛', { lo: 'Checking market prices…' });
   await bot('Usually <b>₹350 to ₹1,200 per plate</b>. Banana leaf meals are classic; live counters add fun. Ask caterers about tasting and leftovers.');
   C.svc(['Catering', 'Live food counters', 'Early morning tiffin']);
   await sleep(500);
-  await bot('<small style="color:var(--mute)">Market ranges, not from Sivam. Tap ♥ to add to your checklist.</small>');
+  await bot('<small style="color:var(--mute)">Market ranges, just to help you plan. Tap ♥ to add to your checklist.</small>');
   chips([['✿ Dining hall decor ideas', async () => { C.svc(['Dining hall decor', 'Table centrepieces']); }], ['₹ Total cost help', 'cost']]);
 };
 SCR.person = async () => { CTX = 'person';
-  ev('Malli called the Sivam team · they got a WhatsApp alert');
-  await team('Hi! This is Meena from the Sivam team 😊 How can I help?');
+  ev('Malli called the decor team · they got a WhatsApp alert');
+  await team('Hi! This is Meena from the decor team 😊 How can I help?');
   chips([['Can we see real jasmine samples?', async () => { await team('Of course! We have them at the studio this Saturday. Shall I book you?'); chips([['Yes please!', 'book']]); }]]);
 };
 const askAbout = async (s) => {
   await bot(`<b>${s.name}</b>: ${s.blurb}`, { lo: 'Opening the catalogue…' });
-  await bot(s.sivam ? (V.vendor.showPrices === false ? `Sivam gives you an exact price for your hall at a free meeting. Want to customise it first?` : `For your hall it’s usually <b>${V.fmtPrice(s.lo, s.hi)}</b> from Sivam. Want to customise it?`) : `The usual market range is <b>${V.priceOf(s)}</b>. That’s not from Sivam, just to help you plan.`);
-  chips(s.sivam ? [['✦ Customise it', () => openSvc(s)], ['♥ Save it', () => save(s)]] : [['✓ Add to checklist', () => save(s)], ['✿ Decor ideas instead', 'decor']]);
+  await bot(s.ours ? (V.vendor.showPrices === false ? `We give you an exact price for your hall at a free meeting. Want to customise it first?` : `For your hall it’s usually <b>${V.fmtPrice(s.lo, s.hi)}</b> from us. Want to customise it?`) : `The usual market range is <b>${V.priceOf(s)}</b>. We don’t sell this, it’s just to help you plan.`);
+  chips(s.ours ? [['✦ Customise it', () => openSvc(s)], ['♥ Save it', () => save(s)]] : [['✓ Add to checklist', () => save(s)], ['✿ Decor ideas instead', 'decor']]);
 };
 
 /* free typing */
@@ -323,7 +323,7 @@ const STORIES = [
   ['food', 'Honest about catering', 'Explained, not sold', story(async () => { await typeInto('how much does catering cost?'); await SCR.catering(); })],
   ['glass', 'Bachelorette with the girls', 'Balloons, sashes, a photo wall', story(async () => { await typeInto('planning a bachelorette for my bestie 💃 ideas?'); await bot('Ooh fun! 🎀 Pastel balloons, a flower photo wall and matching sashes. Here are cute ideas:'); C.svc(['Balloon decor', 'Selfie and photo booth', 'Flower jewellery', 'Wedding cake']); await sleep(800); C.fact(V.functions.find(f => f.id === 'bachelorette').tip, 'balloon'); })],
   ['chat', 'Tanglish chat', 'Malli follows your style', story(async () => { await typeInto('nalangu ku enna decoration venum?'); await bot('Nalangu ku oru <b>oonjal</b> (swing) irundha semma cute ah irukum! 😍 Marigold or jasmine wrap, small kolam in front.'); C.svc(['Swing (oonjal)', 'Kolam and rangoli', 'Aarthi plate decor']); await sleep(700); await typeInto('evlo aagum?'); await bot('Swing ku <b>₹12k to ₹35k</b>. Kolam <b>₹3k to ₹15k</b>. Full nalangu setup approx <b>₹20k to ₹50k</b> 💛'); })],
-  ['whisper', 'A whisper question', 'Asked without a name', story(async () => { if (!S.whisper) $('#whisper').click(); await typeInto('do we have to feed the decoration team?'); await bot('Asked anonymously 🤫 Honest answer: it’s a kind gesture but not required. Most families give the team simple lunch packets on the day.'); C.fact('6 other couples asked this week. The Sivam team will make a reel about it!', 'heart'); $('#whisper').click(); })],
+  ['whisper', 'A whisper question', 'Asked without a name', story(async () => { if (!S.whisper) $('#whisper').click(); await typeInto('do we have to feed the decoration team?'); await bot('Asked anonymously 🤫 Honest answer: it’s a kind gesture but not required. Most families give the team simple lunch packets on the day.'); C.fact('6 other couples asked this week. The decor team will make a reel about it!', 'heart'); $('#whisper').click(); })],
   ['users', 'Sharing with family', 'Amma hearts the stage', story(async () => { await typeInto('can my parents see this?'); await SCR.share(); })],
   ['person', 'Talk to a real person', 'The team steps in', story(async () => { await typeInto('can I talk to someone?'); await SCR.person(); })]
 ];
@@ -341,21 +341,21 @@ const closeSheet = () => { sheet.classList.remove('on'); scrim.classList.remove(
 scrim.onclick = closeSheet;
 const ASK = { flowers: ['Are they fresh on the day?', 'How long do they last in heat?', 'Delivery time to the mahal?'], photo: ['How many edited photos?', 'When do we get the album?', 'Can we see a full wedding, not just highlights?'], beauty: ['Is a trial included?', 'Which brands do you use?', 'Touch-ups during the day?'], food: ['Is tasting free?', 'Cost per plate, all inclusive?', 'What happens to leftovers?'], music: ['How many hours?', 'Sound system included?', 'Song list in advance?'], rituals: ['What items should we buy?', 'How long is each ritual?', 'Dakshina expected?'], invites: ['Proof before printing?', 'Delivery time?', 'Extra cards price?'], guests: ['What’s included in the rent?', 'Cancellation policy?', 'Power backup?'] };
 const openSvc = (s) => {
-  const opts = s.sivam && s.options && s.options.length ? s.options : null;
+  const opts = s.ours && s.options && s.options.length ? s.options : null;
   const g = V.groups.find(x => x.id === s.group);
-  openSheet(`<button class="close">${ic('close')}</button><div class="grab"></div><div class="shero${s.sivam ? ' sv' : ''}">${scene(s)}</div><div class="sb">
-    <h3>${s.name}</h3><div class="sub">${g.name} · ${s.sivam ? 'Made by Sivam' : 'Explained, not sold'}</div>
+  openSheet(`<button class="close">${ic('close')}</button><div class="grab"></div><div class="shero${s.ours ? ' sv' : ''}">${scene(s)}</div><div class="sb">
+    <h3>${s.name}</h3><div class="sub">${g.name} · ${s.ours ? 'Made by our decor team' : 'Explained, not sold'}</div>
     <div class="ls"><h5>${ic('help')}What is it?</h5><p>${s.blurb}</p></div>
     <div class="ls"><h5>${ic('pin')}Where it’s used</h5><div class="usedat">${usedAt(s).map(n => `<span>${ic('flower')}${n}</span>`).join('')}</div></div>
     <div class="ls"><h5>${ic('info')}Good to know</h5><p>${s.good}</p></div>
-    <div class="pricebox"><div><small>${s.sivam ? 'Sivam price range' : 'Typical market range'}</small><b data-p>${V.priceOf(s)}</b></div><span style="color:var(--goldt)">${ic(s.sivam ? 'flower' : 'info')}</span></div>
-    ${s.sivam ? `<div class="note pink">Customise it. The price moves as you tap.</div>${opts.map(([l, o], oi) => `<div class="opt"><small>${l}</small><div class="chips" data-o="${oi}">${o.map((x, xi) => `<button class="chip${xi === 0 ? ' on' : ''}" data-m="${xi}">${x}</button>`).join('')}</div></div>`).join('')}` : `<div class="note">Not from Sivam. We explain it so your wedding is complete.</div><div class="opt"><small>What to ask a vendor</small>${(ASK[s.group] || []).map(q => `<div class="check" style="cursor:default"><span class="bx" style="color:var(--goldt);border:0">${ic('help')}</span><span>${q}</span></div>`).join('')}</div>`}
-    <div class="sacts">${s.sivam ? `<button class="btn ghost" data-q>Get a quote</button><button class="btn red" data-add>${S.items.has(s.id) ? 'In your plan ✓' : ic('heart') + ' Add to my plan'}</button>` : `<button class="btn ghost" data-ask>Ask Malli</button><button class="btn" data-add>${S.check.has(s.id) ? 'On checklist ✓' : '✓ Add to checklist'}</button>`}</div></div>`, sh => {
+    <div class="pricebox"><div><small>${s.ours ? 'Our price range' : 'Typical market range'}</small><b data-p>${V.priceOf(s)}</b></div><span style="color:var(--goldt)">${ic(s.ours ? 'flower' : 'info')}</span></div>
+    ${s.ours ? `<div class="note pink">Customise it. The price moves as you tap.</div>${opts.map(([l, o], oi) => `<div class="opt"><small>${l}</small><div class="chips" data-o="${oi}">${o.map((x, xi) => `<button class="chip${xi === 0 ? ' on' : ''}" data-m="${xi}">${x}</button>`).join('')}</div></div>`).join('')}` : `<div class="note">We don’t sell this. We explain it so your wedding is complete.</div><div class="opt"><small>What to ask a vendor</small>${(ASK[s.group] || []).map(q => `<div class="check" style="cursor:default"><span class="bx" style="color:var(--goldt);border:0">${ic('help')}</span><span>${q}</span></div>`).join('')}</div>`}
+    <div class="sacts">${s.ours ? `<button class="btn ghost" data-q>Get a quote</button><button class="btn red" data-add>${S.items.has(s.id) ? 'In your plan ✓' : ic('heart') + ' Add to my plan'}</button>` : `<button class="btn ghost" data-ask>Ask Malli</button><button class="btn" data-add>${S.check.has(s.id) ? 'On checklist ✓' : '✓ Add to checklist'}</button>`}</div></div>`, sh => {
     let mult = opts ? opts.map(() => 0) : [];
     sh.querySelector('.close').onclick = closeSheet;
     sh.addEventListener('click', e => {
       const c = e.target.closest('[data-m]'); if (c) { const gr = c.parentElement; gr.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); mult[+gr.dataset.o] = +c.dataset.m; const f = 1 + mult.reduce((a, b) => a + b, 0) * .18; const p = sh.querySelector('[data-p]'); p.textContent = V.priceOf({ ...s, lo: Math.round(s.lo * f), hi: Math.round(s.hi * f) }); p.parentElement.parentElement.animate([{ transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 300 }); s._f = f; }
-      const a = e.target.closest('[data-add]'); if (a) { const f = s._f || 1; if (s.sivam && !S.items.has(s.id)) { S.items.set(s.id, { name: s.name, lo: Math.round(s.lo * f), hi: Math.round(s.hi * f), motif: s.motif }); burst(a); fly(a); toast('Added to My plan ♡'); syncLearn(); } else if (!s.sivam && !S.check.has(s.id)) { save(s, null); burst(a); fly(a); } a.textContent = s.sivam ? 'In your plan ✓' : 'On checklist ✓'; setTimeout(closeSheet, 700); }
+      const a = e.target.closest('[data-add]'); if (a) { const f = s._f || 1; if (s.ours && !S.items.has(s.id)) { S.items.set(s.id, { name: s.name, lo: Math.round(s.lo * f), hi: Math.round(s.hi * f), motif: s.motif }); burst(a); fly(a); toast('Added to My plan ♡'); syncLearn(); } else if (!s.ours && !S.check.has(s.id)) { save(s, null); burst(a); fly(a); } a.textContent = s.ours ? 'In your plan ✓' : 'On checklist ✓'; setTimeout(closeSheet, 700); }
       if (e.target.closest('[data-q]')) { closeSheet(); go(0); if (!S.items.has(s.id)) S.items.set(s.id, { name: s.name, lo: s.lo, hi: s.hi, motif: s.motif }), bumpBadge(); me('Can I get a quote for ' + s.name.toLowerCase() + '?'); runFlow(SCR.book); }
       if (e.target.closest('[data-ask]')) { closeSheet(); go(0); me('Tell me more about ' + s.name.toLowerCase()); runFlow(() => askAbout(s)); }
     });
@@ -365,7 +365,7 @@ const usedAt = s => (s.usedAt && s.usedAt.length) ? s.usedAt : ['Wedding day'];
 const svcById = id => V.services.find(s => s.id === id);
 const openFunc = (f) => {
   const dec = (f.decor || []).map(svcById).filter(Boolean);
-  openSheet(`<button class="close">${ic('close')}</button><div class="grab"></div><div class="shero">${scene(f, 'func')}</div><div class="sb"><h3>${f.name}</h3><div class="sub">${f.sub}${f.tag ? ' · ' + f.tag : ''} · function ${V.functions.indexOf(f) + 1} of ${V.functions.length}</div><div class="ls"><h5>${ic('help')}What happens?</h5><p>${f.desc}</p></div><div class="ls"><h5>${ic('clock')}When</h5><p>${f.when || 'Around the wedding day.'}</p></div><div class="ls"><h5>${ic('info')}Good to know</h5><p>${f.tip}</p></div><div class="opt"><small>Decor for this function, by Sivam</small><div class="mini">${dec.map(s => `<button data-s="${s.id}"><i>${art(s.motif, false)}</i>${s.name}</button>`).join('')}</div></div><div class="sacts"><button class="btn ghost" data-ask>Ask Malli</button><button class="btn red" data-add>${S.funcs.has(f.id) ? 'In my wedding ✓' : ic('heart') + ' Add to my wedding'}</button></div></div>`, sh => {
+  openSheet(`<button class="close">${ic('close')}</button><div class="grab"></div><div class="shero">${scene(f, 'func')}</div><div class="sb"><h3>${f.name}</h3><div class="sub">${f.sub}${f.tag ? ' · ' + f.tag : ''} · function ${V.functions.indexOf(f) + 1} of ${V.functions.length}</div><div class="ls"><h5>${ic('help')}What happens?</h5><p>${f.desc}</p></div><div class="ls"><h5>${ic('clock')}When</h5><p>${f.when || 'Around the wedding day.'}</p></div><div class="ls"><h5>${ic('info')}Good to know</h5><p>${f.tip}</p></div><div class="opt"><small>Decor for this function, by us</small><div class="mini">${dec.map(s => `<button data-s="${s.id}"><i>${art(s.motif, false)}</i>${s.name}</button>`).join('')}</div></div><div class="sacts"><button class="btn ghost" data-ask>Ask Malli</button><button class="btn red" data-add>${S.funcs.has(f.id) ? 'In my wedding ✓' : ic('heart') + ' Add to my wedding'}</button></div></div>`, sh => {
     sh.querySelector('.close').onclick = closeSheet;
     sh.addEventListener('click', e => { const m = e.target.closest('[data-s]'); if (m) openSvc(V.services.find(s => s.id === m.dataset.s)); const a = e.target.closest('[data-add]'); if (a && !S.funcs.has(f.id)) { S.funcs.add(f.id); burst(a); fly(a); a.textContent = 'In my wedding ✓'; toast(f.name + ' added ♡'); syncLearn(); } if (e.target.closest('[data-ask]')) { closeSheet(); go(0); me('What happens at ' + f.name + '?'); runFlow(async () => { await bot(`<b>${f.name}</b> (${f.sub}): ${f.desc}`); C.fact(f.tip, f.motif); if (dec.length) C.svc(dec.map(d => d.name)); }); } });
   });
@@ -380,7 +380,7 @@ const renderLearn = (force) => {
     host.dataset.init = 1;
     host.innerHTML = `<div class="hero2"><h3>Every function,<br>every little thing</h3><p>${V.functions.length} functions and ${V.services.length} services, drawn in gold. Tap any to learn.</p><div class="hart">${art('lotus')}</div></div>
     <div class="seg"><span class="pill"></span><button data-m="functions">Functions · ${V.functions.length}</button><button data-m="services">Services · ${V.services.length}</button></div>
-    <div class="learnhint">${ic('info')}<span>Tap any picture to see what it is, where it’s used and what it costs. Red tiles are made by Sivam.</span></div><label class="search">${ic('search')}<input placeholder="Search haldi, garland, car…" value="${esc(L.q)}"></label><div class="gchips"></div><div id="lres"></div>`;
+    <div class="learnhint">${ic('info')}<span>Tap any picture to see what it is, where it’s used and what it costs. Red tiles are made by our decor team.</span></div><label class="search">${ic('search')}<input placeholder="Search haldi, garland, car…" value="${esc(L.q)}"></label><div class="gchips"></div><div id="lres"></div>`;
     host.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (b) { L.mode = b.dataset.m; L.group = 'all'; drawRes(); } };
     host.querySelector('.search input').oninput = e => { L.q = e.target.value; drawRes(); };
     host.querySelector('.gchips').onclick = e => { const b = e.target.closest('.chip'); if (b) { L.group = b.dataset.g; drawRes(); } };
@@ -405,7 +405,7 @@ const drawRes = () => {
     V.groups.filter(g => L.group === 'all' || g.id === L.group).forEach(g => {
       const list = V.services.filter(s => s.group === g.id && (!q || (s.name + s.blurb).toLowerCase().includes(q)));
       if (!list.length) return;
-      html += `<div class="gtitle"><h4>${g.name}</h4><small>${g.sivam ? '✦ By Sivam' : 'Explained'} · ${list.length}</small></div><div class="grid">${list.map(s => `<button class="tile${s.sivam ? ' sv' : ''}" data-s="${s.id}" style="--i:${Math.min(n++, 14)}">${s.sivam ? '<span class="tag">By Sivam</span>' : ''}${S.items.has(s.id) || S.check.has(s.id) ? `<span class="added">${ic('heartf')}</span>` : ''}<div class="pic">${scene(s)}</div><div class="txt"><b>${s.name}</b><p>${s.blurb}</p><span class="pr">${V.priceOf(s)}${s.sivam ? '' : ' · market'}</span></div></button>`).join('')}</div>`;
+      html += `<div class="gtitle"><h4>${g.name}</h4><small>${g.ours ? '✦ Our decor' : 'Explained'} · ${list.length}</small></div><div class="grid">${list.map(s => `<button class="tile${s.ours ? ' sv' : ''}" data-s="${s.id}" style="--i:${Math.min(n++, 14)}">${s.ours ? '<span class="tag">Our decor</span>' : ''}${S.items.has(s.id) || S.check.has(s.id) ? `<span class="added">${ic('heartf')}</span>` : ''}<div class="pic">${scene(s)}</div><div class="txt"><b>${s.name}</b><p>${s.blurb}</p><span class="pr">${V.priceOf(s)}${s.ours ? '' : ' · market'}</span></div></button>`).join('')}</div>`;
     });
     res.innerHTML = html || emptyRes();
   }
@@ -417,13 +417,13 @@ const renderPlan = () => {
   const p = readiness(), items = [...S.items.entries()], check = [...S.check].map(id => V.services.find(s => s.id === id));
   const lo = items.reduce((a, [, v]) => a + v.lo, 0), hi = items.reduce((a, [, v]) => a + v.hi, 0);
   $('#plan').innerHTML = `<div class="phead"><div class="ring"><svg viewBox="0 0 66 66" width="66" height="66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" cx="33" cy="33" r="28" stroke-dasharray="176" stroke-dashoffset="176"/></svg><b>${p}%</b></div><div><h3>${S.booked?.name || 'Your'} wedding board</h3><small>${S.date ? S.date[0] : 'Date not fixed'} · ${S.hall ? S.hall.name : 'Mahal not set'}</small></div></div>
-  <div class="total"><small>Decoration estimate · by Sivam</small><div class="num"><span data-lo>₹0</span></div><p>${items.length ? 'up to ' + money(hi * 1000) + ' · exact quote at the meeting' : 'Save decor to see your estimate'}</p></div>
-  ${S.booked ? `<div class="card keep" style="margin-bottom:12px;padding:16px"><small>Your meeting</small><div class="when">${S.booked.day} · ${S.booked.time}</div><p>${S.booked.place} with the Sivam team</p></div>` : ''}
+  <div class="total"><small>Decoration estimate</small><div class="num"><span data-lo>₹0</span></div><p>${items.length ? 'up to ' + money(hi * 1000) + ' · exact quote at the meeting' : 'Save decor to see your estimate'}</p></div>
+  ${S.booked ? `<div class="card keep" style="margin-bottom:12px;padding:16px"><small>Your meeting</small><div class="when">${S.booked.day} · ${S.booked.time}</div><p>${S.booked.place} with the decor team</p></div>` : ''}
   <div class="sec"><h4>Decoration</h4><small>${items.length} saved</small></div>
-  ${items.length ? items.map(([id, v], i) => `<div class="pitem" style="--i:${i}"><i>${art(v.motif, false)}</i><div class="pt"><b>${v.name}</b><small>By Sivam</small></div><div class="pp">${V.vendor.showPrices === false ? 'Quote at meeting' : k(v.lo) + '–' + k(v.hi)}</div><button class="rm" data-rm="${id}" data-tip="Remove">${ic('close')}</button></div>`).join('') : `<div class="emptyplan"><i>${art('heart', false)}</i>Tap ♥ on any decoration to start your board</div>`}
+  ${items.length ? items.map(([id, v], i) => `<div class="pitem" style="--i:${i}"><i>${art(v.motif, false)}</i><div class="pt"><b>${v.name}</b><small>Our decor</small></div><div class="pp">${V.vendor.showPrices === false ? 'Quote at meeting' : k(v.lo) + '–' + k(v.hi)}</div><button class="rm" data-rm="${id}" data-tip="Remove">${ic('close')}</button></div>`).join('') : `<div class="emptyplan"><i>${art('heart', false)}</i>Tap ♥ on any decoration to start your board</div>`}
   <div class="sec"><h4>Functions</h4><small>${S.funcs.size}</small></div>
   ${S.funcs.size ? `<div class="fpills">${[...S.funcs].map(id => `<span>${V.functions.find(f => f.id === id).name}</span>`).join('')}</div>` : '<div class="emptyplan">Pick functions in Learn or chat</div>'}
-  <div class="sec"><h4>Checklist</h4><small>not from Sivam</small></div>
+  <div class="sec"><h4>Checklist</h4><small>to plan yourself</small></div>
   ${(check.length ? check : ['Catering, veg', 'Candid photography', 'Bridal makeup', 'Priest (vadhyar)'].map(n => V.svc(n))).map(s => `<button class="check${S.done.has(s.id) ? ' done' : ''}" data-ck="${s.id}"><span class="bx">${ic('check')}</span><span>${s.name}</span><small style="margin-left:auto;color:var(--mute);font-size:11.5px">${V.priceOf(s)}</small></button>`).join('')}
   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn ghost full" data-share>Share with family</button><button class="btn red full" data-book>${S.booked ? 'Meeting booked ✓' : 'Book a meeting'}</button></div>`;
   const host = $('#plan');
@@ -440,7 +440,7 @@ $('#plan').addEventListener('click', e => {
 const SLIDES = [
   ['Step 1', { motif: 'mahal' }, 'guests', 'Tell us your date and mahal', 'Two taps. Then Malli knows your hall, your season and how many days are left.', [['calendar', 'Pick your wedding date'], ['pin', 'Choose your mahal'], ['clock', 'See your countdown']]],
   ['Step 2', { motif: 'stage' }, 'decor', 'Chat and learn', 'Ask anything in simple words. Malli explains every function and service, with pictures and honest prices.', [['chat', 'Chat: ask your doubts'], ['learn', 'Learn: 18 functions, 89 services'], ['whisper', 'Ask without your name']]],
-  ['Step 3', { motif: 'heart' }, 'func', 'Save what you love', 'Tap the heart to add ideas to My plan. When you’re ready, book a free meeting with the Sivam decor team.', [['plan', 'My plan: your wedding board'], ['users', 'Share it with Amma and Appa'], ['calendar', 'Book a meeting in one tap']]]
+  ['Step 3', { motif: 'heart' }, 'func', 'Save what you love', 'Tap the heart to add ideas to My plan. When you’re ready, book a free meeting with our decor team.', [['plan', 'My plan: your wedding board'], ['users', 'Share it with Amma and Appa'], ['calendar', 'Book a meeting in one tap']]]
 ];
 $('#slides').innerHTML = SLIDES.map(([b, it, k2, h, p, li]) => `<div class="slide"><div class="pic">${scene(it, k2)}<span class="badge2">${b}</span></div><small>How Vivaha works</small><h3>${h}</h3><p>${p}</p><ul>${li.map(([i, t]) => `<li>${ic(i)}${t}</li>`).join('')}</ul></div>`).join('');
 $('#idots').innerHTML = SLIDES.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('');
