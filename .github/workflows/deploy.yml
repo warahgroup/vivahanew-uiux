@@ -75,3 +75,15 @@ jobs:
           echo "Setting: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           if [ "$(jq 'length' /tmp/secrets.json)" -gt 0 ]; then wrangler secret bulk /tmp/secrets.json; fi
           rm -f /tmp/secrets.json
+
+      - name: Smoke test the live site
+        if: steps.gate.outputs.ready == 'yes'
+        env:
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          url="https://vivaha-app.warahgroup.workers.dev"
+          sleep 5
+          echo "Health:"; curl -s "$url/api/health"; echo
+          echo "AI (Tanglish):"; curl -s -G -H "x-admin-key: $ADMIN_KEY" "$url/api/health" --data-urlencode "ai=stage decoration evlo aagum? enaku jasmine venum"; echo
+          echo "AI (English):"; curl -s -G -H "x-admin-key: $ADMIN_KEY" "$url/api/health" --data-urlencode "ai=What happens at a nalangu?"; echo
+          echo "Pages:"; curl -s -o /dev/null -w "index %{http_code}\n" "$url/"; curl -s -o /dev/null -w "admin %{http_code}\n" -L "$url/admin.html"

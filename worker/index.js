@@ -14,7 +14,14 @@ const IST = 330 * 60 * 1000;
 const istDate = (d = new Date()) => new Date(d.getTime() + IST).toISOString().slice(0, 10);
 
 /* ---------- catalogue ---------- */
-const getCatalogue = async (env) => { const r = await env.DB.prepare("SELECT value, updated_at FROM settings WHERE key='catalogue'").first(); return r ? { ...parse(r.value, {}), updatedAt: r.updated_at } : null; };
+let defaultCat = null; // built from js/data.js by build.sh; used until the owner saves the catalogue
+const getCatalogue = async (env, fallback = true) => {
+  const r = await env.DB.prepare("SELECT value, updated_at FROM settings WHERE key='catalogue'").first();
+  if (r) return { ...parse(r.value, {}), updatedAt: r.updated_at };
+  if (!fallback) return null;
+  if (!defaultCat) { try { const res = await env.ASSETS.fetch('https://assets.local/catalogue.default.json'); if (res.ok) defaultCat = await res.json(); } catch (e) { console.log('default catalogue', e.message); } }
+  return defaultCat;
+};
 
 const catalogueBrief = (c) => {
   if (!c) return 'No catalogue saved yet.';
@@ -256,8 +263,16 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
-      if (p === '/api/health') return J({ ok: true, ai: providerOf(env.GROK_API) || (env.AI ? 'workers-ai' : 'none') });
-      if (p === '/api/catalogue' && req.method === 'GET') { const c = await getCatalogue(env); return J(c || { empty: true }); }
+      if (p === '/api/health') {
+        const out = { ok: true, ai: providerOf(env.GROK_API) || (env.AI ? 'workers-ai' : 'none') };
+        if (url.searchParams.has('ai') && env.ADMIN_KEY && safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) { // owner-only smoke test used by the deploy workflow; stores nothing
+          const t0 = Date.now(), text = url.searchParams.get('ai') || 'stage decoration evlo aagum?', lang = detectLang(text);
+          try { const r = readJSON(await askAI(env, SYSTEM(await getCatalogue(env), { plan: '{}', memory: '' }, lang), [{ role: 'couple', text }])); Object.assign(out, { lang, reply: r.reply, services: r.services, intent: r.intent, ms: Date.now() - t0 }); }
+          catch (e) { Object.assign(out, { ok: false, error: e.message, ms: Date.now() - t0 }); }
+        }
+        return J(out);
+      }
+      if (p === '/api/catalogue' && req.method === 'GET') { const c = await getCatalogue(env, false); return J(c || { empty: true }); }
       if (p === '/api/chat' && req.method === 'POST') return chat(req, env, ctx);
       let mm;
       if ((mm = p.match(/^\/api\/chat\/([\w-]+)$/)) && req.method === 'GET') return history(mm[1], url, env);
