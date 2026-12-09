@@ -73,8 +73,8 @@ const MENU = /^(next|you could also|you can also|you could explore|you might als
 const cleanReply = (t) => {
   const flat = String(t || '').replace(/\*\*|__|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/\s*\n+\s*/g, ' ').trim();
   const parts = flat.split(/(?<=[.!?])\s+/).filter(Boolean);
-  let keep = parts.filter(p => !PRICEY.test(p) && !MENU.test(p)).slice(0, 3);
-  while (keep.join(' ').length > 300 && keep.length > 1) keep.pop();
+  let keep = parts.filter(p => !PRICEY.test(p) && !MENU.test(p)).slice(0, 2);
+  while (keep.join(' ').length > 240 && keep.length > 1) keep.pop();
   let out = keep.join(' ');
   return out;
 };
