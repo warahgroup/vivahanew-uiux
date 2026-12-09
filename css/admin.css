@@ -315,3 +315,9 @@ button.ci{display:block;width:100%;text-align:left;padding:0;cursor:pointer;colo
   .savebar{bottom:-14px}
   .ctool select{flex:1 1 100%}
 }
+
+/* live reminders */
+.tk .wamsg{display:block;margin-top:4px;font-style:italic;color:var(--ink);opacity:.75;white-space:normal}
+.tk .btn.wa{margin-left:auto;flex:none;background:linear-gradient(135deg,#25d366,#128c4a);color:#fff}
+.tk .btn.wa:hover{background:linear-gradient(135deg,#128c4a,#0b6b37)}
+.tk .btn.wa .i{width:15px;height:15px}

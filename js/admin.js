@@ -1,4 +1,5 @@
-/* Vivaha admin prototype: no login, no server. Everything is mock and lives in memory. */
+/* Vivaha admin. On the GitHub Pages demo everything is mock and lives in memory.
+   On Cloudflare (API.live) it reads and writes the real backend: leads, chats, meetings, reminders, catalogue, photos. */
 (() => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
@@ -10,6 +11,9 @@ const leads = V.leads.map(l => ({ ...l, chat: (V.chats[l.id] || []).slice(), ai:
 const tasks = V.tasks.map(t => ({ ...t, done: false }));
 const meetings = V.meetings.slice();
 const alerts = V.alerts.map(a => ({ a, read: false }));
+let LIVE = false;
+const calDays = () => { const out = [], t = new Date(); for (let k = 0; out.length < 6 && k < 14; k++) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + k); if (d.getDay() === 0 && k > 0 && out.length < 5) { /* keep Sundays: weddings */ } out.push({ label: d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + d.getDate(), iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }); } return out; };
+const hourOf = t => { const m = String(t).match(/(\d{1,2})(?::\d\d)?\s*(AM|PM)?/i); if (!m) return 10; let h = +m[1]; if (m[2] && /pm/i.test(m[2]) && h < 12) h += 12; if (m[2] && /am/i.test(m[2]) && h === 12) h = 0; return h; };
 
 $$('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic));
 $$('[data-theme-btn]').forEach(b => b.innerHTML = themeIcon());
@@ -38,14 +42,14 @@ const R = {};
 /* ---------- today ---------- */
 R.brief = () => {
   const p = $('[data-p=brief]'), h = new Date().getHours();
-  p.innerHTML = `<div class="hello"><div class="sun">${art('lotus')}</div><div><h3>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} ✿</h3><p>2 meetings today, ${tasks.filter(t => !t.done).length} tasks, 1 quote to send. Priya &amp; Karthik turned hot last night.</p></div></div>
-  <div class="stats">${[['New leads this week', 21, '+6 vs last week'], ['Hot leads', leads.filter(l => l.status === 'hot' || l.status === 'needs').length, 'asked price 2×+'], ['Meetings this week', meetings.length, '2 today'], ['Booked this month', 145000, '₹ confirmed']].map((s, i) => `<div class="stat" style="--i:${i}"><small>${s[0]}</small><b data-c="${s[1]}" data-p="${i === 3 ? '₹' : ''}">0</b><span>${s[2]}</span></div>`).join('')}</div>
+  p.innerHTML = `<div class="hello"><div class="sun">${art('lotus')}</div><div><h3>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} ✿</h3><p>${LIVE ? `${meetings.filter(m => m.d === 0).length} meetings today, ${tasks.filter(t => !t.done).length} reminders open, ${leads.filter(l => l.unread).length} chats waiting.` : '2 meetings today, ' + tasks.filter(t => !t.done).length + ' tasks, 1 quote to send. Priya &amp; Karthik turned hot last night.'}</p></div></div>
+  <div class="stats">${(LIVE ? [['Couples', leads.length, 'who chatted or saved'], ['Hot leads', leads.filter(l => l.status === 'hot' || l.status === 'needs').length, 'asked price 3×+ or want you'], ['Meetings ahead', meetings.length, meetings.filter(m => m.d === 0).length + ' today'], ['Booked', leads.filter(l => l.status === 'booked' || l.status === 'won').length, 'couples']] : [['New leads this week', 21, '+6 vs last week'], ['Hot leads', leads.filter(l => l.status === 'hot' || l.status === 'needs').length, 'asked price 2×+'], ['Meetings this week', meetings.length, '2 today'], ['Booked this month', 145000, '₹ confirmed']]).map((s, i) => `<div class="stat" style="--i:${i}"><small>${s[0]}</small><b data-c="${s[1]}" data-p="${i === 3 ? '₹' : ''}">0</b><span>${s[2]}</span></div>`).join('')}</div>
   <div class="cols"><div>
-    <div class="box"><h4>Today’s meetings <small>tap to open</small></h4>${[['11:00', 'Priya & Karthik', 'Studio · bring jasmine samples', 'priya'], ['4:00', 'Meena’s family', 'At Meenakshi Grand · site visit', 'meena']].map(m => `<div class="mrow" data-open="${m[3]}"><span class="t">${m[0]}</span><div><b>${m[1]}</b><small>${m[2]}</small></div></div>`).join('')}</div>
-    <div class="box"><h4>Leads per day <small>last 7 days</small></h4><div class="bars">${[['Tue', 3], ['Wed', 5], ['Thu', 2], ['Fri', 6], ['Sat', 9], ['Sun', 7], ['Mon', 4]].map(d => `<div><em>${d[1]}</em><i data-h="${d[1] * 11}"></i><small>${d[0]}</small></div>`).join('')}</div></div>
+    <div class="box"><h4>Today’s meetings <small>tap to open</small></h4>${(LIVE ? meetings.filter(m => m.d === 0).map(m => [m.time, m.who, m.place, m.lead]) : [['11:00', 'Priya & Karthik', 'Studio · bring jasmine samples', 'priya'], ['4:00', 'Meena’s family', 'At Meenakshi Grand · site visit', 'meena']]).map(m => `<div class="mrow" data-open="${m[3]}"><span class="t">${m[0]}</span><div><b>${m[1]}</b><small>${m[2]}</small></div></div>`).join('')}</div>
+    <div class="box"><h4>Leads per day <small>last 7 days</small></h4><div class="bars">${(LIVE ? perDay() : [['Tue', 3], ['Wed', 5], ['Thu', 2], ['Fri', 6], ['Sat', 9], ['Sun', 7], ['Mon', 4]]).map(d => `<div><em>${d[1]}</em><i data-h="${Math.min(100, d[1] * 11)}"></i><small>${d[0]}</small></div>`).join('')}</div></div>
   </div><div>
     <div class="box"><h4>Needs you now</h4>${leads.filter(l => ['needs', 'hot'].includes(l.status)).map(l => `<div class="mrow" data-open="${l.id}"><span class="av" style="background:${COL[l.status]};width:36px;height:36px;font-size:17px">${ini(l.name)}</span><div><b>${l.name}</b><small>${esc(l.last)}</small></div></div>`).join('')}</div>
-    <div class="box"><h4>This week’s worries <small>anonymous</small></h4>${V.whispers.slice(0, 3).map(w => `<div class="mrow" data-go="whis"><span class="t" style="width:34px">${w[2]}</span><div><b>${w[0]}</b><small>${w[1]}</small></div></div>`).join('')}</div>
+    <div class="box"><h4>This week’s worries <small>anonymous</small></h4>${(V.whispers.length ? V.whispers : [['No anonymous questions yet', '', 0]]).slice(0, 3).map(w => `<div class="mrow" data-go="whis"><span class="t" style="width:34px">${w[2]}</span><div><b>${w[0]}</b><small>${w[1]}</small></div></div>`).join('')}</div>
   </div></div>`;
   $$('[data-c]', p).forEach(n => countUp(n, +n.dataset.c, n.dataset.p));
   setTimeout(() => $$('.bars i', p).forEach(i => i.style.height = i.dataset.h + '%'), 150);
@@ -69,7 +73,7 @@ const fmatch = l => filt === 'All' || (filt === 'Hot' && l.status === 'hot') || 
 const drawRows = (flash) => { const lr = $('#lrows'); if (!lr) return; lr.innerHTML = leads.filter(fmatch).map(l => `<button class="lrow${l.id === sel ? ' on' : ''}${flash === l.id ? ' flash' : ''}" data-id="${l.id}"><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><span class="lt"><b>${l.name}<small>${l.time}</small></b><p>${esc(l.last)}</p><span class="pill p-${l.status}">${l.tag}</span></span>${l.unread && l.id !== sel ? `<span class="un">${l.unread}</span>` : ''}</button>`).join(''); };
 const bubble = ([t, x]) => t === 'c' ? `<div class="msg c">${esc(x)}</div>` : t === 'a' ? `<div class="msg a"><span class="who">Vivaha AI</span>${esc(x)}</div>` : t === 'y' ? `<div class="msg y"><span class="who">You · Decor team</span>${esc(x)}</div>` : t === 'sg' ? `<div class="sugg">✦ ${esc(x)} <button class="btn sm" data-act="meet">Offer meeting</button></div>` : `<div class="event">${esc(x)}</div>`;
 const drawThread = () => {
-  const l = leads.find(x => x.id === sel), t = $('#thread'); if (!t || !l) return; l.unread = 0; updCounts();
+  const l = leads.find(x => x.id === sel), t = $('#thread'); if (!t) return; if (!l) { t.innerHTML = `<div class="empty" style="margin:auto">${LIVE ? 'No chats yet. When couples write to Malli, they appear here.' : ''}</div>`; return; } if (LIVE && !l._loaded) { l._loaded = true; loadThread(l).then(() => { if (sel === l.id) drawThread(); }); } if (LIVE && l.unread) A2.patch(l.id, { read: true }); l.unread = 0; updCounts();
   t.innerHTML = `<div class="thead"><button class="iconb" data-act="back" style="display:none">${ic('back')}</button><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><b>${l.name}</b>${l.ai ? '<button class="btn sm red" data-act="take">Take over chat</button>' : ''}<button class="btn sm ghost" data-act="wa">WhatsApp</button><button class="btn sm ghost" data-act="quote">Send quote</button></div>
   ${l.ai ? '' : `<div class="banner">You’re live in ${l.name.split(' ')[0]}’s chat as “Decor team”. The AI is paused.<button data-act="back2ai">Hand back to AI</button></div>`}
   <div class="tmsgs" id="tmsgs">${l.chat.map(bubble).join('')}</div>
@@ -78,17 +82,19 @@ const drawThread = () => {
   if (matchMedia('(max-width:760px)').matches) t.querySelector('[data-act=back]').style.display = 'grid';
   const m = $('#tmsgs'); m.scrollTop = m.scrollHeight;
   t.onclick = e => { const a = e.target.closest('[data-act]')?.dataset.act; const s = e.target.closest('[data-saved]'); if (s) { $('#tin').value = s.textContent; $('#tin').focus(); }
-    if (a === 'take') { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); drawThread(); notify('You’re live in ' + l.name + '’s chat', 'The couple sees “Decor team”'); }
-    if (a === 'back2ai') { l.ai = true; l.chat.push(['ev', 'Handed back to AI']); drawThread(); }
+    if (a === 'take') { if (LIVE) A2.patch(l.id, { ai: false }); l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); drawThread(); notify('You’re live in ' + l.name + '’s chat', 'The couple sees “Decor team”'); }
+    if (a === 'back2ai') { if (LIVE) A2.patch(l.id, { ai: true }); l.ai = true; l.chat.push(['ev', 'Handed back to AI']); drawThread(); }
     if (a === 'send') sendAdmin(l);
     if (a === 'back') $('.inbox').classList.remove('open');
-    if (a === 'wa') notify('Opening WhatsApp…', 'Prototype: nothing is sent');
+    if (a === 'wa') { if (LIVE) { if (l.phone) window.open(waLink(l.phone, 'Hi ' + l.name.split(' ')[0] + ' 🌸'), '_blank'); else notify('No number yet', 'They share it when they book a meeting'); } else notify('Opening WhatsApp…', 'Prototype: nothing is sent'); }
+    if (a === 'quote' && LIVE) { $('#tin').value = 'Here’s your decor quote ✨ ' + (l.plan.length ? l.plan.map(x => x[0] + ' ' + x[1]).join(', ') : '') + '. Exact price after we see your hall. Shall we confirm?'; $('#tin').focus(); return; }
     if (a === 'quote') { l.chat.push(['ev', 'Quote sent · ' + (l.plan.length ? l.plan.length + ' items' : 'decor') + ' · ₹1,45,000']); drawThread(); notify('Quote sent to ' + l.name, 'You’ll know when they open it'); setTimeout(() => { l.chat.push(['ev', l.name.split(' ')[0] + ' opened your quote']); if (sel === l.id && cur === 'inbox') drawThread(); notify('₹ ' + l.name + ' opened your quote', 'just now'); }, 4000); }
     if (a === 'meet') bookFor(l);
   };
   $('#tin').onkeydown = e => { if (e.key === 'Enter') sendAdmin(l); };
 };
-const sendAdmin = (l) => { const i = $('#tin'), v = i.value.trim(); if (!v) return; if (l.ai) { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); } l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(); drawRows();
+const sendAdmin = (l) => { const i = $('#tin'), v = i.value.trim(); if (!v) return;
+  if (LIVE) { i.value = ''; l.ai = false; l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(); drawRows(); A2.call('/leads/' + l.id + '/reply', { method: 'POST', body: { text: v } }).catch(e => notify('Not sent', e.message)); return; } if (l.ai) { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); } l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(); drawRows();
   setTimeout(() => { const rep = ['Oh that’s great! 😍', 'Yes Saturday works for us', 'Thank you so much 🙏', 'Can Amma also come?', 'Super, see you then!'][Math.floor(Math.random() * 5)]; l.chat.push(['c', rep]); l.last = rep; if (sel === l.id && cur === 'inbox') drawThread(); drawRows(l.id); }, 1800); };
 const drawProf = () => { const l = leads.find(x => x.id === sel), p = $('#prof'); if (!p || !l) return;
   p.innerHTML = `<div style="text-align:center"><span class="av" style="background:${COL[l.status]};width:64px;height:64px;font-size:30px;margin:0 auto 6px">${ini(l.name)}</span><b style="font-family:var(--serif);font-size:22px;color:var(--head)">${l.name}</b><div><span class="pill p-${l.status}">${l.tag}</span></div></div>
@@ -96,48 +102,53 @@ const drawProf = () => { const l = leads.find(x => x.id === sel), p = $('#prof')
   <h5>Decoration plan</h5>${l.plan.length ? l.plan.map(([a, b]) => `<div class="pl"><span>${a}</span><b>${b}</b></div>`).join('') : '<small style="color:var(--mute)">Nothing saved yet</small>'}
   <h5>Memory ✿</h5><div class="memo">${l.memory}</div>
   <div class="pacts"><button class="btn ghost" data-a="task">+ Task</button><button class="btn ghost" data-a="rem">+ Reminder</button><button class="btn red" data-a="meet">Book meeting</button></div>`;
-  p.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'task' || a === 'rem') { tasks.unshift({ t: (a === 'task' ? 'Follow up with ' : 'Remind: call ') + l.name, due: 'Tomorrow 10:00 AM', tag: 'You', g: 'Tomorrow', done: false }); updCounts(true); notify('✓ ' + (a === 'task' ? 'Task' : 'Reminder') + ' added', 'Follow up with ' + l.name + ' · tomorrow 10 AM', () => show('tasks')); } if (a === 'meet') bookFor(l); };
+  p.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if ((a === 'task' || a === 'rem') && LIVE) { const due = new Date(Date.now() + 864e5); due.setHours(10, 0, 0, 0); A2.call('/reminders', { method: 'POST', body: { lead: l.id, title: (a === 'task' ? 'Follow up with ' : 'Call ') + l.name, due_at: due.toISOString() } }).then(() => { loadReminders(); notify('✓ Reminder added', 'Tomorrow 10 AM · ' + l.name, () => show('tasks')); }); return; }
+    if (a === 'task' || a === 'rem') { tasks.unshift({ t: (a === 'task' ? 'Follow up with ' : 'Remind: call ') + l.name, due: 'Tomorrow 10:00 AM', tag: 'You', g: 'Tomorrow', done: false }); updCounts(true); notify('✓ ' + (a === 'task' ? 'Task' : 'Reminder') + ' added', 'Follow up with ' + l.name + ' · tomorrow 10 AM', () => show('tasks')); } if (a === 'meet') bookFor(l); };
 };
-const bookFor = (l) => form(`Book a meeting with ${l.name}`, [['Day', ['Mon 8', 'Tue 9', 'Wed 10', 'Thu 11', 'Fri 12', 'Sat 13']], ['Time', ['11 AM', '12 PM', '3 PM', '4 PM', '6 PM']], ['Place', ['Studio', 'At the mahal', 'Video call']]], v => {
-  const d = ['Mon 8', 'Tue 9', 'Wed 10', 'Thu 11', 'Fri 12', 'Sat 13'].indexOf(v[0]); const hh = { '11 AM': 11, '12 PM': 12, '3 PM': 15, '4 PM': 16, '6 PM': 18 }[v[1]];
+const bookFor = (l) => { const CD = calDays(), slots = V.vendor.meetSlots && V.vendor.meetSlots.length ? V.vendor.meetSlots : ['11 AM', '4 PM', '6 PM'], places = V.vendor.meetPlaces && V.vendor.meetPlaces.length ? V.vendor.meetPlaces : ['Studio', 'At the mahal', 'Video call']; form(`Book a meeting with ${esc(l.name)}`, [['Day', CD.map(d => d.label)], ['Time', slots], ['Place', places]], v => {
+  const d = CD.findIndex(x => x.label === v[0]); const hh = hourOf(v[1]);
+  if (LIVE) { A2.call('/meetings', { method: 'POST', body: { lead: l.id, who: l.name, day: CD[d].iso, time: v[1], place: v[2] } }).then(() => { l.status = 'booked'; l.tag = 'Booked'; loadMeetings(); notify('✓ Meeting booked with ' + l.name, `${v[0]} · ${v[1]} · ${v[2]}`, () => show('cal')); if (l.phone) A2.call('/reminders', { method: 'POST', body: { lead: l.id, title: 'Send ' + l.name + ' a reminder for tomorrow', due_at: new Date(new Date(CD[d].iso + 'T18:00:00+05:30').getTime() - 864e5).toISOString(), kind: 'whatsapp', to_phone: l.phone, message: `Hi ${l.name}, see you tomorrow at ${v[1]} · ${v[2]} 🌸` } }).then(loadReminders); }).catch(e => notify('Could not book', e.message)); return; }
   meetings.push({ d, h: hh, len: 1, who: l.name, kind: v[2] === 'Video call' ? 'video' : v[2] === 'Studio' ? 'studio' : 'site' });
   l.status = 'booked'; l.tag = 'Booked'; l.chat.push(['ev', `Meeting booked by you · ${v[0]} Dec, ${v[1]} · ${v[2]} · prep task created`]);
   tasks.unshift({ t: 'Prepare samples for ' + l.name, due: v[0] + ', before ' + v[1], tag: 'From booking', g: 'This week', done: false });
   updCounts(true); if (cur === 'inbox') { drawThread(); drawRows(); drawProf(); }
   notify('✓ Meeting booked with ' + l.name, `${v[0]} · ${v[1]} · ${v[2]}`, () => show('cal'));
-});
+}); };
 const form = (title, fields, done) => { const m = $('#modal'), b = $('#mbox'); b.className = 'mbox form'; b.innerHTML = `<h3>${title}</h3>${fields.map(([l, o]) => `<small style="font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--goldt)">${l}</small><div class="chips" style="margin:6px 0 12px" data-f>${o.map((x, i) => `<button class="chip${i === (o.length > 3 ? 5 % o.length : 0) ? ' on' : ''}">${x}</button>`).join('')}</div>`).join('')}<div style="display:flex;gap:8px"><button class="btn ghost full" data-x>Cancel</button><button class="btn red full" data-ok>Confirm</button></div>`; m.classList.add('on');
   b.onclick = e => { const c = e.target.closest('.chip'); if (c) { c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); } if (e.target.closest('[data-x]')) m.classList.remove('on'); if (e.target.closest('[data-ok]')) { done($$('[data-f]', b).map(g => g.querySelector('.on').textContent)); m.classList.remove('on'); } }; };
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') e.currentTarget.classList.remove('on'); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !e.currentTarget.dataset.lock) e.currentTarget.classList.remove('on'); });
 
 /* ---------- leads board ---------- */
 R.leads = () => {
   const cols = [['new', 'New'], ['warm', 'Warm'], ['hot', 'Hot'], ['booked', 'Meeting booked'], ['won', 'Won']];
   const grp = s => s === 'needs' ? 'hot' : s;
-  const extra = { new: [['Karthika', 'Reception · Mar'], ['Anonymous', 'Asked about price']], warm: [], hot: [], booked: [['Harish', 'Mon 6 PM · video']], won: [] };
+  const extra = LIVE ? { new: [], warm: [], hot: [], booked: [], won: [] } : { new: [['Karthika', 'Reception · Mar'], ['Anonymous', 'Asked about price']], warm: [], hot: [], booked: [['Harish', 'Mon 6 PM · video']], won: [] };
   const p = $('[data-p=leads]');
   p.innerHTML = `<div class="legend">Drag cards between columns. Couples move here on their own as they chat, save and book.</div><div style="overflow-x:auto;padding-bottom:10px"><div class="kan">${cols.map(([id, n]) => { const ls = leads.filter(l => grp(l.status) === id); return `<div class="kcol" data-col="${id}"><h4>${n}<span>${ls.length + extra[id].length}</span></h4>${ls.map((l, i) => `<div class="kc" draggable="true" data-id="${l.id}" style="--i:${i}"><b>${l.name}</b><small>${l.date} · ${l.plan.length} decor items</small><div class="bar"><i style="width:${{ new: 15, warm: 45, hot: 75, needs: 75, booked: 88, won: 100 }[l.status]}%"></i></div></div>`).join('')}${extra[id].map((x, i) => `<div class="kc" draggable="true" style="--i:${i + ls.length}"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>`; }).join('')}</div></div>`;
   let drag = null;
   p.ondragstart = e => { drag = e.target.closest('.kc'); drag?.classList.add('drag'); };
   p.ondragend = () => { drag?.classList.remove('drag'); $$('.kcol', p).forEach(c => c.classList.remove('over')); };
   p.ondragover = e => { const c = e.target.closest('.kcol'); if (c) { e.preventDefault(); $$('.kcol', p).forEach(x => x.classList.toggle('over', x === c)); } };
-  p.ondrop = e => { const c = e.target.closest('.kcol'); if (!c || !drag) return; e.preventDefault(); c.appendChild(drag); const l = leads.find(x => x.id === drag.dataset.id); if (l) { l.status = c.dataset.col; l.tag = { new: 'New', warm: 'Warm', hot: 'Hot', booked: 'Booked', won: 'Won' }[l.status]; } if (c.dataset.col === 'won') { notify('🎉 Booking won!', (l ? l.name : 'A couple') + ' confirmed'); } setTimeout(R.leads, 300); };
+  p.ondrop = e => { const c = e.target.closest('.kcol'); if (!c || !drag) return; e.preventDefault(); c.appendChild(drag); const l = leads.find(x => x.id === drag.dataset.id); if (l) { if (LIVE) A2.patch(l.id, { status: c.dataset.col }); l.status = c.dataset.col; l.tag = { new: 'New', warm: 'Warm', hot: 'Hot', booked: 'Booked', won: 'Won' }[l.status]; } if (c.dataset.col === 'won') { notify('🎉 Booking won!', (l ? l.name : 'A couple') + ' confirmed'); } setTimeout(R.leads, 300); };
   p.onclick = e => { const k = e.target.closest('.kc[data-id]'); if (k) openLead(k.dataset.id); };
 };
 
 /* ---------- calendar ---------- */
 R.cal = () => {
-  const days = ['Mon 8', 'Tue 9', 'Wed 10', 'Thu 11', 'Fri 12', 'Sat 13'], hours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
-  const free = (d, h) => (h >= 11 && h <= 13) || (h >= 15 && h <= 18 && d !== 2);
+  const CD = calDays(), days = CD.map(d => d.label), hours = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  const slotH = (V.vendor.meetSlots || []).map(hourOf);
+  const free = (d, h) => LIVE ? slotH.includes(h) && (V.vendor.meetDays || []).includes(days[d].split(' ')[0]) : (h >= 11 && h <= 13) || (h >= 15 && h <= 18 && d !== 2);
   const p = $('[data-p=cal]');
-  p.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b style="font-family:var(--serif);font-size:24px;color:var(--head)">This week</b><span style="flex:1"></span><button class="btn sm ghost" data-hours>Set my free hours</button><button class="btn sm red" data-add>+ Meeting</button></div>
+  p.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b style="font-family:var(--serif);font-size:24px;color:var(--head)">Next 6 days</b><span style="flex:1"></span><button class="btn sm ghost" data-hours>Set my free hours</button><button class="btn sm red" data-add>+ Meeting</button></div>
   <div style="overflow-x:auto"><div class="cal"><div class="hd"></div>${days.map((d, i) => `<div class="hd${i === 0 ? ' today' : ''}">${d.split(' ')[0]}<b>${d.split(' ')[1]}</b></div>`).join('')}
-  ${hours.map(h => `<div class="hr">${h > 12 ? h - 12 : h} ${h >= 12 ? 'PM' : 'AM'}</div>${days.map((_, d) => { const m = meetings.find(x => x.d === d && x.h === h); return `<div class="cell${free(d, h) ? ' free' : ''}" data-d="${d}" data-h="${h}">${m ? `<div class="ev ${m.kind}" style="height:${m.len * 52 - 6}px"><b>${m.who}</b><small>${{ studio: 'Studio', video: 'Video call', site: 'At the mahal' }[m.kind]}</small></div>` : ''}</div>`; }).join('')}`).join('')}</div></div>
+  ${hours.map(h => `<div class="hr">${h > 12 ? h - 12 : h} ${h >= 12 ? 'PM' : 'AM'}</div>${days.map((_, d) => { const m = meetings.find(x => x.d === d && x.h === h); return `<div class="cell${free(d, h) ? ' free' : ''}" data-d="${d}" data-h="${h}">${m ? `<div class="ev ${m.kind}" style="height:${m.len * 52 - 6}px"${m.lead ? ` data-lead="${m.lead}"` : ''}><b>${esc(m.who)}</b><small>${esc(m.place || { studio: 'Studio', video: 'Video call', site: 'At the mahal' }[m.kind])}</small></div>` : ''}</div>`; }).join('')}`).join('')}</div></div>
   <div class="legend"><span><i style="background:var(--red)"></i>Studio</span><span><i style="background:var(--gold)"></i>Video call</span><span><i style="background:var(--maroon)"></i>Site visit</span><span><i style="background:repeating-linear-gradient(135deg,#fff 0 3px,rgba(201,162,74,.5) 3px 5px);border:1px solid var(--line)"></i>Free hours couples can pick</span></div>`;
   p.onclick = e => {
-    const ev = e.target.closest('.ev'); if (ev) { const l = leads.find(x => ev.textContent.includes(x.name)); if (l) openLead(l.id); else notify(ev.querySelector('b').textContent, ev.querySelector('small').textContent); return; }
-    const c = e.target.closest('.cell'); if (c && !c.children.length) form('New meeting', [['Couple', leads.slice(0, 5).map(l => l.name)], ['Place', ['Studio', 'At the mahal', 'Video call']]], v => { meetings.push({ d: +c.dataset.d, h: +c.dataset.h, len: 1, who: v[0], kind: v[1] === 'Video call' ? 'video' : v[1] === 'Studio' ? 'studio' : 'site' }); R.cal(); notify('✓ Meeting added', v[0] + ' · reminder set for the day before'); });
-    if (e.target.closest('[data-add]')) bookFor(leads[1]);
+    const ev = e.target.closest('.ev'); if (ev) { const l = leads.find(x => x.id === ev.dataset.lead) || leads.find(x => ev.textContent.includes(x.name)); if (l) openLead(l.id); else notify(ev.querySelector('b').textContent, ev.querySelector('small').textContent); return; }
+    const c = e.target.closest('.cell'); if (c && !c.children.length && LIVE) { if (!leads.length) return notify('No couples yet', 'Meetings are booked for couples who chatted'); const hh = +c.dataset.h, t = (hh > 12 ? hh - 12 : hh) + (hh >= 12 ? ' PM' : ' AM'); form('New meeting · ' + days[+c.dataset.d] + ', ' + t, [['Couple', leads.slice(0, 8).map(l => l.name)], ['Place', V.vendor.meetPlaces && V.vendor.meetPlaces.length ? V.vendor.meetPlaces : ['Studio']]], v => { const l = leads.find(x => x.name === v[0]); A2.call('/meetings', { method: 'POST', body: { lead: l ? l.id : null, who: v[0], day: CD[+c.dataset.d].iso, time: t, place: v[1] } }).then(() => { loadMeetings(); notify('✓ Meeting added', v[0] + ' · ' + t); }); }); return; }
+    if (c && !c.children.length) form('New meeting', [['Couple', leads.slice(0, 5).map(l => l.name)], ['Place', ['Studio', 'At the mahal', 'Video call']]], v => { meetings.push({ d: +c.dataset.d, h: +c.dataset.h, len: 1, who: v[0], kind: v[1] === 'Video call' ? 'video' : v[1] === 'Studio' ? 'studio' : 'site' }); R.cal(); notify('✓ Meeting added', v[0] + ' · reminder set for the day before'); });
+    if (e.target.closest('[data-add]')) { if (leads.length) bookFor(leads[LIVE ? 0 : 1]); else notify('No couples yet', 'Meetings are booked for couples who chatted'); }
+    if (e.target.closest('[data-hours]') && LIVE) { CT.tab = 'ven'; show('cat'); return; }
     if (e.target.closest('[data-hours]')) form('Your free hours', [['Days', ['Mon–Sat', 'Mon–Fri', 'Every day']], ['Morning', ['11 AM–2 PM', '10 AM–1 PM', 'None']], ['Evening', ['3 PM–7 PM', '4 PM–8 PM', 'None']]], () => notify('✓ Free hours saved', 'Couples can only pick these slots'));
   };
 };
@@ -145,6 +156,7 @@ R.cal = () => {
 /* ---------- tasks ---------- */
 R.tasks = () => {
   const p = $('[data-p=tasks]');
+  if (LIVE) return liveTasks(p);
   const groups = ['Today', 'Tomorrow', 'This week'];
   p.innerHTML = `<div class="tadd"><input id="tnew" placeholder="Type: “remind me to call Arun tomorrow 10am” and press Enter"><button class="btn red" id="tgo">Add</button></div>
   ${groups.map(g => { const ts = tasks.filter(t => t.g === g); return ts.length ? `<div class="tgrp">${g}</div>${ts.map((t, i) => `<div class="tk${t.done ? ' done' : ''}" data-i="${tasks.indexOf(t)}" style="animation-delay:${i * 50}ms"><span class="bx">${ic('check')}</span><div><b>${esc(t.t)}</b><small>${t.due}</small></div><span class="tg${t.tag === 'Urgent' ? ' u' : ''}">${t.tag}</span></div>`).join('')}` : ''; }).join('')}
@@ -173,7 +185,7 @@ const list = a => (a || []).join(', ');
 const unlist = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
 const optsText = o => (o || []).map(([l, c]) => l + ': ' + c.join(', ')).join('\n');
 const optsParse = t => String(t || '').split('\n').map(l => l.split(':')).filter(x => x.length > 1 && x[0].trim()).map(([l, ...r]) => [l.trim(), unlist(r.join(':'))]).filter(x => x[1].length);
-const persist = (msg) => { V.useData(V.exportData()); const ok = V.saveData(); notify(ok ? '✓ ' + msg : 'Could not save', ok ? 'Saved. Couples see it in Learn and chat.' : 'Browser storage is full. Remove a photo and try again.'); drawCat(); };
+const persist = (msg) => { V.useData(V.exportData()); if (LIVE) { V.saveData(); A2.call('/catalogue', { method: 'PUT', body: V.exportData() }).then(() => notify('✓ ' + msg, 'Saved. Couples see it now.')).catch(e => notify('Could not save', e.message)); drawCat(); return; } const ok = V.saveData(); notify(ok ? '✓ ' + msg : 'Could not save', ok ? 'Saved. Couples see it in Learn and chat.' : 'Browser storage is full. Remove a photo and try again.'); drawCat(); };
 const shrink = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const W = 560, sc = Math.min(1, W / im.width), c = document.createElement('canvas'); c.width = im.width * sc; c.height = im.height * sc; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .78)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); });
 const rupee = n => Math.round((+n || 0) * 1000);
 
@@ -242,7 +254,7 @@ const editor = (title, item, kind, body, onSave, onDelete) => {
   const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : scene(item, kind)}<div class="edpb"><label class="btn sm" style="cursor:pointer">${ic('photo')} ${photos[0] ? 'Change photo' : 'Add real photo'}<input type="file" accept="image/*" data-up hidden></label>${photos[0] ? `<button class="btn sm ghost" data-rmp>Use drawing</button>` : ''}</div></div>`;
   b.innerHTML = `<div class="edh"><h3>${title}</h3><button class="iconbtn" data-x>${ic('close')}</button></div><div class="edb"><div data-pic>${pic()}</div>${body}<label class="swl"><span class="tog${item.hidden ? '' : ' on'}" data-show></span>Show to couples</label></div><div class="edf">${onDelete ? `<button class="btn ghost" data-del>Delete</button>` : ''}<span style="flex:1"></span><button class="btn ghost" data-x>Cancel</button><button class="btn red" data-ok>Save</button></div>`;
   m.classList.add('on'); b.scrollTop = 0;
-  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { photos = [await shrink(e.target.files[0])]; $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
+  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { const pb = $('[data-pic] .edpb', b); if (pb) pb.innerHTML = '<span class="btn sm">Uploading…</span>'; photos = [LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0])]; $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
   b.onclick = e => {
     if (e.target.closest('[data-x]')) { m.classList.remove('on'); return; }
     if (e.target.closest('[data-show]')) e.target.closest('[data-show]').classList.toggle('on');
@@ -291,7 +303,7 @@ const editFn = (f) => {
 
 /* ---------- whispers ---------- */
 R.whis = () => {
-  const p = $('[data-p=whis]'), max = V.whispers[0][2];
+  const p = $('[data-p=whis]'), max = (V.whispers[0] || [0, 0, 1])[2] || 1;
   p.innerHTML = `<div class="hello" style="margin-bottom:16px"><div><h3>This week’s worries</h3><p>Anonymous questions couples asked, grouped by topic. Never linked to a couple. Perfect ideas for your next reel.</p></div></div>
   ${V.whispers.map((w, i) => `<div class="wh" style="--i:${i}"><span class="c">${w[2]}</span><div class="q"><b>“${w[0]}”</b><small>${w[1]}</small></div><div class="meter"><i data-w="${w[2] / max * 100}"></i></div><button class="btn sm" data-r="${i}">Make a reel idea</button></div>`).join('')}<div id="reel"></div>`;
   setTimeout(() => $$('.meter i', p).forEach(i => i.style.width = i.dataset.w + '%'), 150);
@@ -306,9 +318,73 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLower
 
 /* ---------- live feed: couples chatting right now ---------- */
 let fi = 0;
-const live = () => { const [id, who, txt, note] = V.liveFeed[fi++ % V.liveFeed.length]; const l = leads.find(x => x.id === id); l.chat.push([who, txt]); l.last = txt; l.time = 'now'; if (!(cur === 'inbox' && sel === id)) l.unread++; alerts.unshift({ a: [note[0], note.slice(2), '“' + txt + '”', 'now', note[0] === '!' ? 'red' : 'gold'], read: false }); updCounts(true); notify(note, '“' + txt + '”', () => openLead(id));
+const live = () => { if (LIVE) return; const [id, who, txt, note] = V.liveFeed[fi++ % V.liveFeed.length]; const l = leads.find(x => x.id === id); l.chat.push([who, txt]); l.last = txt; l.time = 'now'; if (!(cur === 'inbox' && sel === id)) l.unread++; alerts.unshift({ a: [note[0], note.slice(2), '“' + txt + '”', 'now', note[0] === '!' ? 'red' : 'gold'], read: false }); updCounts(true); notify(note, '“' + txt + '”', () => openLead(id));
   if (cur === 'inbox') { drawRows(id); if (sel === id) { drawThread(); if (l.ai) setTimeout(() => { l.chat.push(['a', 'Lovely question! Let me show you some ideas ✿']); if (sel === id && cur === 'inbox') drawThread(); }, 1600); } } if (cur === 'alerts') R.alerts(); };
 setTimeout(() => { live(); setInterval(live, 16000); }, 6000);
+
+/* ================= live backend ================= */
+const A2 = { call: (path, opt) => API.admin(path, opt).catch(e => { if (e.status === 401) askKey(true); throw e; }), patch: (id, body) => API.admin('/leads/' + id, { method: 'PATCH', body }).catch(() => {}) };
+const waLink = (phone, text) => 'https://wa.me/' + String(phone).replace(/\D/g, '').replace(/^(\d{10})$/, '91$1') + '?text=' + encodeURIComponent(text);
+const ago = (iso) => { const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'; };
+const TAG = { new: 'New', warm: 'Warm', hot: 'Hot', needs: 'Needs you', booked: 'Booked', won: 'Won', lost: 'Lost' };
+const perDay = () => { const out = []; for (let k = 6; k >= 0; k--) { const d = new Date(Date.now() - k * 864e5), iso = d.toISOString().slice(0, 10); out.push([d.toLocaleDateString('en-US', { weekday: 'short' }), leads.filter(l => (l.created || '').slice(0, 10) === iso).length]); } return out; };
+const mapLead = (l, old) => ({ id: l.id, name: l.name || 'Couple ' + l.id.slice(-4).toUpperCase(), last: l.last_text || 'Saved ideas', status: l.status, tag: TAG[l.status] || l.status, time: ago(l.updated_at), date: l.wedding_date || 'Not set', hall: l.hall || 'Not set', guests: l.guests || '–', budget: l.budget || '–', decides: (l.profile && l.profile.decides) || '–', source: (l.profile && l.profile.source) || 'Vivaha app', plan: ((l.plan && l.plan.items) || []).map(i => [i.name, V.fmtPrice(i.lo, i.hi)]), memory: l.memory || 'Nothing remembered yet', unread: l.unread, ai: !!l.ai, phone: l.phone, created: l.created_at, chat: old ? old.chat : [], _loaded: old ? old._loaded && old.updated === l.updated_at : false, updated: l.updated_at });
+const ROLE = { couple: 'c', ai: 'a', team: 'y', event: 'ev' };
+const loadThread = async (l) => { const d = await A2.call('/leads/' + l.id); l.chat = d.messages.map(m => [ROLE[m.role] || 'ev', m.text]); l.ai = !!d.lead.ai; };
+let firstLoad = true;
+const loadLeads = async () => {
+  const d = await A2.call('/leads'), before = new Map(leads.map(l => [l.id, l]));
+  const next = d.leads.map(l => mapLead(l, before.get(l.id)));
+  if (!firstLoad) next.forEach(l => { const o = before.get(l.id);
+    if (!o) { alerts.unshift({ a: ['+', 'New couple: ' + l.name, l.last, 'now', 'gold'], read: false }); notify('✿ New couple', l.name + ': “' + l.last + '”', () => openLead(l.id)); }
+    else if (o.updated !== l.updated && l.last !== o.last && !l.last.startsWith('You:')) { const k = l.status === 'needs' && o.status !== 'needs' ? '!' : '♥'; alerts.unshift({ a: [k, (k === '!' ? l.name + ' wants to talk to you' : l.name + ' wrote'), '“' + l.last + '”', 'now', k === '!' ? 'red' : 'gold'], read: false }); notify(k === '!' ? '! ' + l.name + ' wants a person' : '♥ ' + l.name, '“' + l.last + '”', () => openLead(l.id)); }
+    if (o && o.status !== 'booked' && l.status === 'booked') { alerts.unshift({ a: ['✓', l.name + ' booked a meeting', 'Check your calendar', 'now', 'gold'], read: false }); notify('✓ ' + l.name + ' booked a meeting', 'Tap to open', () => show('cal')); loadMeetings(); loadReminders(); }
+  });
+  firstLoad = false;
+  leads.splice(0, leads.length, ...next);
+  if (!leads.find(l => l.id === sel)) sel = leads[0] ? leads[0].id : null;
+  const open = leads.find(l => l.id === sel); if (open && cur === 'inbox' && !open._loaded) { open._loaded = true; await loadThread(open); }
+  updCounts(true); if (cur === 'inbox') { drawRows(); drawThread(); drawProf(); } else if (cur === 'brief' || cur === 'leads' || cur === 'alerts') R[cur]();
+};
+const loadMeetings = async () => { const d = await A2.call('/meetings'), CD = calDays(); meetings.splice(0, meetings.length, ...d.meetings.filter(m => m.status === 'booked').map(m => ({ d: CD.findIndex(x => x.iso === m.day), h: hourOf(m.time), len: 1, who: m.who, kind: /video/i.test(m.place) ? 'video' : /studio/i.test(m.place) ? 'studio' : 'site', place: m.place, time: m.time, lead: m.lead_id, day: m.day })).filter(m => m.d >= 0 || true)); if (cur === 'cal' || cur === 'brief') R[cur](); };
+const dueGroup = (iso) => { const d = new Date(iso), t = new Date(); t.setHours(0, 0, 0, 0); const k = Math.floor((d - t) / 864e5); return k < 0 ? 'Overdue' : k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : k < 7 ? 'This week' : 'Later'; };
+const dueText = (iso) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const loadReminders = async () => { const d = await A2.call('/reminders'); tasks.splice(0, tasks.length, ...d.reminders.map(r => ({ id: r.id, t: r.title, due: dueText(r.due_at), g: r.done ? 'Done' : dueGroup(r.due_at), tag: r.kind === 'whatsapp' ? 'WhatsApp' : r.lead_name ? r.lead_name : 'You', done: !!r.done, kind: r.kind, phone: r.to_phone, msg: r.message, lead: r.lead_id, sent: r.sent_at }))); updCounts(true); if (cur === 'tasks' || cur === 'brief') R[cur](); };
+const loadWhispers = async () => { const d = await A2.call('/whispers'), m = new Map(); d.whispers.forEach(w => { const k = w.text.toLowerCase().replace(/[^a-z0-9஀-௿ ]/g, '').trim(); const e = m.get(k) || [w.text, '', 0]; e[2]++; e[1] = 'last asked ' + ago(w.created_at) + ' ago'; m.set(k, e); }); V.whispers.splice(0, V.whispers.length, ...[...m.values()].sort((a, b) => b[2] - a[2])); if (cur === 'whis' || cur === 'brief') R[cur](); };
+const liveTasks = (p) => {
+  const G = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later', 'Done'];
+  p.innerHTML = `<div class="tadd"><input id="tnew" placeholder="Type: “call Arun tomorrow 10am” and press Enter"><button class="btn red" id="tgo">Add</button></div>
+  <p class="chint" style="margin:-4px 0 12px">WhatsApp reminders are not sent automatically. Tap <b>Send on WhatsApp</b> and the message opens ready to send from your phone.</p>
+  ${G.map(g => { const ts = tasks.filter(t => t.g === g); return ts.length ? `<div class="tgrp">${g}</div>${ts.map((t, i) => `<div class="tk${t.done ? ' done' : ''}" data-id="${t.id}" style="animation-delay:${i * 40}ms"><span class="bx">${ic('check')}</span><div><b>${esc(t.t)}</b><small>${t.due}${t.kind === 'whatsapp' ? ' · ' + esc(t.phone || 'no number') : ''}</small>${t.kind === 'whatsapp' && t.msg ? `<small class="wamsg">“${esc(t.msg)}”</small>` : ''}</div>${t.kind === 'whatsapp' && !t.done ? `<button class="btn sm wa" data-wa="${t.id}">${ic('wa')} Send on WhatsApp</button>` : `<span class="tg">${esc(t.tag)}</span>`}</div>`).join('')}` : ''; }).join('') || '<p class="empty">No reminders yet. Bookings add them for you, or type one above.</p>'}`;
+  p.onclick = e => {
+    const w = e.target.closest('[data-wa]'); if (w) { const t = tasks.find(x => x.id === w.dataset.wa); if (!t.phone) return notify('No number', 'This couple has not shared a WhatsApp number'); window.open(waLink(t.phone, t.msg), '_blank'); t.done = true; A2.call('/reminders/' + t.id, { method: 'PATCH', body: { sent: true } }).then(loadReminders); notify('✓ Marked as sent', t.t); return; }
+    const k = e.target.closest('.tk[data-id]'); if (k) { const t = tasks.find(x => x.id === k.dataset.id); t.done = !t.done; k.classList.toggle('done'); A2.call('/reminders/' + t.id, { method: 'PATCH', body: { done: t.done } }).then(loadReminders); updCounts(true); }
+  };
+  const add = () => { const v = $('#tnew').value.trim(); if (!v) return; const tm = (v.match(/(\d{1,2})(?::(\d\d))?\s?(am|pm)/i) || []); const d = new Date(); if (/tomorrow/i.test(v)) d.setDate(d.getDate() + 1); let h = tm[1] ? +tm[1] % 12 + (/pm/i.test(tm[3]) ? 12 : 0) : 10; d.setHours(h, tm[2] ? +tm[2] : 0, 0, 0); if (!/tomorrow/i.test(v) && d < new Date() && !tm[1]) d.setDate(d.getDate() + 1);
+    const title = v.replace(/^remind me to /i, '').replace(/\b(tomorrow|today)\b/ig, '').replace(tm[0] || '§', '').replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase());
+    $('#tnew').value = ''; A2.call('/reminders', { method: 'POST', body: { title, due_at: d.toISOString() } }).then(() => { loadReminders(); notify('✓ Got it', 'I’ll remind you ' + dueText(d.toISOString())); }); };
+  $('#tgo').onclick = add; $('#tnew').onkeydown = e => { if (e.key === 'Enter') add(); };
+};
+const cloudUpload = async (file) => {
+  const sg = await A2.call('/upload-sign', { method: 'POST', body: {} });
+  const fd = new FormData(); fd.append('file', file); fd.append('api_key', sg.apiKey); fd.append('timestamp', sg.timestamp); fd.append('folder', sg.folder); fd.append('signature', sg.signature);
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${sg.cloudName}/image/upload`, { method: 'POST', body: fd }); const d = await r.json();
+  if (!r.ok) throw new Error(d.error ? d.error.message : 'upload failed');
+  return d.secure_url.replace('/upload/', '/upload/f_auto,q_auto,w_900/');
+};
+const askKey = (again) => new Promise(res => { const m = $('#modal'), b = $('#mbox'); b.className = 'mbox form'; b.innerHTML = `<h3>Owner key</h3><p style="color:var(--mute);font-size:14px;margin-bottom:12px">${again ? 'That key did not work. ' : ''}Type the admin passcode you set as ADMIN_KEY. This browser remembers it.</p><input id="okey" type="password" autocomplete="current-password" placeholder="Owner key"><button class="btn red full" id="okgo" style="margin-top:6px">Open admin</button>`; m.classList.add('on'); m.dataset.lock = 1; const go = async () => { const k = $('#okey').value.trim(); if (!k) return; API.setKey(k); try { await API.admin('/check'); delete m.dataset.lock; m.classList.remove('on'); res(true); } catch (e) { b.querySelector('p').textContent = 'That key did not work. Try again.'; } }; $('#okgo').onclick = go; $('#okey').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#okey').focus(), 50); });
+const goLive = async () => {
+  LIVE = true;
+  leads.length = 0; tasks.length = 0; meetings.length = 0; alerts.length = 0; V.whispers.length = 0;
+  const sub = document.querySelector('.brand small'); if (sub) sub.textContent = 'Owner admin · live';
+  try { await API.admin('/check'); } catch (e) { await askKey(!!API.key); }
+  if (!API.serverCatalogue) { await A2.call('/catalogue', { method: 'PUT', body: V.exportData() }).catch(() => {}); API.serverCatalogue = true; }
+  await Promise.all([loadLeads(), loadMeetings(), loadReminders(), loadWhispers()]).catch(e => notify('Could not load', e.message));
+  if (cur) R[cur]();
+  setInterval(() => { loadLeads().catch(() => {}); if (cur === 'inbox') { const l = leads.find(x => x.id === sel); if (l && !l.ai) loadThread(l).then(() => drawThread()).catch(() => {}); } }, 10000);
+  setInterval(() => { loadReminders().catch(() => {}); loadMeetings().catch(() => {}); loadWhispers().catch(() => {}); }, 60000);
+};
+API.ready.then(on => { if (on) goLive(); });
 
 updCounts();
 show((location.hash.slice(1) && R[location.hash.slice(1)]) ? location.hash.slice(1) : 'brief');

@@ -38,6 +38,7 @@ const enter = (skip) => {
   if (!skip) { S.date = d[1] ? d : null; S.hall = V.halls.find(x => x.name === h) || null; S.days = d[1] || 0; }
   $('#welcome').classList.add('gone');
   updateHeader();
+  if (!skip && window.API) API.ready.then(on => on && API.call('/session/' + LV.lead, { method: 'PATCH', body: { wedding_date: S.date ? S.date[0] : '', hall: S.hall ? S.hall.name : '' } }).catch(() => {}));
   setTimeout(() => runFlow(SCR.welcome), 500);
 };
 $('#wgo').onclick = () => enter(false);
@@ -141,13 +142,13 @@ C.about = () => {
 };
 C.book = () => {
   const vd = V.vendor, md = vd.meetDays && vd.meetDays.length ? vd.meetDays : ['Sat'];
-  const days = ['Fri 12', 'Sat 13', 'Sun 14', 'Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19', 'Sat 20', 'Sun 21'].filter(d => md.includes(d.split(' ')[0])).slice(0, 6);
+  const DAYS = nextDays(md), days = DAYS.map(d => d.label);
   const slots = vd.meetSlots && vd.meetSlots.length ? vd.meetSlots : ['4 PM'], places = vd.meetPlaces && vd.meetPlaces.length ? vd.meetPlaces : ['Studio'], si = Math.min(1, slots.length - 1);
   const w = add(el(`<div class="card book"><div class="ch">${ic('sparkle')}Meet the decor team</div><div class="cb"><div class="days">${days.map((d, i) => `<button class="${i === 0 ? 'on' : ''}">${d.split(' ')[0]}<b>${d.split(' ')[1]}</b></button>`).join('')}</div>
   <div class="lbl" style="font-size:11px;color:var(--goldt);text-transform:uppercase;letter-spacing:1.2px;margin:10px 0 6px">Time and place</div>
   <div class="chips" data-k="time">${slots.map((t, i) => `<button class="chip${i === si ? ' on' : ''}">${esc(t)}</button>`).join('')}</div>
   <div class="chips" data-k="place" style="margin-top:6px">${places.map((t, i) => `<button class="chip${i === 0 ? ' on' : ''}">${esc(t)}</button>`).join('')}</div>
-  <input placeholder="Your name" value="Priya"><input placeholder="WhatsApp number" value="98xxx xxxxx">
+  <input placeholder="Your name" value="${isLive() ? '' : 'Priya'}" autocomplete="name"><input placeholder="WhatsApp number" value="${isLive() ? '' : '98xxx xxxxx'}" inputmode="tel" autocomplete="tel">
   <small style="display:block;font-size:11.5px;color:var(--mute);margin-top:6px">${esc(vd.numberNote)}</small>
   <button class="btn full red" style="margin-top:10px" data-ok>Confirm ${days[0]}, ${slots[si]}</button></div></div>`));
   const sel = { day: days[0], time: slots[si], place: places[0] };
@@ -155,10 +156,18 @@ C.book = () => {
   return new Promise(res => w.addEventListener('click', e => {
     const d = e.target.closest('.days button'); if (d) { w.querySelectorAll('.days button').forEach(x => x.classList.remove('on')); d.classList.add('on'); sel.day = d.textContent.replace(/(\D+)(\d+)/, '$1 $2'); lbl(); }
     const c = e.target.closest('.chip'); if (c) { const g = c.parentElement; g.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); sel[g.dataset.k] = c.textContent; lbl(); }
-    if (e.target.closest('[data-ok]')) { const b = e.target.closest('[data-ok]'); b.disabled = true; b.textContent = 'Booked ✓'; S.booked = { ...sel, name: w.querySelectorAll('input')[0].value || 'Priya' }; burst(b); res(); }
+    if (e.target.closest('[data-ok]')) { const b = e.target.closest('[data-ok]'); if (b.disabled) return; const [ni, pi] = w.querySelectorAll('input'), dd = DAYS.find(x => x.label === sel.day) || DAYS[0];
+      const name = ni.value.trim() || (isLive() ? '' : 'Priya'), phone = pi.value.trim();
+      if (isLive() && !name) { ni.focus(); toast('Please add your name ♡'); return; }
+      if (isLive() && phone.replace(/\D/g, '').length < 10) { pi.focus(); toast('Please add your WhatsApp number'); return; }
+      b.disabled = true; b.textContent = 'Booking…';
+      const done = () => { b.textContent = 'Booked ✓'; S.booked = { ...sel, name, phone, long: dd.long }; burst(b); res(); };
+      if (!isLive()) return done();
+      API.call('/book', { method: 'POST', body: { lead: LV.lead, name, phone, day: dd.iso, time: sel.time, place: sel.place } }).then(done).catch(() => { b.disabled = false; lbl(); toast('Could not book right now. Please try again.'); });
+    }
   }));
 };
-C.keep = () => { const b = S.booked || { day: 'Sat 13', time: '4 PM', place: 'Studio', name: 'Priya' }; confetti(); return add(el(`<div class="card keep"><small>You are invited to a decor consultation</small><h3>${b.name} &amp; ${V.couple.groom}</h3><div class="orn">✦ ✿ ✦</div><p>with ${esc(V.vendor.business)}</p><div class="when">${({Fri:"Friday",Sat:"Saturday",Sun:"Sunday",Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday"})[b.day.split(" ")[0]]}, ${b.day.split(" ")[1]} Dec · ${b.time}</div><p>${b.place} · bring your board of ${Math.max(1, S.items.size)} design${S.items.size > 1 ? "s" : ""}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn sm ghost" onclick="this.textContent='Saved to photos ✓'">Save card</button><button class="btn sm" onclick="this.textContent='Shared ♡'">Share</button></div></div>`)); };
+C.keep = () => { const b = S.booked || { day: 'Sat 13', time: '4 PM', place: 'Studio', name: 'Priya', long: 'Saturday, 13 Dec' }; confetti(); return add(el(`<div class="card keep"><small>You are invited to a decor consultation</small><h3>${isLive() ? esc(b.name) : esc(b.name) + ' &amp; ' + V.couple.groom}</h3><div class="orn">✦ ✿ ✦</div><p>with ${esc(V.vendor.business)}</p><div class="when">${b.long || b.day} · ${b.time}</div><p>${b.place} · bring your board of ${Math.max(1, S.items.size)} design${S.items.size > 1 ? "s" : ""}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn sm ghost" onclick="this.textContent='Saved to photos ✓'">Save card</button><button class="btn sm" onclick="this.textContent='Shared ♡'">Share</button></div></div>`)); };
 C.wa = (t) => add(el(`<div class="wa"><small>WhatsApp · Fri 6 PM</small>${t}</div>`));
 C.share = () => { const w = add(el(`<div class="card share"><div class="ch">${ic('heart')}Share with family</div><div class="cb"><b style="font-family:var(--serif);font-size:20px;color:var(--head)">${S.booked?.name || 'Priya'}’s wedding board</b><div style="font-size:12.5px;color:var(--mute)">${Math.max(3, S.items.size)} designs · ${(S.hall || V.halls[0]).name} · ${(S.date || dates[0])[0]}</div><div class="fam"><span>👩</span><span style="animation-delay:.1s">👨</span><span style="animation-delay:.2s">👵</span><span style="animation-delay:.3s">👧</span></div><button class="btn full sm" data-go>Send to Amma &amp; Appa on WhatsApp</button></div></div>`));
   return new Promise(res => w.querySelector('[data-go]').onclick = e => { e.target.textContent = 'Sent ✓'; e.target.disabled = true; res(); }); };
@@ -273,7 +282,7 @@ SCR.haldi = async () => { CTX = 'haldi';
 };
 SCR.learnfun = async () => { CTX = 'learn';
   await bot('A Tamil wedding has up to 18 functions! Here are a few. The full list with pictures is in <b>Learn</b> ✿');
-  const w = add(el(`<div class="hscroll">${['nichayam', 'nalangu', 'haldi', 'kasi', 'muhurtham', 'reception'].map((id, i) => { const f = V.functions.find(x => x.id === id); return `<div class="scard" style="--i:${i}" data-f="${id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${f.name}</b><small>${f.sub}</small><div class="acts"><button>Read more</button></div></div></div>`; }).join('')}</div>`));
+  const w = add(el(`<div class="hscroll">${['nichayam', 'nalangu', 'haldi', 'kasi', 'muhurtham', 'reception'].map(id => V.functions.find(x => x.id === id)).filter(Boolean).map((f, i) => { const id = f.id; return `<div class="scard" style="--i:${i}" data-f="${id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${f.name}</b><small>${f.sub}</small><div class="acts"><button>Read more</button></div></div></div>`; }).join('')}</div>`));
   w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); };
   chips([['📚 Open Learn', () => go(1)], ['♡ Pick my functions', 'functions']]);
 };
@@ -304,7 +313,7 @@ const ROUTES = [
   [/decor|idea|flower|jasmine|malli|rose/i, 'decor'], [/plan|guest/i, 'about']
 ];
 const route = (t) => { const r = ROUTES.find(([re]) => re.test(t)); if (r) return SCR[r[1]]; return async () => { await bot('Hmm, let me think about that 💭 I can help with decoration, every function, costs and booking. Try one of these:'); chips([['✿ Decoration ideas', 'decor'], ['₹ What will it cost?', 'cost'], ['📚 Explain the functions', 'learnfun']]); }; };
-const sendTyped = () => { const i = $('#inp'), t = i.value.trim(); if (!t) return; i.value = ''; $$('.qchips', chat).forEach(c => c.remove()); me(t); if (S.whisper) { runFlow(async () => { await bot('Asked anonymously 🤫 Your name isn’t attached. Here’s my honest answer:'); await route(t)(); }); } else runFlow(route(t)); };
+const sendTyped = () => { const i = $('#inp'), t = i.value.trim(); if (!t) return; i.value = ''; $$('.qchips', chat).forEach(c => c.remove()); me(t); if (isLive()) { runFlow(() => liveAsk(t)); return; } if (S.whisper) { runFlow(async () => { await bot('Asked anonymously 🤫 Your name isn’t attached. Here’s my honest answer:'); await route(t)(); }); } else runFlow(route(t)); };
 $('#send').onclick = sendTyped;
 $('#inp').addEventListener('keydown', e => { if (e.key === 'Enter') sendTyped(); });
 $('#whisper').onclick = () => { S.whisper = !S.whisper; $('#whisper').classList.toggle('on', S.whisper); $('#inp').placeholder = S.whisper ? 'Ask anything, anonymously…' : 'Ask Malli anything…'; toast(S.whisper ? 'Whisper mode: no name attached' : 'Whisper mode off'); };
@@ -461,6 +470,39 @@ $('#backBtn').onclick = doBack;
 setInterval(() => { $('#backBtn').disabled = !backState(); }, 300);
 
 /* deep links: ?story=3 or #learn */
+/* ---------- live backend (Cloudflare). Off on the GitHub Pages demo, where scripted answers run. ---------- */
+const nextDays = (md) => { const out = [], t = new Date(); for (let k = 1; k <= 21 && out.length < 6; k++) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + k), wd = d.toLocaleDateString('en-US', { weekday: 'short' }); if (!md.includes(wd)) continue; out.push({ label: wd + ' ' + d.getDate(), iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, long: d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }) }); } return out.length ? out : [{ label: 'Sat 13', iso: '', long: 'Saturday' }]; };
+const isLive = () => !!(window.API && API.live);
+const LV = { lead: localStorage.getItem('vivaha-lead') || ('c_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 20) : Date.now().toString(36) + Math.random().toString(36).slice(2, 10))), after: -1, poll: null, planSent: '' };
+try { localStorage.setItem('vivaha-lead', LV.lead); } catch (e) {}
+const planJSON = () => JSON.stringify({ items: [...S.items].map(([id, v]) => ({ id, name: v.name, lo: v.lo, hi: v.hi })), checklist: [...S.check], functions: [...S.funcs] });
+setInterval(() => { if (!isLive()) return; const p = planJSON(); if (p === LV.planSent) return; LV.planSent = p; API.call('/session/' + LV.lead, { method: 'PATCH', body: { plan: JSON.parse(p) } }).catch(() => { LV.planSent = ''; }); }, 4000);
+const pollTeam = async () => { try { const d = await API.call('/chat/' + LV.lead + '?after=' + Math.max(0, LV.after)); const seed = LV.after < 0; for (const m of d.messages) { LV.after = Math.max(LV.after, m.id); if (!seed && m.role === 'team') await team(esc(m.text).replace(/\n/g, '<br>')); } if (seed && LV.after < 0) LV.after = 0; } catch (e) {} };
+const startPoll = () => { if (LV.poll || !isLive()) return; pollTeam(); LV.poll = setInterval(pollTeam, 7000); };
+const fnCards = (list) => { const w = add(el(`<div class="hscroll">${list.map((f, i) => `<div class="scard" style="--i:${i}" data-f="${f.id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${esc(f.name)}</b><small>${esc(f.sub)}</small><div class="acts"><button>Read more</button></div></div></div>`).join('')}</div>`)); w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); }; };
+const liveAsk = async (t) => {
+  CTX = /price|cost|evlo|how much|rate|budget/i.test(t) ? 'cost' : /book|meet/i.test(t) ? 'book' : /haldi|mehendi/i.test(t) ? 'haldi' : /decor|stage|flower/i.test(t) ? 'decor' : 'general';
+  const set = LOADS[CTX] || LOADS.general, tl = add(el(`<div class="typing">${ldr}<div class="lt"><span>${pick(set)}</span><div class="bar"></div></div></div>`));
+  const swap = setInterval(() => { const sp = tl.querySelector('span'); if (sp) sp.textContent = pick(set.concat(LOADS.general)); }, 2200);
+  let d; try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true } : { lead: LV.lead, text: t } }); } catch (e) { d = { error: 'net' }; }
+  clearInterval(swap); tl.remove();
+  if (d.waiting) { if (!LV.told) { ev('The decor team will reply to you here personally ✿'); LV.told = 1; } startPoll(); return; }
+  if (!d.reply) return route(t)(); // AI not reachable: fall back to the built-in answers
+  if (!S.whisper) startPoll();
+  await bot(esc(d.reply).replace(/\n/g, '<br>'), { ms: 250 });
+  const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean);
+  if (svcs.length) { const w = add(el(`<div class="hscroll">${svcs.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); }
+  const fns = (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean);
+  if (fns.length) fnCards(fns);
+  if (d.intent === 'book' && !S.booked) { CTX = 'book'; await C.book(); ev(`Meeting booked · ${S.booked.long || S.booked.day}, ${S.booked.time} · ${S.booked.place}`); await sleep(400); C.keep(); renderPlan(); }
+  else if (d.intent === 'studio') await SCR.studio();
+  else if (d.intent === 'share') C.share();
+  if (d.chips && d.chips.length) chips(d.chips.map(c => [c, () => liveAsk(c)]));
+};
+document.addEventListener('vivaha:live', () => {
+  $('#whall').innerHTML = V.halls.map(h => `<option>${esc(h.name)}</option>`).join('') + '<option>Not booked yet</option>';
+  $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan();
+});
 /* Admin edits in another tab show up here live */
 addEventListener('storage', e => { if (e.key !== V.STORE) return; V.useData(V.loadSaved() || JSON.parse(JSON.stringify(V.defaultData))); $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan(); toast(V.vendor.short + ' updated the catalogue ✿'); });
 const qs = new URLSearchParams(location.search);

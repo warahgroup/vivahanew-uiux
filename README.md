@@ -19,3 +19,23 @@ Use **Export JSON** to back up or move the data, and **Import JSON** to load it 
 
 That JSON is the shape the backend will serve (see the comment above `V.useData` in `js/data.js`):
 `{ version, vendor, halls[], groups[], functions[], services[] }`. Prices are in thousands of rupees.
+
+## Backend (Cloudflare)
+
+One Cloudflare Worker serves the app and the API. Files:
+
+- `worker/index.js`: the API.
+- `worker/lang.js`: replies in English, Tanglish or Tamil to match the couple.
+- `migrations/`: the D1 database tables.
+- `wrangler.toml`: the Worker settings.
+
+- **Live vs demo:** on Cloudflare, `js/api.js` switches the app to live data. On GitHub Pages, on a file you open directly, or with `?demo` in the address, the app runs the built-in demo.
+- **Deploy:** every push to `main` runs `.github/workflows/deploy.yml`. It builds `dist/`, creates the D1 database if it is missing, applies migrations, deploys, and sets the secrets.
+- **Repository secrets** (Settings → Secrets → Actions):
+  - `CLOUDFLARE_ACCOUNT_ID`
+  - `CLOUDFLARE_API_TOKEN` (Workers edit + D1 edit)
+  - `ADMIN_KEY` (the owner passcode for admin)
+  - `GEMINI_API_KEY` (optional: without it, chat uses Cloudflare Workers AI)
+  - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- **Reminders:** nothing is sent automatically. The admin's Tasks page lists WhatsApp reminders with a "Send on WhatsApp" button that opens the message ready to send.
+- **Local run:** put `ADMIN_KEY=...` (and optionally `MOCK_AI=1`) in `.dev.vars`, then run `./build.sh`, `npx wrangler d1 migrations apply vivaha --local` and `npx wrangler dev`.
