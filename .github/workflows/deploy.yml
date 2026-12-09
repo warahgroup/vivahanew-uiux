@@ -65,13 +65,13 @@ jobs:
       - name: Set app secrets
         if: steps.gate.outputs.ready == 'yes'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROK_API: ${{ secrets.GROK_API }}
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
         run: |
-          jq -n 'env | {GEMINI_API_KEY, ADMIN_KEY, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET} | with_entries(select(.value != null and .value != ""))' > /tmp/secrets.json
+          jq -n 'env | {GROK_API, ADMIN_KEY, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET} | with_entries(select(.value != null and .value != ""))' > /tmp/secrets.json
           echo "Setting: $(jq -r 'keys | join(", ")' /tmp/secrets.json)"
           if [ "$(jq 'length' /tmp/secrets.json)" -gt 0 ]; then wrangler secret bulk /tmp/secrets.json; fi
           rm -f /tmp/secrets.json

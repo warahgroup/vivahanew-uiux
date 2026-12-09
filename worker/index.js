@@ -47,24 +47,30 @@ THIS COUPLE: name ${lead.name || 'unknown'}; date ${lead.wedding_date || 'unknow
 Saved plan: ${clip(lead.plan, 600)}
 What you remember: ${clip(lead.memory, 1500) || 'nothing yet'}`;
 
-const callGemini = async (env, system, history) => {
-  const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const body = (thinking) => JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: history.map(m => ({ role: m.role === 'couple' ? 'user' : 'model', parts: [{ text: m.text }] })),
-    generationConfig: { responseMimeType: 'application/json', ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
-  });
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: body(true) });
-  if (r.status === 400) r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: body(false) });
-  if (!r.ok) throw new Error('gemini ' + r.status + ' ' + clip(await r.text(), 200));
-  const d = await r.json();
-  return (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+/* GROK_API secret: a Groq key (gsk_…) or an xAI Grok key (xai-…). Both speak the OpenAI chat format.
+   Without it, Cloudflare Workers AI answers. */
+const PROVIDERS = {
+  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'], extra: { reasoning_effort: 'low' } },
+  xai: { url: 'https://api.x.ai/v1/chat/completions', models: ['grok-4.7'], extra: { reasoning_effort: 'low' } }
+};
+const providerOf = (key) => key ? (/^xai-/.test(key) ? 'xai' : 'groq') : null;
+const callChat = async (env, system, history) => {
+  const P = PROVIDERS[providerOf(env.GROK_API)], models = env.AI_MODEL ? [env.AI_MODEL, ...P.models] : P.models;
+  const messages = [{ role: 'system', content: system }, ...history.map(m => ({ role: m.role === 'couple' ? 'user' : 'assistant', content: m.text }))];
+  let last;
+  for (const model of models) for (const tries of [{ ...P.extra, response_format: { type: 'json_object' } }, {}]) {
+    const r = await fetch(P.url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model, messages, max_tokens: 900, ...tries }) });
+    if (r.ok) { const d = await r.json(); const t = d.choices?.[0]?.message?.content; if (t) return t; }
+    last = r.status + ' ' + clip(await r.text().catch(() => ''), 200); console.log('ai', model, last);
+    if (r.status === 401 || r.status === 403) throw new Error('bad GROK_API key: ' + last);
+    if (r.status !== 400) break; // 400 = try again without the extras; otherwise next model
+  }
+  throw new Error('chat failed ' + last);
 };
 
 const callWorkersAI = async (env, system, history) => {
   const messages = [{ role: 'system', content: system }, ...history.map(m => ({ role: m.role === 'couple' ? 'user' : 'assistant', content: m.text }))];
-  for (const model of [env.WORKERS_AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fp8']) {
+  for (const model of ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fp8']) {
     try { const r = await env.AI.run(model, { messages, max_tokens: 700 }); const t = typeof r.response === 'string' ? r.response : JSON.stringify(r.response); if (t) return t; } catch (e) { console.log('workers ai', model, e.message); }
   }
   throw new Error('workers ai failed');
@@ -72,7 +78,7 @@ const callWorkersAI = async (env, system, history) => {
 
 const askAI = async (env, system, history) => {
   if (env.MOCK_AI) return JSON.stringify({ reply: `(test reply in ${detectLang(history.at(-1)?.text || '')})`, services: ['decor-0'], functions: [], chips: ['Book a meeting'], intent: /book/i.test(history.at(-1)?.text) ? 'book' : 'none', facts: {}, memory: '' });
-  if (env.GEMINI_API_KEY) { try { return await callGemini(env, system, history); } catch (e) { console.log(e.message); if (!env.AI) throw e; } }
+  if (env.GROK_API) { try { return await callChat(env, system, history); } catch (e) { console.log(e.message); if (!env.AI) throw e; } }
   if (env.AI) return callWorkersAI(env, system, history);
   throw new Error('no AI configured');
 };
@@ -97,7 +103,7 @@ const chat = async (req, env, ctx) => {
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
     await env.DB.prepare('INSERT INTO whispers (text, created_at) VALUES (?,?)').bind(text, now()).run();
     const out = readJSON(await askAI(env, SYSTEM(cat, { plan: '{}', memory: '' }, lang), [{ role: 'couple', text }]));
-    return J({ ...out, lang, whisper: true });
+    return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
   const asksPrice = /price|cost|how much|evlo|evvalavu|rate|budget|₹|rs\.?\s?\d/i.test(text) ? 1 : 0;
@@ -177,7 +183,7 @@ const admin = async (path, req, env, url) => {
   if (!env.ADMIN_KEY) return bad('ADMIN_KEY is not set on the server', 503);
   if (!safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) return bad('wrong owner key', 401);
   const m = req.method, DB = env.DB, seg = path.split('/').filter(Boolean); // ['leads', id, 'reply']
-  if (seg[0] === 'check') return J({ ok: true, gemini: !!env.GEMINI_API_KEY, cloudinary: !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_SECRET) });
+  if (seg[0] === 'check') return J({ ok: true, ai: providerOf(env.GROK_API) || 'workers-ai', cloudinary: !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_SECRET) });
   if (seg[0] === 'catalogue' && m === 'PUT') {
     const b = await req.json().catch(() => null);
     if (!b || b.version !== 1 || !Array.isArray(b.services) || !Array.isArray(b.functions)) return bad('not a catalogue');
@@ -250,7 +256,7 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
-      if (p === '/api/health') return J({ ok: true, ai: env.GEMINI_API_KEY ? 'gemini' : env.AI ? 'workers-ai' : 'none' });
+      if (p === '/api/health') return J({ ok: true, ai: providerOf(env.GROK_API) || (env.AI ? 'workers-ai' : 'none') });
       if (p === '/api/catalogue' && req.method === 'GET') { const c = await getCatalogue(env); return J(c || { empty: true }); }
       if (p === '/api/chat' && req.method === 'POST') return chat(req, env, ctx);
       let mm;
