@@ -251,14 +251,15 @@ const drawCat = () => {
 const editor = (title, item, kind, body, onSave, onDelete) => {
   const m = $('#modal'), b = $('#mbox'); let photos = (item.photos || []).slice();
   b.className = 'mbox form ed';
-  const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : scene(item, kind)}<div class="edpb"><label class="btn sm" style="cursor:pointer">${ic('photo')} ${photos[0] ? 'Change photo' : 'Add real photo'}<input type="file" accept="image/*" data-up hidden></label>${photos[0] ? `<button class="btn sm ghost" data-rmp>Use drawing</button>` : ''}</div></div>`;
+  /* up to 4 sample photos: the first is the main picture, all 4 show as samples in the chat */
+  const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : scene(item, kind)}</div><div class="edslots"><small>Sample photos, up to 4. The first one is the main picture. Couples see all of them under “See sample images”.</small><div class="slots">${[0, 1, 2, 3].map(i => photos[i] ? `<div class="slot"><img src="${photos[i]}" alt=""><button type="button" data-rmp="${i}" aria-label="Remove">×</button></div>` : i === photos.length ? `<label class="slot add">${ic('photo')}<span>Add photo</span><input type="file" accept="image/*" data-up="${i}" hidden></label>` : `<div class="slot empty"></div>`).join('')}</div></div>`;
   b.innerHTML = `<div class="edh"><h3>${title}</h3><button class="iconbtn" data-x>${ic('close')}</button></div><div class="edb"><div data-pic>${pic()}</div>${body}<label class="swl"><span class="tog${item.hidden ? '' : ' on'}" data-show></span>Show to couples</label></div><div class="edf">${onDelete ? `<button class="btn ghost" data-del>Delete</button>` : ''}<span style="flex:1"></span><button class="btn ghost" data-x>Cancel</button><button class="btn red" data-ok>Save</button></div>`;
   m.classList.add('on'); b.scrollTop = 0;
-  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { const pb = $('[data-pic] .edpb', b); if (pb) pb.innerHTML = '<span class="btn sm">Uploading…</span>'; photos = [LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0])]; $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
+  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { const sl = e.target.closest('.slot'); if (sl) sl.innerHTML = '<span>Uploading…</span>'; const url = LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0]); photos[Math.min(+e.target.dataset.up || 0, photos.length)] = url; photos = photos.filter(Boolean).slice(0, 4); $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
   b.onclick = e => {
     if (e.target.closest('[data-x]')) { m.classList.remove('on'); return; }
     if (e.target.closest('[data-show]')) e.target.closest('[data-show]').classList.toggle('on');
-    if (e.target.closest('[data-rmp]')) { photos = []; $('[data-pic]', b).innerHTML = pic(); }
+    const rp = e.target.closest('[data-rmp]'); if (rp) { photos.splice(+rp.dataset.rmp, 1); $('[data-pic]', b).innerHTML = pic(); }
     if (e.target.closest('[data-del]')) { m.classList.remove('on'); confirmBox('Delete “' + item.name + '”?', 'It disappears from Learn and chat. You can import a backup to bring it back.', 'Delete', onDelete); }
     if (e.target.closest('[data-ok]')) { const o = {}; $$('[data-k]', b).forEach(x => o[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value.trim()); o.hidden = !$('[data-show]', b).classList.contains('on'); o.photos = photos; if (onSave(o) !== false) m.classList.remove('on'); }
   };

@@ -227,6 +227,11 @@ const human = async (req, env) => {
   const name = clip(b.name, 80).trim() || l.name, phone = clip(b.phone, 20).replace(/[^\d+]/g, '') || l.phone, need = clip(b.need, 60), prefer = clip(b.prefer, 20);
   const line = `Wants a real person · ${need || 'help'} · prefers ${prefer || 'any'}${phone ? ' · ' + phone : ''}`;
   await addMsg(env, l.id, 'event', line, { need, prefer, phone });
+  if (/^rough quote/i.test(need) && phone) { // a ready WhatsApp reminder for the owner to fill the price and send
+    const what = need.replace(/^rough quote on whatsapp:\s*/i, '');
+    await env.DB.prepare('INSERT INTO reminders (id, lead_id, title, due_at, kind, to_phone, message, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(uid('r'), l.id, `Send ${name || 'the couple'} a rough quote`, now(), 'whatsapp', phone,
+      `Hi ${name || ''}, here’s a rough quote from Vivaha for ${what || 'your wedding'}: ₹____ to ₹____. The exact price depends on your mahal and size. Happy to meet and show real samples! 🌸`, now()).run();
+  }
   await env.DB.prepare("UPDATE leads SET name=?, phone=?, profile=?, status='needs', unread=unread+1, last_text=?, updated_at=? WHERE id=?")
     .bind(name || '', phone || '', clip(JSON.stringify({ ...parse(l.profile, {}), contact: { need, prefer, at: now() } }), 4000), clip(line, 200), now(), l.id).run();
   return J({ ok: true });
