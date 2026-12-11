@@ -177,6 +177,38 @@ V.options = {
   'Swing (oonjal) for nalangu and haldi': [['Wrap', ['Marigold', 'Jasmine', 'Pastel roses']], ['Seat', ['Couple', 'Single']]]
 };
 V.defaultOptions = [['Size', ['Simple', 'Classic', 'Grand']], ['Colours', ['Red & gold', 'Pastel', 'Ivory & white']]];
+/* every group gets choices that move the price, not only decoration */
+V.groupOptions = {
+  decor: V.defaultOptions,
+  flowers: [['Flowers', ['Jasmine', 'Rose', 'Marigold', 'Orchid']], ['Size', ['Simple', 'Classic', 'Grand']]],
+  photo: [['Style', ['Traditional', 'Candid', 'Cinematic', 'Mixed']], ['Coverage', ['Half day', 'Full day', 'All functions']]],
+  beauty: [['Look', ['Natural', 'Classic', 'Glam', 'HD']], ['Sessions', ['Wedding only', 'Wedding + reception', 'All functions']]],
+  food: [['Menu', ['Simple', 'Classic', 'Grand', 'Royal']], ['Serving', ['Banana leaf', 'Buffet', 'Live counters']]],
+  music: [['Style', ['Traditional', 'Light music', 'Band', 'DJ']], ['Hours', ['2 hours', '4 hours', 'Full event']]],
+  rituals: [['Tradition', ['Iyer', 'Iyengar', 'Chettiar', 'Other']], ['Scale', ['Simple', 'Classic', 'Grand']]],
+  invites: [['Style', ['Classic', 'Modern', 'Royal', 'Eco']], ['Quantity', ['Small', 'Medium', 'Large']]],
+  guests: [['Scale', ['Small', 'Medium', 'Large']], ['Days', ['1 day', '2 days', '3 days']]]
+};
+/* each function links services from every group, so no single kind of service leads */
+V.funcMore = {
+  ponnu: ['Sweet and snack boxes', 'Coconut and betel arrangements', 'Traditional photography'],
+  nichayam: ['Catering', 'Traditional photography', 'Wedding garlands (maalai)', 'Priest (vadhyar)'],
+  preshoot: ['Pre-wedding shoot', 'Bridal makeup', 'Groom costume rental'],
+  bachelor: ['DJ', 'Live food counters'], bachelorette: ['Nail art', 'Instant photo prints', 'Wedding cake'],
+  pandhakaal: ['Priest (vadhyar)', 'Pooja items', 'Early morning tiffin for muhurtham'],
+  sumangali: ['Catering', 'Pooja items', 'Saree draping'],
+  nalangu: ['Games host for nalangu', 'Flower jewellery for haldi and mehendi', 'Candid photography'],
+  haldi: ['Flower jewellery for haldi and mehendi', 'Candid photography', 'Welcome drinks'],
+  mehendi: ['Mehendi artist', 'Live food counters', 'DJ'],
+  sangeet: ['Sangeet choreographer', 'DJ', 'Anchor and emcee', 'Cinematic wedding film'],
+  cocktail: ['DJ', 'Live food counters', 'Valet parking'],
+  mappillai: ['Bridal car', 'Nadaswaram and thavil', 'Vintage car or horse for entry'],
+  kasi: ['Kasi yatra items (umbrella, fan, slippers)', 'Nadaswaram and thavil', 'Candid photography'],
+  muhurtham: ['Priest (vadhyar)', 'Nadaswaram and thavil', 'Bridal makeup', 'Candid photography', 'Early morning tiffin for muhurtham', 'Wedding garlands (maalai)'],
+  reception: ['Catering', 'Live band or orchestra', 'LED wall live screen', 'Bridal makeup', 'Thamboolam bags and return gifts'],
+  griha: ['Priest (vadhyar)', 'Homam setup', 'Home entrance decor'],
+  maruveedu: ['Catering', 'Seer varisai items', 'Guest transport']
+};
 
 /* Stage studio */
 V.studio = {
@@ -203,23 +235,23 @@ V.studio = {
   const FDECOR = { ponnu: ['Home entrance decor', 'Fresh flower decor'], nichayam: ['Stage decoration', 'Plate decor', 'Welcome name board'], preshoot: ['Selfie and photo booth'], bachelor: ['Lighting and fairy lights', 'Balloon decor'], bachelorette: ['Balloon decor', 'Selfie and photo booth'], pandhakaal: ['Thoranam', 'Banana tree entrance'], sumangali: ['Diya and lamp decor', 'Kolam and rangoli'], nalangu: ['Swing (oonjal)', 'Kolam and rangoli', 'Aarthi plate decor'], haldi: ['Haldi backdrop', 'Swing (oonjal)'], mehendi: ['Mehendi seating setup', 'Lighting and fairy lights'], sangeet: ['Stage decoration', 'Lighting and fairy lights'], cocktail: ['Lighting and fairy lights', 'Table centrepieces'], mappillai: ['Car decoration', 'Pathway decor'], kasi: ['Pathway decor'], muhurtham: ['Muhurtham mandap', 'Fresh flower decor', 'Entrance arch'], reception: ['Stage decoration', 'Couple entry setup', 'Ceiling and drape decor'], griha: ['Home entrance decor', 'Kolam and rangoli'], maruveedu: ['Home entrance decor', 'First night room decor'] };
   const clone = o => JSON.parse(JSON.stringify(o));
   V.groups.forEach(g => { g.ours = !!g.ours; g.good = GOOD[g.id] || ''; delete g.emoji; });
-  V.functions.forEach((f, i) => { f.when = WHEN[f.id] || 'Around the wedding day.'; f.decor = (FDECOR[f.id] || []).map(n => (V.svc(n) || {}).id).filter(Boolean); f.photos = []; f.hidden = false; f.order = i; });
+  V.functions.forEach((f, i) => { f.when = WHEN[f.id] || 'Around the wedding day.'; f.decor = [...new Set((FDECOR[f.id] || []).concat(V.funcMore[f.id] || []).map(n => (V.svc(n) || {}).id).filter(Boolean))]; f.mix = 1; f.photos = []; f.hidden = false; f.order = i; });
   V.services.forEach((s, i) => {
     s.key = s.name; s.order = i; s.hidden = false; s.photos = [];
     s.good = GOOD[s.group] || '';
     if (s.ours) { const u = V.functions.filter(f => (FDECOR[f.id] || []).some(n => s.name.startsWith(n))).map(f => f.name); s.usedAt = u.length ? u : ['Reception', 'Muhurtham']; }
     else s.usedAt = (USED[s.group] || ['Wedding day']).slice();
-    s.options = s.ours ? clone(V.options[s.name] || V.options[Object.keys(V.options).find(k => s.name.startsWith(k.split(' (')[0]))] || V.defaultOptions) : [];
+    s.options = clone(s.ours ? (V.options[s.name] || V.options[Object.keys(V.options).find(k => s.name.startsWith(k.split(' (')[0]))] || V.defaultOptions) : (V.groupOptions[s.group] || V.defaultOptions));
   });
 
   /* Everything a couple sees about the vendor. Placeholders until the owner fills them in admin. */
   V.vendor = {
-    business: 'Vivaha Decor', short: 'Vivaha', tagline: 'Wedding decoration, made with love', owner: '', assistant: 'Vivaha AI',
+    business: 'Vivaha', short: 'Vivaha', tagline: 'Every wedding service, explained simply', owner: '', assistant: 'Vivaha AI',
     phone: '', whatsapp: '', email: '', instagram: '', website: '',
     address: 'Our studio, Madurai', city: 'Madurai', area: 'Madurai and nearby towns', mapLink: '',
     meetDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], meetSlots: ['11 AM', '4 PM', '6 PM'], meetPlaces: ['Studio', 'At the mahal', 'Video call'], meetMinutes: 45,
     advance: 30, payments: ['UPI', 'Bank transfer', 'Cash'], gst: '', languages: ['Tamil', 'English'],
-    about: 'We design stages, mandaps, entrances and every little decor detail for your wedding.',
+    about: 'Vivaha helps you plan every part of your wedding: decor, food, photos, makeup, music, rituals and more.',
     numberNote: 'The only time we ask for your number. Promise ♡', showPrices: true
   };
 
@@ -231,7 +263,12 @@ V.studio = {
     V.halls = d.halls || V.halls; V.groups = d.groups || V.groups;
     V.allFunctions = (d.functions || V.functions).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     V.allServices = (d.services || V.services).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    V.allServices.forEach(s => { const g = V.groups.find(x => x.id === s.group); s.ours = !!(g && g.ours); });
+    V.allServices.forEach(s => { const g = V.groups.find(x => x.id === s.group); s.ours = !!(g && g.ours); if (!s.options || !s.options.length) s.options = clone(V.groupOptions[s.group] || V.defaultOptions); });
+    /* catalogues saved before every group was treated alike: link services from all groups to each function, neutral vendor text */
+    V.allFunctions.forEach(f => { if (f.mix) return; const def = (V.defaultData.functions || []).find(x => x.id === f.id); if (def) f.decor = [...new Set((f.decor || []).concat(def.decor || []))].filter(id => V.allServices.some(s => s.id === id)); f.mix = 1; });
+    if (/^Vivaha Decor$/i.test(V.vendor.business)) V.vendor.business = 'Vivaha';
+    if (/decoration, made with love/i.test(V.vendor.tagline || '')) V.vendor.tagline = V.defaultData.vendor.tagline;
+    if (/^We design stages/i.test(V.vendor.about || '')) V.vendor.about = V.defaultData.vendor.about;
     V.functions = V.allFunctions.filter(f => !f.hidden);
     V.services = V.allServices.filter(s => !s.hidden);
   };

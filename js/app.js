@@ -110,7 +110,7 @@ const sleep = (ms, tk = token) => new Promise((res, rej) => setTimeout(() => tk 
 const scrollDown = () => requestAnimationFrame(() => scroller.scrollTo({ top: scroller.scrollHeight, behavior: reduce ? 'auto' : 'smooth' }));
 const add = (node) => { chat.appendChild(node); if (node.hasAttribute && node.hasAttribute('data-swipe')) swipeHint(node); scrollDown(); return node; };
 /* phone: one row that scrolls sideways gets a small "swipe" hint and a gentle nudge */
-const swipeHint = (row) => requestAnimationFrame(() => { if (row.scrollWidth <= row.clientWidth + 8) return; const h = el(`<div class="swipehint">Swipe for more <span>→</span></div>`); row.after(h); if (!reduce) setTimeout(() => { row.scrollBy({ left: 60, behavior: 'smooth' }); setTimeout(() => row.scrollBy({ left: -60, behavior: 'smooth' }), 450); }, 700); setTimeout(() => row.addEventListener('scroll', () => h.classList.add('gone'), { once: true }), 1500); });
+const swipeHint = (row) => requestAnimationFrame(() => { if (row.scrollWidth <= row.clientWidth + 8) return; const h = el(`<div class="swipehint">Swipe for more <span>→</span></div>`); row.after(h); row._hint = h; if (!reduce) setTimeout(() => { row.scrollBy({ left: 60, behavior: 'smooth' }); setTimeout(() => row.scrollBy({ left: -60, behavior: 'smooth' }), 450); }, 700); setTimeout(() => row.addEventListener('scroll', () => h.classList.add('gone'), { once: true }), 1500); });
 const LOADS = {
   general: ['Planning your wedding…', 'Thinking like a wedding planner…', 'Counting the days to your muhurtham…', 'Asking the elders for advice…', 'Writing your wedding plan…'],
   decor: ['Picking flowers for your stage…', 'Stringing jasmine for your garlands…', 'Sketching your stage…', 'Lighting the diyas…', 'Matching colours to your saree…'],
@@ -119,7 +119,15 @@ const LOADS = {
   haldi: ['Mixing the haldi…', 'Hanging the marigolds…', 'Setting up the swing…'],
   learn: ['Opening the wedding book…', 'Remembering every ritual…', 'Drawing each function in gold…'],
   memory: ['Remembering what you said…', 'Reading your wedding board…', 'Looking at your plan…'],
-  person: ['Calling the Vivaha team…', 'Finding someone who can help…']
+  person: ['Calling the Vivaha team…', 'Finding someone who can help…'],
+  flowers: ['Stringing fresh jasmine…', 'Picking flowers for your garlands…', 'Counting roses…'],
+  photo: ['Framing your best shot…', 'Checking the light…', 'Looking through wedding albums…'],
+  beauty: ['Picking your bridal look…', 'Matching the saree to the makeup…', 'Setting the hair flowers…'],
+  food: ['Tasting the sambar…', 'Laying the banana leaves…', 'Counting the payasam…'],
+  music: ['Tuning the nadaswaram…', 'Picking songs for the entry…', 'Warming up the band…'],
+  rituals: ['Asking the vadhyar…', 'Setting up the homam…', 'Checking the muhurtham…'],
+  invites: ['Designing your invitation…', 'Writing the guest list…', 'Packing return gifts…'],
+  guests: ['Arranging rooms for guests…', 'Planning the guest cars…', 'Checking the mahal…']
 };
 let CTX = 'general';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -165,7 +173,7 @@ C.topic = (s) => { const w = add(el(`<div class="card topic" data-id="${s.id}"><
 const short = (t) => { const x = String(t || '').split(/(?<=[.!?])\s/)[0]; return x.length > 150 ? x.slice(0, 147) + '…' : x; };
 const LOOKS = ['Classic', 'Pastel', 'Royal', 'Minimal'];
 /* four samples in one row: the owner's real photos first, then drawn looks */
-C.samples = async (s) => { CTX = 'decor';
+C.samples = async (s) => { CTX = LOADS[s.group] ? s.group : 'general';
   const opt = (s.options || []).find(o => o[1] && o[1].length >= 3), names = opt ? opt[1].slice(0, 4).concat(LOOKS).slice(0, 4) : LOOKS, ph = (s.photos || []).slice(0, 4);
   await bot(tx('samples', { s: esc(S.lang === 'tanglish' ? s.name : s.name.toLowerCase()) }), { lo: 'Finding pretty samples…', ms: 700 });
   const w = add(el(`<div class="samples" data-swipe>${names.map((n, i) => `<button class="smp v${i}" data-n="${esc(n)}" style="--i:${i}"><span class="spic">${ph[i] ? `<img src="${esc(ph[i])}" alt="" loading="lazy">` : scene(s) + '<em class="sk">Idea sketch</em>'}</span><small>${ph[i] ? 'Photo ' + (i + 1) : esc(n)}</small><i>${ic('heartf')}</i></button>`).join('')}</div>`));
@@ -262,7 +270,7 @@ C.share = () => { const [lo, hi] = planTotal(), url = shareURL(), msg = `${S.nam
 /* chat with a real person: a few taps, then the team calls or WhatsApps */
 C.person = () => new Promise(res => { const sel = { need: '', prefer: 'WhatsApp' };
   const w = add(el(`<div class="card book person"><div class="ch">${ic('users')}Talk to the Vivaha team</div><div class="cb"><input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel">
-  <div class="lbl2">What do you need help with?</div><div class="chips" data-k="need">${['Decoration', 'Budget and prices', 'Booking a meeting', 'Something else'].map(x => `<button class="chip">${x}</button>`).join('')}</div>
+  <div class="lbl2">What do you need help with?</div><div class="chips" data-k="need">${['Choosing services', 'Budget and prices', 'Booking a meeting', 'Something else'].map(x => `<button class="chip">${x}</button>`).join('')}</div>
   <div class="lbl2">How should we reach you?</div><div class="chips" data-k="prefer">${['Call', 'WhatsApp', 'Either'].map(x => `<button class="chip${x === sel.prefer ? ' on' : ''}">${x}</button>`).join('')}</div>
   <small class="privacy">${ic('info')}${PRIVACY}</small><button class="btn full red" style="margin-top:10px" data-ok>Send to the Vivaha team</button></div></div>`));
   w.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { const g = c.parentElement; g.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); sel[g.dataset.k] = c.textContent; }
@@ -286,9 +294,27 @@ const readiness = () => { let p = 0; if (S.name) p += 3; if (S.date) p += 7; els
 
 /* ---------- scripts ---------- */
 const SCR = {};
-const QC = [['stage', 'Decoration ideas', 'what’s trending now', 'What’s trending in decoration?', 'decor'], ['learn', 'Explain the functions', 'from engagement to reception', 'Explain the wedding functions', 'learnfun'], ['rupee', 'What will it cost?', 'simple price ranges', 'What will my wedding cost?', 'cost'], ['help', 'Will a small stage look cheap?', 'an honest answer', 'Will a small stage look cheap?', 'smallstage']];
-const askLive = (t, key) => isLive() ? () => liveAsk(t) : SCR[key];
-const exploreCards = () => { const qc = add(el(`<div class="qcards" data-swipe>${QC.map((q, i) => `<button class="qcard" data-i="${i}" style="--i:${i}">${ic(q[0])}<span><b>${q[1]}</b><small>${q[2]}</small></span></button>`).join('')}</div>`)); qc.onclick = e => { const b = e.target.closest('.qcard'); if (!b) return; const q = QC[+b.dataset.i]; qc.remove(); me(q[3]); runFlow(askLive(q[3], q[4])); }; };
+const QC = [['grid', 'Explore all services', 'food, photos, decor, makeup and more', 'Show me all the services', 'explore'], ['learn', 'Explain the functions', 'from engagement to reception', 'Explain the wedding functions', 'learnfun'], ['rupee', 'What will it cost?', 'simple ranges for everything', 'What will my wedding cost?', 'cost'], ['sparkle', 'What’s trending now', 'across every service', 'What’s trending in weddings right now?', 'trends']];
+const askLive = (t, key) => isLive() && !['explore', 'learnfun'].includes(key) ? () => liveAsk(t) : SCR[key];
+const GIC = { decor: 'stage', flowers: 'flower', photo: 'camera', beauty: 'sparkle', food: 'food', music: 'music', rituals: 'lotus', invites: 'quote', guests: 'users' };
+/* all 9 kinds of service, side by side: none comes first by default */
+SCR.explore = async () => { CTX = 'learn';
+  await bot('Here’s everything a wedding needs. Pick one and I’ll explain it simply 💬', { ms: 500 });
+  const w = add(el(`<div class="card gpick"><div class="cb">${V.groups.map((g, i) => `<button data-g="${g.id}" style="--i:${i}">${ic(GIC[g.id] || 'flower')}<b>${esc(g.name)}</b></button>`).join('')}</div></div>`));
+  w.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = V.groups.find(x => x.id === b.dataset.g); me(g.name); runFlow(isLive() ? () => liveAsk(`Explain ${g.name.toLowerCase()} for my wedding and what's trending`) : () => SCR.group(g)); };
+};
+SCR.group = async (g) => { CTX = LOADS[g.id] ? g.id : 'general';
+  const list = V.services.filter(x => x.group === g.id);
+  await bot(`<b>${esc(g.name)}</b>: ${esc(short(g.good || list.map(x => x.name).slice(0, 3).join(', ') + ' and more.'))}`, { ms: 600 });
+  C.svc(list.slice(0, 4));
+  chips([['Explore another service', 'explore'], ['See all in Learn', () => { go(1); setLearn('services', g.id); }], ['Talk to a real person', 'person']]);
+};
+SCR.trends = async () => { CTX = 'general';
+  await bot('A few things couples love right now, across every part of the wedding ✨', { lo: 'Looking at this season’s weddings…' });
+  C.svc(['Candid photography', 'Live food counters', 'Ceiling and drape decor', 'Nadaswaram and thavil'].map(n => V.svc(n)).filter(Boolean));
+  chips([['Explore all services', 'explore'], ['What will it cost?', 'cost'], ['Talk to a real person', 'person']]);
+};
+const exploreCards = () => { const qc = add(el(`<div class="qcards" data-swipe>${QC.map((q, i) => `<button class="qcard" data-i="${i}" style="--i:${i}">${ic(q[0])}<span><b>${q[1]}</b><small>${q[2]}</small></span></button>`).join('')}</div>`)); qc.onclick = e => { const b = e.target.closest('.qcard'); if (!b) return; const q = QC[+b.dataset.i]; qc._hint && qc._hint.remove(); qc.remove(); me(q[3]); runFlow(askLive(q[3], q[4])); }; };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateFromISO = (iso) => { const d = new Date(iso + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0); return [`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`, Math.max(0, Math.round((d - t) / 864e5)), d.toLocaleDateString('en-US', { weekday: 'short' }), iso]; };
 C.name = () => new Promise(res => { const w = add(el(`<div class="card ask1"><div class="cb"><label>Your first name</label><div class="irow"><input id="nmIn" maxlength="40" autocomplete="given-name" placeholder="Type your name"><button class="btn red" data-ok>${ic('arrow')}</button></div></div></div>`)); const i = w.querySelector('input'); setTimeout(() => i.focus({ preventScroll: true }), 200);
@@ -361,11 +387,11 @@ SCR.studio = async () => { CTX = 'decor';
 };
 SCR.cost = async () => { CTX = 'cost';
   S.priceAsks++;
-  await bot('Honest answer: it depends on 3 things. Size of hall, real or artificial flowers, and how many functions.', { lo: 'Adding up typical prices…' });
-  C.compare([['Look', 'Decor range', 'Feels like'], ['Simple & sweet', '₹40k–80k', 'Cosy, pretty'], ['Classic', '₹80k–1.5L', 'Grand photos'], ['Royal', '₹1.5L–3L+', 'Movie set']]);
+  await bot('Honest answer: it depends on 3 things. How many guests, which mahal, and how many functions.', { lo: 'Adding up typical prices…' });
+  C.compare([['Part of the wedding', 'Simple', 'Grand'], ['Food (per plate)', '₹350', '₹1,200'], ['Photo and video', '₹60k', '₹3L'], ['Decoration', '₹60k', '₹3L'], ['Makeup', '₹15k', '₹75k'], ['Music', '₹15k', '₹1L']]);
   await sleep(600);
-  await bot('These are typical ranges. The exact quote comes after the Vivaha team sees your plan, so no surprises later.');
-  chips(S.priceAsks > 1 ? [['📅 Get my exact quote', 'book'], ['✦ Design my stage', 'studio']] : [['♡ Help me shape my plan', 'about'], ['✦ Design my stage', 'studio'], ['🍛 What about catering?', 'catering']]);
+  await bot('These are typical ranges for every part. The exact quote comes after the Vivaha team sees your plan, so no surprises later.');
+  chips(S.priceAsks > 1 ? [['Get my exact quote', 'book'], ['Explore all services', 'explore']] : [['Explore all services', 'explore'], ['What about catering?', 'catering'], ['Talk to a real person', 'person']]);
 };
 SCR.about = async () => { CTX = 'memory';
   await bot('Three tiny questions, then I can show much better ideas. Skip anything you like ♡');
@@ -376,11 +402,11 @@ SCR.about = async () => { CTX = 'memory';
 SCR.share = async () => { CTX = 'memory';
   await bot('Here’s a link to your plan. Family can open it on any phone 💛', { ms: 500 });
   C.share();
-  chips([['See my plan', () => go(2)], ['Book a meeting', 'book'], ['More ideas', 'decor']]);
+  chips([['See my plan', () => go(2)], ['Book a meeting', 'book'], ['Explore more', 'explore']]);
 };
 const booked = async () => { ev(`Meeting booked · ${S.booked.long || S.booked.day}, ${S.booked.time} · ${S.booked.place}`); await sleep(400); C.keep(); renderPlan(); await sleep(900);
   await bot(tx('booked', { n: esc(S.booked.name) }), { ms: 500 });
-  chips([['Keep exploring', 'decor'], ['See my plan', () => go(2)], ['Share with family', 'share']]); };
+  chips([['Keep exploring', 'explore'], ['See my plan', () => go(2)], ['Share with family', 'share']]); };
 SCR.quote = async (s) => { CTX = 'book';
   if (S.booked) { await bot(`<b>${esc(s.name)}</b> is in your plan. Your meeting is on <b>${S.booked.long || S.booked.day}, ${S.booked.time}</b>, and the team will give you the exact price there ✨`, { lo: 'Adding it to your quote…' }); renderPlan(); return; }
   await bot(`<b>${esc(s.name)}</b> is in your plan. The exact price depends on your mahal and size. How would you like your quote?`, { lo: 'Preparing your quote…' });
@@ -390,7 +416,7 @@ SCR.quote = async (s) => { CTX = 'book';
   const a = await C.waQuote(s);
   if (isLive()) { await API.call('/human', { method: 'POST', body: { lead: LV.lead, name: a.name, phone: a.phone, need: 'Rough quote on WhatsApp: ' + [...S.items.values()].map(v => v.name).join(', '), prefer: 'WhatsApp' } }).catch(() => {}); startPoll(); }
   await bot(`Done, ${esc(a.name)}! The Vivaha team will WhatsApp you a rough quote soon 🌸`, { ms: 500 });
-  chips([['Keep exploring', 'decor'], [tx('plan'), () => go(2)], ['Book a free meeting', 'book']]);
+  chips([['Keep exploring', 'explore'], [tx('plan'), () => go(2)], ['Book a free meeting', 'book']]);
 };
 C.waQuote = (s) => new Promise(res => { const w = add(el(`<div class="card book person"><div class="ch">${ic('wa')}Rough quote on WhatsApp</div><div class="cb"><input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel"><small class="privacy">${ic('info')}${PRIVACY}</small><button class="btn full red" style="margin-top:10px" data-ok>Send me the quote</button></div></div>`));
   w.querySelector('[data-ok]').onclick = (e) => { const [ni, pi] = w.querySelectorAll('input'), name = ni.value.trim(), phone = pi.value.trim(); if (!name) { ni.focus(); toast('Please add your name ♡'); return; } if (phone.replace(/\D/g, '').length < 10) { pi.focus(); toast('Please add your WhatsApp number'); return; } e.target.disabled = true; e.target.textContent = 'Sent ✓'; S.name = S.name || name; if (!S.phone) plus1('WhatsApp number'); S.phone = phone; updateHeader(); persist(); res({ name, phone }); }; });
@@ -430,7 +456,7 @@ SCR.person = async () => { CTX = 'person';
   const a = await C.person();
   if (isLive()) { await API.call('/human', { method: 'POST', body: { lead: LV.lead, ...a } }).catch(() => {}); startPoll(); }
   await bot(`Thanks, ${esc(a.name)}! One of our Vivaha team members will ${a.prefer === 'Call' ? 'call' : a.prefer === 'WhatsApp' ? 'WhatsApp' : 'call or WhatsApp'} you soon. You can keep chatting with me meanwhile 🌸`, { ms: 500 });
-  chips([['Keep exploring', 'decor'], ['See my plan', () => go(2)]]);
+  chips([['Keep exploring', 'explore'], ['See my plan', () => go(2)]]);
 };
 const askAbout = async (s) => {
   await bot(`<b>${esc(s.name)}</b>: ${esc(short(s.blurb))}`, { lo: 'Opening the catalogue…' });
@@ -442,10 +468,11 @@ const askAbout = async (s) => {
 const ROUTES = [
   [/cheap|small stage|chinna/i, 'smallstage'], [/haldi|mehendi|henna|turmeric|yellow/i, 'haldi'], [/cost|price|how much|budget|evlo|rate/i, 'cost'],
   [/book|meet|appointment|visit|sample/i, 'book'], [/stage|studio|design/i, 'studio'], [/function|nalangu|kasi|ceremony|ritual/i, 'learnfun'],
-  [/food|cater|meal|sapadu|saapadu/i, 'catering'], [/person|human|call|talk|someone/i, 'person'], [/share|amma|appa|family/i, 'share'],
+  [/food|cater|meal|sapadu|saapadu/i, 'catering'], [/service|everything|all of it|explore/i, 'explore'], [/trend/i, 'trends'], [/person|human|call|talk|someone/i, 'person'], [/share|amma|appa|family/i, 'share'],
   [/decor|idea|flower|jasmine|malli|rose/i, 'decor'], [/plan|guest/i, 'about']
 ];
-const route = (t) => { const sv = V.services.find(x => !x.hidden && t.toLowerCase().includes(x.name.toLowerCase().replace(/\s*\(.*\)/, ''))); if (sv) return () => askAbout(sv); const r = ROUTES.find(([re]) => re.test(t)); if (r) return SCR[r[1]]; return async () => { await bot('Hmm, let me think about that 💭 I can help with decoration, every function, costs and booking. Try one of these:'); chips([['✿ Decoration ideas', 'decor'], ['₹ What will it cost?', 'cost'], ['📚 Explain the functions', 'learnfun']]); }; };
+
+const route = (t) => { const sv = V.services.find(x => !x.hidden && t.toLowerCase().includes(x.name.toLowerCase().replace(/\s*\(.*\)/, ''))); if (sv) return () => askAbout(sv); const r = ROUTES.find(([re]) => re.test(t)); if (r) return SCR[r[1]]; return async () => { await bot('Hmm, let me think about that 💭 I can explain every service and function, costs and booking. Try one of these:'); chips([['Explore all services', 'explore'], ['What will it cost?', 'cost'], ['Explain the functions', 'learnfun']]); }; };
 const sendTyped = () => { const i = $('#inp'), t = i.value.trim(); if (!t) return; if (t.split(/\s+/).length >= 2) S.lang = langOf(t); i.value = ''; $$('.qchips', chat).forEach(c => c.remove()); me(t); if (isLive()) { runFlow(() => liveAsk(t)); return; } if (S.whisper) { runFlow(async () => { await bot('Asked anonymously 🤫 Your name isn’t attached. Here’s my honest answer:'); await route(t)(); }); } else runFlow(route(t)); };
 $('#send').onclick = sendTyped;
 $('#inp').addEventListener('keydown', e => { if (e.key === 'Enter') sendTyped(); });
@@ -606,7 +633,7 @@ $('#plan').addEventListener('click', e => {
 /* ---------- intro: how Vivaha works ---------- */
 const SLIDES = [
   ['1', { motif: 'mahal' }, 'guests', 'Tell us about your wedding', 'Your name, date and mahal. Takes 10 seconds.', [['calendar', 'Date, or “not fixed yet”'], ['pin', 'Your mahal']]],
-  ['2', { motif: 'stage' }, 'decor', 'Learn everything', 'Ask anything in English or Tanglish. Vivaha AI explains every function and service, simply.', [['chat', 'Chat with Vivaha AI'], ['learn', 'See all functions and services']]],
+  ['2', { motif: 'lotus' }, 'func', 'Learn everything', 'Ask anything in English or Tanglish. Vivaha AI explains every function and service, simply.', [['chat', 'Chat with Vivaha AI'], ['learn', 'See all functions and services']]],
   ['3', { motif: 'heart' }, 'func', 'Save and plan', 'Add ideas to My plan, see your total, and talk to a real person when you’re ready.', [['plan', 'Your plan and total'], ['users', 'A real person, any time']]]
 ];
 $('#slides').innerHTML = SLIDES.map(([b, it, k2, h, p, li]) => `<div class="slide"><div class="pic">${scene(it, k2)}</div><small>Step ${b} of 3</small><h3>${h}</h3><p>${p}</p><ul>${li.map(([i, t]) => `<li>${ic(i)}${t}</li>`).join('')}</ul></div>`).join('');
@@ -642,7 +669,7 @@ const startPoll = () => { if (LV.poll || !isLive()) return; pollTeam(); LV.poll 
 const fnCards = (list) => { const w = add(el(`<div class="hscroll">${list.map((f, i) => `<div class="scard" style="--i:${i}" data-f="${f.id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${esc(f.name)}</b><small>${esc(f.sub)}</small><div class="acts"><button>Read more</button></div></div></div>`).join('')}</div>`)); w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); }; };
 // End-to-end against the local Worker (MOCK_AI): owner admin + couple app
 const liveAsk = async (t) => {
-  CTX = /price|cost|evlo|how much|rate|budget/i.test(t) ? 'cost' : /book|meet/i.test(t) ? 'book' : /haldi|mehendi/i.test(t) ? 'haldi' : /decor|stage|flower/i.test(t) ? 'decor' : 'general';
+  CTX = /price|cost|evlo|how much|rate|budget/i.test(t) ? 'cost' : /book|meet/i.test(t) ? 'book' : /photo|video|drone|album/i.test(t) ? 'photo' : /food|cater|sapadu|menu|cake/i.test(t) ? 'food' : /makeup|hair|saree|mehendi artist|beauty/i.test(t) ? 'beauty' : /music|nadaswaram|band|dj|dance/i.test(t) ? 'music' : /priest|vadhyar|ritual|homam|pooja/i.test(t) ? 'rituals' : /invit|gift|card/i.test(t) ? 'invites' : /guest|room|transport|car|parking/i.test(t) ? 'guests' : /garland|maalai|jasmine|flower/i.test(t) ? 'flowers' : /haldi|mehendi/i.test(t) ? 'haldi' : /decor|stage|mandap|entrance/i.test(t) ? 'decor' : 'general';
   const set = LOADS[CTX] || LOADS.general, tl = add(el(`<div class="typing">${ldr}<div class="lt"><b class="tw">Vivaha AI is typing…</b><span>${pick(set)}</span><div class="bar"></div></div></div>`));
   const swap = setInterval(() => { const sp = tl.querySelector('span'); if (sp) sp.textContent = pick(set.concat(LOADS.general)); }, 2200);
   let d; try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true } : { lead: LV.lead, text: t } }); } catch (e) { d = { error: 'net' }; }

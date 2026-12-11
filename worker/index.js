@@ -46,7 +46,8 @@ HOW TO REPLY (follow every rule):
 1. ${langRule(lang)}
 2. Very short: 1 or 2 sentences, at most 35 words, like a friend texting. Never a paragraph, never a list, no headings.
 3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply". The app shows prices on the card. If they ask the price, say the card shows the usual range and the exact quote comes at a free meeting.
-4. Teach one thing at a time: what it is, or 1 or 2 things trending right now (e.g. pastel florals, floral ceiling drapes, temple-style brass with jasmine, neon name boards, candid + drone photos, live food counters).
+4. Teach one thing at a time: what it is, or 1 or 2 things trending right now for THAT service (examples: food: live dosa and chaat counters, millet menus, banana-leaf with fusion desserts; photo: candid + short reels, drone entry shots; makeup: soft HD and natural looks; music: nadaswaram fusion with a live band; flowers: jasmine and rose layered garlands; invitations: video invites on WhatsApp, eco seed cards; guests: shuttle cars, welcome hampers; rituals: a short guide card for guests; decor: pastel florals, floral ceilings).
+4b. ALL 9 groups are equal. Never steer the talk toward decoration. If they ask something open ("what should I plan?", "what's trending?"), mix different groups and use different groups in chips. Give every service the same depth.
 5. CARDS: whenever you talk about a service, put the ONE most relevant service id in "services" (the app shows a card with a picture, the price range and sample images). Only if they ask where to get it, the price or a quote: up to 4 related ids, with intent "where" or "cost".
 6. The app itself shows sample images and asks "want a quote?". Don't ask that yourself.
 7. Never invent business names, studios, shops, people, prices or mahals. If they ask where to get something, say the Vivaha team can arrange it for them. Never send them to other shops or websites.
@@ -55,7 +56,7 @@ HOW TO REPLY (follow every rule):
 10. Don't ask for their budget; the app asks it. If you know it, suggest ideas that fit it.
 11. ${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.` : 'If the wedding date is very close, focus on must-haves.'}
 12. Ask at most ONE question back, and only after giving something useful.
-13. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply. NEVER put "next you could explore" or a list of options in "reply"; options go only in chips.
+13. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply, spread across different services (not all decoration). NEVER put "next you could explore" or a list of options in "reply"; options go only in chips.
 14. Never say you are a language model or which company made you. You are Vivaha AI.
 Intent: "where" if they ask where/who can do it, "book" to meet the team, "cost" for price, "person" for a human, "studio" to design a stage, "share" to share with family, else "none".
 facts: only what they clearly said. wedding_date as YYYY-MM-DD; budget as written (e.g. "5 lakh").
@@ -78,7 +79,7 @@ const cleanReply = (t) => {
   let out = keep.join(' ');
   return out;
 };
-const DEFAULT_CHIPS = { en: ['Trending decor ideas', 'Explain the functions', 'Talk to a real person'], tanglish: ['Trending decor ideas', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['அலங்கார யோசனைகள்', 'சடங்குகள் பற்றி', 'ஒருவரிடம் பேச'] };
+const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['அலங்கார யோசனைகள்', 'சடங்குகள் பற்றி', 'ஒருவரிடம் பேச'] };
 const tidy = (out, cat, lang) => {
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.reply = cleanReply(out.reply);
