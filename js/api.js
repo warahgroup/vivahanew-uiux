@@ -8,7 +8,8 @@
     const r = await fetch('/api' + path, {
       method: opt.method || 'GET',
       headers: { 'content-type': 'application/json', ...(opt.admin ? { 'x-admin-key': A.key } : {}) },
-      body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined
+      body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined,
+      keepalive: !!opt.keepalive
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(d.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }

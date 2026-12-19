@@ -1,0 +1,58 @@
+name: Weekly database backup
+
+# Every Sunday 3 AM India time (Saturday 21:30 UTC), and on demand from the Actions tab.
+# Saves an ENCRYPTED copy of the vivaha-app database (leads, chats, meetings, reminders, catalogue)
+# as a workflow artifact kept for 90 days. The repo is public, so the file is always encrypted.
+# Passphrase: the BACKUP_KEY secret if set, otherwise ADMIN_KEY.
+# To open a backup: download it from the run's Artifacts, unzip, then
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in vivaha-backup.sql.gz.enc -out vivaha-backup.sql.gz
+#   gunzip vivaha-backup.sql.gz
+# Restore (only if ever needed): wrangler d1 execute vivaha-app --remote --file vivaha-backup.sql
+on:
+  schedule:
+    - cron: '30 21 * * 6'
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PASS: ${{ secrets.BACKUP_KEY || secrets.ADMIN_KEY }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$PASS" ]; then
+            echo "::error::Cloudflare secrets or a passphrase (BACKUP_KEY or ADMIN_KEY) are missing."; exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install wrangler
+        run: npm install -g wrangler@4
+
+      - name: Export the database
+        run: |
+          wrangler d1 export vivaha-app --remote --output vivaha-backup.sql
+          echo "Rows by table:"; grep -oE '^INSERT INTO "?[a-z_]+' vivaha-backup.sql | sort | uniq -c || true
+          gzip -9 vivaha-backup.sql
+
+      - name: Encrypt
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in vivaha-backup.sql.gz -out vivaha-backup.sql.gz.enc -pass env:PASS
+          rm -f vivaha-backup.sql.gz
+          ls -la vivaha-backup.sql.gz.enc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vivaha-backup-${{ github.run_number }}
+          path: vivaha-backup.sql.gz.enc
+          retention-days: 90
