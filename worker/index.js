@@ -79,7 +79,7 @@ const cleanReply = (t) => {
   let out = keep.join(' ');
   return out;
 };
-const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['அலங்கார யோசனைகள்', 'சடங்குகள் பற்றி', 'ஒருவரிடம் பேச'] };
+const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
 const tidy = (out, cat, lang) => {
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.reply = cleanReply(out.reply);
