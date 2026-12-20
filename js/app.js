@@ -132,7 +132,7 @@ const LOADS = {
 let CTX = 'general';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const typing = async (txt, ms = 900, o2 = {}) => { const set = LOADS[CTX] || LOADS.general, first = txt || pick(set); const t = add(el(`<div class="typing">${ldr}<div class="lt"><b class="tw">${o2.who || 'Vivaha AI'} is typing…</b><span>${first}</span><div class="bar"></div></div></div>`)); if (ms > 1100) { await sleep(ms / 2); const sp = t.querySelector('span'); sp.style.opacity = 0; await sleep(180); sp.textContent = pick(set.filter(x => x !== first).concat(LOADS.general.filter(x => x !== first)).slice(0, 6)); sp.style.opacity = 1; await sleep(ms / 2 - 180); } else await sleep(ms); t.remove(); };
-const bot = async (html, o = {}) => { await typing(o.lo, o.ms || 700 + Math.min(1400, html.length * 9)); logMsg('b', html); return add(el(`<div class="msg bot">${html}<div class="mact"><button data-tip="Copy" data-m="copy">${ic('copy')}</button><button data-tip="Love it" data-m="love">${ic('heart')}</button><button data-tip="Helpful" data-m="good">${ic('thumb')}</button><button data-tip="Say it again" data-m="again">${ic('refresh')}</button></div></div>`)); };
+const bot = async (html, o = {}) => { await typing(o.lo, o.ms || 700 + Math.min(1400, html.length * 9)); logMsg('b', html); return add(el(`<div class="msg bot">${html}<div class="mact"><button data-tip="Copy" aria-label="Copy" data-m="copy">${ic('copy')}</button><button data-tip="Love it" aria-label="Love it" data-m="love">${ic('heart')}</button><button data-tip="Helpful" aria-label="Helpful" data-m="good">${ic('thumb')}</button><button data-tip="Say it again" aria-label="Say it again" data-m="again">${ic('refresh')}</button></div></div>`)); };
 chat.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m, msg = b.closest('.msg');
   if (m === 'copy') { navigator.clipboard?.writeText(msg.firstChild.textContent || msg.textContent).catch(() => {}); toast('Copied'); }
   if (m === 'love') { b.classList.toggle('on'); b.innerHTML = ic(b.classList.contains('on') ? 'heartf' : 'heart'); if (b.classList.contains('on')) burst(b); }
@@ -236,14 +236,23 @@ C.book = () => {
   <small class="privacy">${ic('info')}${PRIVACY}</small>
   <button class="btn full red" style="margin-top:10px" data-ok>Continue</button></div><div class="bcheck" hidden></div></div></div>`));
   const sel = { day: days[0], time: slots[si], place: places[0] };
+  /* times that are already booked are greyed out, so two couples never get the same slot */
+  let taken = [];
+  const markTaken = () => { const iso = (DAYS.find(x => x.label === sel.day) || DAYS[0]).iso, busy = new Set(taken.filter(x => x.day === iso).map(x => x.time)), g = w.querySelector('[data-k="time"]');
+    g.querySelectorAll('.chip').forEach(c => { const off = busy.has(c.textContent); c.disabled = off; c.classList.toggle('taken', off); c.title = off ? 'Already booked' : ''; if (off && c.classList.contains('on')) c.classList.remove('on'); });
+    if (!g.querySelector('.chip.on')) { const free = g.querySelector('.chip:not(:disabled)'); if (free) { free.classList.add('on'); sel.time = free.textContent; } else sel.time = ''; }
+    let n = w.querySelector('.dayfull'); if (!sel.time) { if (!n) { n = el('<small class="soon dayfull">This day is full. Please pick another day.</small>'); g.after(n); } } else if (n) n.remove(); };
+  const loadTaken = () => isLive() ? API.call('/slots?from=' + DAYS[0].iso).then(r => { taken = r.taken || []; markTaken(); }).catch(() => {}) : Promise.resolve();
+  loadTaken();
   return new Promise(res => w.addEventListener('click', e => {
-    const d = e.target.closest('.days button'); if (d) { w.querySelectorAll('.days button').forEach(x => x.classList.remove('on')); d.classList.add('on'); sel.day = d.textContent.replace(/(\D+)(\d+)/, '$1 $2'); }
-    const c = e.target.closest('.bform .chip'); if (c) { const g = c.parentElement; g.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); sel[g.dataset.k] = c.textContent; }
+    const d = e.target.closest('.days button'); if (d) { w.querySelectorAll('.days button').forEach(x => x.classList.remove('on')); d.classList.add('on'); sel.day = d.textContent.replace(/(\D+)(\d+)/, '$1 $2'); markTaken(); }
+    const c = e.target.closest('.bform .chip'); if (c && !c.disabled) { const g = c.parentElement; g.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); sel[g.dataset.k] = c.textContent; }
     const [ni, pi] = w.querySelectorAll('input'), dd = DAYS.find(x => x.label === sel.day) || DAYS[0], chk = w.querySelector('.bcheck'), form = w.querySelector('.bform');
     if (e.target.closest('[data-ok]')) {
       const name = ni.value.trim().replace(/\s+/g, ' '), phone = pi.value.trim();
       if (!name) { ni.focus(); toast('Please add your name ♡'); return; }
       if (phone.replace(/\D/g, '').length < 10) { pi.focus(); toast('Please add your WhatsApp number'); return; }
+      if (!sel.time) { toast('Please pick a day with a free time'); return; }
       sel.name = name.charAt(0).toUpperCase() + name.slice(1); sel.phone = phone;
       /* one look before saving, to catch typos */
       chk.innerHTML = `<p class="cq">Please check, is this right?</p><div class="crow"><small>Name</small><b>${esc(sel.name)}</b></div><div class="crow"><small>WhatsApp</small><b>${esc(phone)}</b></div><div class="crow"><small>When</small><b>${esc(dd.long)}, ${esc(sel.time)}</b></div><div class="crow"><small>Where</small><b>${esc(sel.place)}</b></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" data-edit>Edit</button><button class="btn red full" data-yes>Looks good, book it</button></div>`;
@@ -253,7 +262,9 @@ C.book = () => {
     const y = e.target.closest('[data-yes]'); if (y) { if (y.disabled) return; y.disabled = true; y.textContent = 'Booking…';
       const done = () => { y.textContent = 'Booked ✓'; S.booked = { day: sel.day, time: sel.time, place: sel.place, name: sel.name, long: dd.long }; if (sel.name !== S.name) { S.name = sel.name; updateHeader(); } S.phone = sel.phone; burst(y); plus1('Meeting'); res(); };
       if (!isLive()) return done();
-      API.call('/book', { method: 'POST', body: { lead: LV.lead, name: sel.name, phone: sel.phone, day: dd.iso, time: sel.time, place: sel.place } }).then(done).catch(() => { y.disabled = false; y.textContent = 'Looks good, book it'; toast('Could not book right now. Please try again.'); });
+      API.call('/book', { method: 'POST', body: { lead: LV.lead, name: sel.name, phone: sel.phone, day: dd.iso, time: sel.time, place: sel.place } }).then(done).catch(er => { y.disabled = false; y.textContent = 'Looks good, book it';
+        if (er.status === 409) { toast('Someone just booked that time. Please pick another one.'); form.hidden = false; chk.hidden = true; loadTaken(); }
+        else toast(er.status === 429 ? 'Too many tries. Please wait a few minutes.' : 'Could not book right now. Please try again.'); });
     }
   }));
 };
@@ -655,7 +666,7 @@ const backState = () => sheet.classList.contains('on') ? 'sheet' : tabHist.lengt
 const doBack = () => { const st = backState(); if (st === 'sheet') closeSheet(); else if (st === 'tab') { _go(tabHist.pop()); } else if (st === 'app') { $('#welcome').classList.remove('gone'); token++; } else if (st === 'welcome') $('#intro').classList.remove('gone'); else if (st === 'slide') toSlide(slide - 1); };
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && +b.dataset.t !== tab) tabHist.push(tab); }, true);
 $('#backBtn').onclick = doBack;
-setInterval(() => { $('#backBtn').disabled = !backState(); }, 300);
+setInterval(() => { if (!document.hidden) $('#backBtn').disabled = !backState(); }, 300);
 
 /* deep links: ?story=3 or #learn */
 /* ---------- live backend (Cloudflare). Off on the GitHub Pages demo, where scripted answers run. ---------- */
@@ -663,19 +674,22 @@ const isLive = () => !!(window.API && API.live);
 const LV = { lead: localStorage.getItem('vivaha-lead') || ('c_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 20) : Date.now().toString(36) + Math.random().toString(36).slice(2, 10))), after: -1, poll: null, planSent: '' };
 try { localStorage.setItem('vivaha-lead', LV.lead); } catch (e) {}
 const planJSON = () => JSON.stringify({ items: [...S.items].map(([id, v]) => ({ id, name: v.name, lo: v.lo, hi: v.hi })), checklist: [], functions: [...S.funcs] });
-setInterval(() => { if (!isLive()) return; const p = planJSON(); if (p === LV.planSent) return; LV.planSent = p; API.call('/session/' + LV.lead, { method: 'PATCH', body: { plan: JSON.parse(p) } }).catch(() => { LV.planSent = ''; }); }, 4000);
+const syncPlan = () => { if (!isLive()) return; const p = planJSON(); if (p === LV.planSent) return; LV.planSent = p; API.call('/session/' + LV.lead, { method: 'PATCH', body: { plan: JSON.parse(p) }, keepalive: true }).catch(() => { LV.planSent = ''; }); };
+setInterval(() => { if (!document.hidden) syncPlan(); }, 4000);
+/* while the app is hidden (they switched to WhatsApp etc.) nothing runs in the background; it catches up on return */
+document.addEventListener('visibilitychange', () => { syncPlan(); if (!document.hidden && LV.poll) pollTeam(); });
 const pollTeam = async () => { try { const d = await API.call('/chat/' + LV.lead + '?after=' + Math.max(0, LV.after)); const seed = LV.after < 0; for (const m of d.messages) { LV.after = Math.max(LV.after, m.id); if (!seed && m.role === 'team') await team(esc(m.text).replace(/\n/g, '<br>')); } if (seed && LV.after < 0) LV.after = 0; } catch (e) {} };
-const startPoll = () => { if (LV.poll || !isLive()) return; pollTeam(); LV.poll = setInterval(pollTeam, 7000); };
+const startPoll = () => { if (LV.poll || !isLive()) return; pollTeam(); LV.poll = setInterval(() => { if (!document.hidden) pollTeam(); }, 7000); };
 const fnCards = (list) => { const w = add(el(`<div class="hscroll">${list.map((f, i) => `<div class="scard" style="--i:${i}" data-f="${f.id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${esc(f.name)}</b><small>${esc(f.sub)}</small><div class="acts"><button>Read more</button></div></div></div>`).join('')}</div>`)); w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); }; };
 // End-to-end against the local Worker (MOCK_AI): owner admin + couple app
-const liveAsk = async (t) => {
+const liveAsk = async (t, retry = false) => {
   CTX = /price|cost|evlo|how much|rate|budget/i.test(t) ? 'cost' : /book|meet/i.test(t) ? 'book' : /photo|video|drone|album/i.test(t) ? 'photo' : /food|cater|sapadu|menu|cake/i.test(t) ? 'food' : /makeup|hair|saree|mehendi artist|beauty/i.test(t) ? 'beauty' : /music|nadaswaram|band|dj|dance/i.test(t) ? 'music' : /priest|vadhyar|ritual|homam|pooja/i.test(t) ? 'rituals' : /invit|gift|card/i.test(t) ? 'invites' : /guest|room|transport|car|parking/i.test(t) ? 'guests' : /garland|maalai|jasmine|flower/i.test(t) ? 'flowers' : /haldi|mehendi/i.test(t) ? 'haldi' : /decor|stage|mandap|entrance/i.test(t) ? 'decor' : 'general';
   const set = LOADS[CTX] || LOADS.general, tl = add(el(`<div class="typing">${ldr}<div class="lt"><b class="tw">Vivaha AI is typing…</b><span>${pick(set)}</span><div class="bar"></div></div></div>`));
   const swap = setInterval(() => { const sp = tl.querySelector('span'); if (sp) sp.textContent = pick(set.concat(LOADS.general)); }, 2200);
-  let d; try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true } : { lead: LV.lead, text: t } }); } catch (e) { d = { error: 'net' }; }
+  let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true } : { lead: LV.lead, text: t, retry } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
   clearInterval(swap); tl.remove();
   if (d.waiting) { if (!LV.told) { ev('The Vivaha team will reply to you here personally ✿'); LV.told = 1; } startPoll(); return; }
-  if (!d.reply && !(d.services || []).length) return route(t)(); // AI not reachable: fall back to the built-in answers
+  if (!d.reply && !(d.services || []).length) return missed(t, d.error, retry);
   if (!S.whisper) startPoll();
   if (d.lang === 'tanglish' || d.lang === 'en') S.lang = d.lang;
   learnFacts(d.facts || {});
@@ -692,13 +706,29 @@ const liveAsk = async (t) => {
   const extra = one ? [['See sample images', () => C.samples(one)]] : [];
   chips(extra.concat((d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)])).slice(0, 4));
 };
+/* when the AI can't answer: offline -> send when back; too fast -> wait a minute; else one "Try again", then the built-in answer */
+const TL = () => S.lang === 'tanglish';
+const missed = async (t, why, retried) => {
+  if (why === 'offline') {
+    await bot(TL() ? 'Ippo internet illa 📶 Net vandhavudane naan idha anuppiduven 🌸' : 'You’re offline right now 📶 I’ll send this the moment you’re back 🌸', { ms: 200 });
+    LV.queued = t; return;
+  }
+  if (why === 'slow') { await bot(TL() ? 'Konjam fast ah anuppureenga 😅 Oru nimisham wait panni thirumba kelunga.' : 'You’re sending messages a little fast 😅 Please wait a minute and ask again.', { ms: 200 }); chips([[TL() ? 'Thirumba try pannu' : 'Try again', () => liveAsk(t, true)]]); return; }
+  if (retried) return route(t)(); // still no answer: the built-in answer, as before
+  await bot(TL() ? 'Sorry, adhu miss aayiduchu 🌸 Thirumba try pannalama?' : 'Sorry, I missed that 🌸 Shall I try again?', { ms: 200 });
+  chips([[TL() ? 'Thirumba try pannu' : 'Try again', () => liveAsk(t, true)]]);
+};
+addEventListener('online', () => { const t = LV.queued; if (!t || !isLive()) return; LV.queued = ''; toast(TL() ? 'Net vandhuduchu ✓' : 'Back online ✓'); runFlow(() => liveAsk(t, true)); });
 /* facts the AI picked up from what they typed */
 const learnFacts = (f) => {
   if (f.budget && !S.budget) { const n = parseBudget(f.budget); if (n >= 50000) { S.budget = { label: '₹' + (n >= 1e5 ? +(n / 1e5).toFixed(1) + 'L' : Math.round(n / 1e3) + 'k'), max: n }; plus1('Budget'); } }
   if (f.wedding_date && !S.date && /^\d{4}-\d\d-\d\d$/.test(f.wedding_date)) { const d = dateFromISO(f.wedding_date); if (d[1] > 0) { S.date = d; S.days = d[1]; updateHeader(); plus1('Wedding date'); } }
   if (f.name && !S.name) { S.name = String(f.name).split(' ')[0]; updateHeader(); persist(); }
 };
+const learnCount = () => { const n = $('#learnCount'); if (n) n.textContent = V.functions.length + V.services.length; };
+learnCount();
 document.addEventListener('vivaha:live', () => {
+  learnCount();
   $('#whall').innerHTML = V.halls.map(h => `<option>${esc(h.name)}</option>`).join('') + '<option>Not booked yet</option>';
   $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan();
 });
@@ -710,10 +740,15 @@ document.addEventListener('vivaha:live', () => { const a = $('#adminLink'); if (
   if (m.date) { S.date = dateFromISO(m.date); S.days = S.date[1]; } if (m.hall) S.hall = V.halls.find(h => h.name === m.hall) || { name: m.hall, area: '', cap: '', stage: '', note: '' };
   (m.items || []).forEach(([id, v]) => S.items.set(id, v)); (m.funcs || []).forEach(f => S.funcs.add(f)); bumpBadge(); updateHeader(); } catch (e) {} })();
 setInterval(persist, 3000);
+/* add to home screen: Android/desktop Chrome hands us the prompt; iPhone users use Share > Add to Home Screen */
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('#installBtn').hidden = false; });
+$('#installBtn').onclick = async () => { if (!installEv) return; installEv.prompt(); await installEv.userChoice.catch(() => {}); installEv = null; $('#installBtn').hidden = true; };
+addEventListener('appinstalled', () => { $('#installBtn').hidden = true; toast('Vivaha is on your home screen ✿'); });
 /* start over: forget this device's plan and chat */
 $('#startOver').onclick = (e) => { const b = e.currentTarget, t = b.querySelector('.lbl'); if (!b.dataset.sure) { b.dataset.sure = 1; t.textContent = 'Tap again to clear everything'; setTimeout(() => { delete b.dataset.sure; t.textContent = 'Start over'; }, 3500); return; } try { localStorage.removeItem(ME); localStorage.removeItem(LOG); localStorage.removeItem('vivaha-lead'); } catch (er) {} location.href = location.pathname; };
 /* Admin edits in another tab show up here live */
-addEventListener('storage', e => { if (e.key !== V.STORE) return; V.useData(V.loadSaved() || JSON.parse(JSON.stringify(V.defaultData))); $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan(); toast(V.vendor.short + ' updated the catalogue ✿'); });
+addEventListener('storage', e => { if (e.key !== V.STORE) return; V.useData(V.loadSaved() || JSON.parse(JSON.stringify(V.defaultData))); learnCount(); $('#learn').dataset.init = ''; if (tab === 1) renderLearn(true); if (tab === 2) renderPlan(); toast(V.vendor.short + ' updated the catalogue ✿'); });
 const qs = new URLSearchParams(location.search);
 if (qs.has('story') || location.hash === '#learn') endIntro();
 else if (S.name) endIntro(); // returning on this device: straight back to the chat

@@ -4,7 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vivaha · your wedding, gently planned</title>
-<meta name="description" content="Vivaha: a chat-first wedding planner. Clickable prototype with mock data.">
+<meta name="description" content="Ask anything about your wedding: decoration, food, photos, makeup, music, rituals and more. In English, Tamil or Tanglish. Free.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vivaha">
+<meta property="og:title" content="Vivaha · your wedding, gently planned">
+<meta property="og:description" content="Ask anything about your wedding: decoration, food, photos, makeup, music, rituals and more. In English, Tamil or Tanglish. Free.">
+<meta property="og:image" content="https://vivaha-app.warahgroup.workers.dev/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vivaha">
+<script>/* live site (not the GitHub Pages demo): hide demo-only bits before they can flash */
+if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) && !new URLSearchParams(location.search).has('demo')) document.documentElement.classList.add('livehost');</script>
 <meta name="theme-color" content="#5b0e23">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235b0e23'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e8c874' font-family='Georgia'%3EV%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,9 +38,9 @@
   <aside class="sbar" id="sbar">
     <div class="sbrand"><div class="logo"><span>V</span></div><div><b>Vivaha</b><small>your wedding, gently planned</small></div><button class="iconb sclose" id="sbClose" aria-label="Close menu"><span data-ic="close"></span></button></div>
     <button class="newchat" id="newChat"><span data-ic="plus"></span>New chat<kbd>Ctrl N</kbd></button>
-    <nav class="snav" id="snav">
+    <nav class="snav" id="snav" aria-label="Menu">
       <button data-t="0" class="on"><span data-ic="chat"></span>Chat</button>
-      <button data-t="1"><span data-ic="learn"></span>Learn<small>107</small></button>
+      <button data-t="1"><span data-ic="learn"></span>Learn<small id="learnCount"></small></button>
       <button data-t="2" id="snavPlan"><span data-ic="plan"></span>My plan<span class="sbadge" id="sbadge">0</span></button>
       <button class="human" id="humanBtn"><span data-ic="users"></span>Chat with a real person</button>
     </nav>
@@ -33,8 +48,9 @@
     <div class="slist" id="stories"></div>
     <div class="sfoot">
       <a class="srow" id="adminLink" href="admin.html"><span data-ic="grid"></span>Open the admin<small>no login</small></a>
+      <button class="srow" id="installBtn" hidden><span data-ic="plus"></span>Add Vivaha to home screen</button>
       <button class="srow" id="startOver"><span data-ic="refresh"></span><span class="lbl">Start over</span></button>
-      <button class="srow" onclick="toggleTheme()"><span data-theme-btn></span>Dark or light</button>
+      <button class="srow" onclick="toggleTheme()" aria-label="Switch dark or light"><span data-theme-btn></span>Dark or light</button>
       <div class="me2"><div class="ava sm" id="mascotS"></div><div><b id="meName">You</b><small id="meSub">Date not fixed yet</small></div></div>
     </div>
   </aside>
@@ -73,18 +89,18 @@
     <section class="app" id="app">
       <header class="top">
         <button class="iconb menub" id="menuBtn" aria-label="Menu"><span data-ic="menu"></span></button>
-        <button class="iconb backb" id="backBtn" data-tip="Back" disabled><span data-ic="back"></span></button>
+        <button class="iconb backb" id="backBtn" data-tip="Back" aria-label="Back" disabled><span data-ic="back"></span></button>
         <div class="ava" id="mascotT"></div>
         <div class="tt"><b id="ttl">Vivaha AI</b><small id="tsub" hidden></small></div>
         <span id="cd" hidden></span>
       </header>
       <div class="views"><div class="track" id="track">
         <div class="view" data-v="0"><div class="chatwrap">
-          <div class="scroll" id="chatScroll"><div class="chat" id="chat"></div></div>
+          <div class="scroll" id="chatScroll"><div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with Vivaha AI"></div></div>
           <div class="cbox">
             <div class="composer">
               <button class="whisper" id="whisper" hidden aria-hidden="true" tabindex="-1"><span data-ic="whisper"></span></button>
-              <input id="inp" placeholder="Ask Vivaha AI anything about your wedding…" autocomplete="off">
+              <input id="inp" placeholder="Ask Vivaha AI anything about your wedding…" autocomplete="off" aria-label="Ask Vivaha AI anything about your wedding">
               <button class="send" id="send" aria-label="Send"><span data-ic="send"></span></button>
             </div>
             <div class="disc">Prices are market ranges, final quote after meeting.</div>
@@ -93,7 +109,7 @@
         <div class="view" data-v="1"><div class="learn" id="learn"></div></div>
         <div class="view" data-v="2"><div class="plan" id="plan"></div></div>
       </div></div>
-      <nav class="tabs" id="tabs">
+      <nav class="tabs" id="tabs" aria-label="Main">
         <span class="ind" id="ind"></span>
         <button data-t="0" class="on"><span class="ic" data-ic="chat"></span>Chat</button>
         <button data-t="1"><span class="ic" data-ic="learn"></span>Learn</button>
@@ -103,7 +119,7 @@
 
     <div class="scrim" id="scrim"></div>
     <div class="sheet" id="sheet"></div>
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>
 </div>
 

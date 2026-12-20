@@ -212,3 +212,16 @@ img.scene.photo{object-fit:cover}
 .scard.sv{border-top:3px solid var(--red)}
 [data-theme=dark] .tile .pic,[data-theme=dark] .scard .pic,[data-theme=dark] .sheet .shero{background:radial-gradient(120% 90% at 50% 20%,#3a2414,#1d120b)!important}
 .sheet .shero{padding:10px 20px 0}
+
+/* live site: demo-only bits never show (no flash before the server check) */
+.livehost #adminLink, .livehost .shead, .livehost #stories { display: none !important; }
+/* keyboard users see where they are; mouse and touch users see nothing new */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--gold, #c9a24a); outline-offset: 2px; border-radius: 10px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+/* bigger tap area for small icon buttons, without changing how they look */
+.send, .iback { position: relative; }
+.iconb::after, .send::after, .heart::after, .iback::after { content: ""; position: absolute; inset: -6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chip.taken, .chip:disabled { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+#installBtn[hidden] { display: none !important; }
