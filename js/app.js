@@ -465,7 +465,17 @@ SCR.catering = async () => { CTX = 'cost';
 SCR.person = async () => { CTX = 'person';
   await bot('Sure! A few quick taps and our Vivaha team will reach you 😊', { ms: 500 });
   const a = await C.person();
-  if (isLive()) { await API.call('/human', { method: 'POST', body: { lead: LV.lead, ...a } }).catch(() => {}); startPoll(); }
+  await personSent(a);
+};
+/* the request only counts once the server has it: if it fails, say so and offer a retry instead of a false "we'll call you" */
+const personSent = async (a) => {
+  if (isLive()) {
+    try { await API.call('/human', { method: 'POST', body: { lead: LV.lead, ...a } }); startPoll(); }
+    catch (er) {
+      await bot(er.status === 429 ? 'Too many tries just now. Please wait a few minutes and tap Try again.' : 'Sorry, I couldn’t reach the Vivaha team just now. Please check your internet and tap Try again.', { ms: 400 });
+      chips([['Try again', () => personSent(a)], ['Keep exploring', 'explore']]); return;
+    }
+  }
   await bot(`Thanks, ${esc(a.name)}! One of our Vivaha team members will ${a.prefer === 'Call' ? 'call' : a.prefer === 'WhatsApp' ? 'WhatsApp' : 'call or WhatsApp'} you soon. You can keep chatting with me meanwhile 🌸`, { ms: 500 });
   chips([['Keep exploring', 'explore'], ['See my plan', () => go(2)]]);
 };
@@ -518,6 +528,7 @@ const sheet = $('#sheet'), scrim = $('#scrim');
 const openSheet = (html, bind) => { sheet.innerHTML = html; sheet.scrollTop = 0; sheet.classList.add('on'); scrim.classList.add('on'); bind && bind(sheet); };
 const closeSheet = () => { sheet.classList.remove('on'); scrim.classList.remove('on'); };
 scrim.onclick = closeSheet;
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
 const ASK = { flowers: ['Are they fresh on the day?', 'How long do they last in heat?', 'Delivery time to the mahal?'], photo: ['How many edited photos?', 'When do we get the album?', 'Can we see a full wedding, not just highlights?'], beauty: ['Is a trial included?', 'Which brands do you use?', 'Touch-ups during the day?'], food: ['Is tasting free?', 'Cost per plate, all inclusive?', 'What happens to leftovers?'], music: ['How many hours?', 'Sound system included?', 'Song list in advance?'], rituals: ['What items should we buy?', 'How long is each ritual?', 'Dakshina expected?'], invites: ['Proof before printing?', 'Delivery time?', 'Extra cards price?'], guests: ['What’s included in the rent?', 'Cancellation policy?', 'Power backup?'] };
 const openSvc = (s) => {
   const opts = s.options && s.options.length ? s.options : null;
@@ -564,8 +575,8 @@ const renderLearn = (force) => {
     <div class="seg"><span class="pill"></span><button data-m="functions">Functions · ${V.functions.length}</button><button data-m="services">Services · ${V.services.length}</button></div>
     <div class="learnhint">${ic('info')}<span>Tap any picture to see what it is, where it’s used, sample looks and the usual price.</span></div><label class="search">${ic('search')}<input placeholder="Search haldi, garland, car…" value="${esc(L.q)}"></label><div class="gchips"></div><div id="lres"></div>`;
     host.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (b) { L.mode = b.dataset.m; L.group = 'all'; drawRes(); } };
-    host.querySelector('.search input').oninput = e => { L.q = e.target.value; drawRes(); };
-    host.querySelector('.gchips').onclick = e => { const b = e.target.closest('.chip'); if (b) { L.group = b.dataset.g; drawRes(); } };
+    host.querySelector('.search input').oninput = e => { L.q = e.target.value; if (L.q.trim()) L.group = 'all'; drawRes(); };
+    host.querySelector('.gchips').onclick = e => { const b = e.target.closest('.chip'); if (b) { L.group = b.dataset.g; L.q = ''; host.querySelector('.search input').value = ''; drawRes(); } };
     host.querySelector('#lres').onclick = e => { const t = e.target.closest('.tile'); if (!t) return; if (t.dataset.f) openFunc(V.functions.find(f => f.id === t.dataset.f)); else openSvc(V.services.find(s => s.id === t.dataset.s)); };
   }
   drawRes();
@@ -579,16 +590,19 @@ const drawRes = () => {
   gc.innerHTML = L.mode === 'services' ? [['all', 'All'], ...V.groups.map(g => [g.id, ic({ decor: 'stage', flowers: 'flower', photo: 'camera', beauty: 'sparkle', food: 'food', music: 'music', rituals: 'lotus', invites: 'quote', guests: 'users' }[g.id]) + g.name])].map(([id, n]) => `<button class="chip${L.group === id ? ' on' : ''}" data-g="${id}">${n}</button>`).join('') : '';
   gc.style.display = L.mode === 'services' ? 'flex' : 'none';
   const res = host.querySelector('#lres');
-  if (L.mode === 'functions') {
-    const list = V.functions.filter(f => !q || (f.name + f.sub + f.desc).toLowerCase().includes(q));
-    res.innerHTML = list.length ? `<div class="gtitle"><h4>Wedding functions</h4><small>in order</small></div><div class="grid">${list.map((f, i) => `<button class="tile" data-f="${f.id}" style="--i:${i}">${f.tag ? `<span class="tag m">${f.tag}</span>` : ''}${S.funcs.has(f.id) ? `<span class="added">${ic('heartf')}</span>` : ''}<div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${f.name}</b><small>${f.sub}</small><p>${f.desc}</p></div></button>`).join('')}</div>` : emptyRes();
+  /* a search looks through everything: functions and services in every group, whatever tab or chip is on */
+  const fnHTML = (list) => `<div class="gtitle"><h4>Wedding functions</h4><small>${q ? list.length : 'in order'}</small></div><div class="grid">${list.map((f, i) => `<button class="tile" data-f="${f.id}" style="--i:${i}">${f.tag ? `<span class="tag m">${f.tag}</span>` : ''}${S.funcs.has(f.id) ? `<span class="added">${ic('heartf')}</span>` : ''}<div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${f.name}</b><small>${f.sub}</small><p>${f.desc}</p></div></button>`).join('')}</div>`;
+  const fns = V.functions.filter(f => !q || (f.name + ' ' + f.sub + ' ' + f.desc).toLowerCase().includes(q));
+  if (L.mode === 'functions' && !q) {
+    res.innerHTML = fnHTML(fns);
   } else {
-    let html = '', n = 0;
-    V.groups.filter(g => L.group === 'all' || g.id === L.group).forEach(g => {
-      const list = V.services.filter(s => s.group === g.id && (!q || (s.name + s.blurb).toLowerCase().includes(q)));
+    let html = q && L.mode === 'functions' && fns.length ? fnHTML(fns) : '', n = 0;
+    V.groups.filter(g => q || L.group === 'all' || g.id === L.group).forEach(g => {
+      const list = V.services.filter(s => s.group === g.id && (!q || (s.name + ' ' + s.blurb).toLowerCase().includes(q)));
       if (!list.length) return;
       html += `<div class="gtitle"><h4>${g.name}</h4><small>${list.length}</small></div><div class="grid">${list.map(s => `<button class="tile" data-s="${s.id}" style="--i:${Math.min(n++, 14)}">${inPlan(s) ? `<span class="added">${ic('heartf')}</span>` : ''}<div class="pic">${scene(s)}</div><div class="txt"><b>${s.name}</b><p>${s.blurb}</p><span class="pr">${V.priceOf(s)}</span></div></button>`).join('')}</div>`;
     });
+    if (q && L.mode === 'services' && fns.length) html += fnHTML(fns);
     res.innerHTML = html || emptyRes();
   }
 };
