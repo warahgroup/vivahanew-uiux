@@ -331,3 +331,7 @@ button.ci{display:block;width:100%;text-align:left;padding:0;cursor:pointer;colo
 .slot.add:hover{border-color:var(--gold);background:var(--blush,#fbeef0)}
 .slot.add .i{width:18px;height:18px}
 .slot.empty{opacity:.4;border-style:dashed}
+
+/* lead details on narrow screens: a Details button opens the profile as a side panel */
+.profbtn,.profx{display:none}
+@media (max-width:1100px){.profbtn{display:inline-flex}.prof.show{display:block;position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);z-index:70;box-shadow:-12px 0 40px rgba(42,6,16,.25);padding-top:12px}.prof.show .profx{display:grid;margin-left:auto}}
