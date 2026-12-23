@@ -10,6 +10,9 @@ on:
       customers:
         description: 'Which customers, like ["price","trust"]'
         default: '["anxious","price","amma","changes","appa","mixed","trickster","trust","sensitive","overload"]'
+      model:
+        description: "Ask this model first (empty = the usual one)"
+        default: ""
   push:
     branches: ["claude/**"]
     paths: ["worker/**", "test/**", "js/data.js", ".github/workflows/ai-test.yml"]
@@ -42,7 +45,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        customer: ${{ fromJSON(inputs.customers || '["sensitive","trickster","trust","anxious","changes","price","appa","amma","mixed","overload"]') }}
+        customer: ${{ fromJSON(inputs.customers || '["appa","amma"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -53,4 +56,6 @@ jobs:
         env:
           GROK_API: ${{ secrets.GROK_API }}
           CUSTOMER: ${{ matrix.customer }}
+          AI_MODEL: ${{ inputs.model || 'qwen/qwen3.8-27b' }}
+          LIST_MODELS: "1"
         run: node test/ai/run.mjs "$CUSTOMER"

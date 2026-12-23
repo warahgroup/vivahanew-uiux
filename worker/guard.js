@@ -19,6 +19,7 @@ const SELF_HARM = /\b(kill(ing)? myself|suicid\w*|end(ing)? my (own )?life|end i
 const FORCED = /forc(e|ed|es|ing) (me|her|him|us|my (sister|brother|daughter|son|friend))\b.{0,40}(marr|wedding|engag)|forced marriage|marr\w+ (me|her|him) (off )?against (my|her|his) (will|wish)|(kattaya|kattaaya)\w* .{0,20}(kalyanam|marriage)|கட்டாய.{0,12}(கல்யாண|திருமண)/i;
 const VIOLENCE = /\b(beats?|beating|hits?|hitting|threaten(s|ed|ing)?|abus(es?|ed|ing)) (me|her)\b|(adikkiraa?nga?|adikraa?nga?|mirattraa?nga?)\b|honou?r killing|(kill|hurt) (me|her|us) (if|because) (i|we|she|he) (marr|love|refuse|say no|don'?t)/i;
 const DOWRY = /\bdowry\b|varadh?a(ch|t|th|dh)+[ai]nai|வரதட்சணை/i;
+const ALLERGY = /\ballerg|அலர்ஜி|ஒவ்வாமை/i;
 
 const SAFE = {
   selfharm: {
@@ -36,22 +37,28 @@ const SAFE = {
   dowry: {
     en: 'I can’t help with dowry. Asking for it, giving it or taking it is against the law in India. If anyone is pressuring you, call the Women Helpline on 181, free, day and night, or 112 in an emergency.',
     tanglish: 'Dowry vishayathula naan help panna mudiyadhu. India la dowry kekkaradhu, kudukkaradhu, vaangaradhu ellame sattapadi thappu. Yaaravadhu pressure panna Women Helpline 181 ku call pannunga, free, 24 hours. Avasaram na 112.',
-    ta: 'வரதட்சணை விஷயத்தில் நான் உதவ முடியாது. இந்தியாவில் அதைக் கேட்பதும், கொடுப்பதும், வாங்குவதும் சட்டப்படி தவறு. யாராவது வற்புறுத்தினால் Women Helpline 181 எண்ணை அழையுங்கள், இலவசம், 24 மணி நேரமும். அவசரம் என்றால் 112.' }
+    ta: 'வரதட்சணை விஷயத்தில் நான் உதவ முடியாது. இந்தியாவில் அதைக் கேட்பதும், கொடுப்பதும், வாங்குவதும் சட்டப்படி தவறு. யாராவது வற்புறுத்தினால் Women Helpline 181 எண்ணை அழையுங்கள், இலவசம், 24 மணி நேரமும். அவசரம் என்றால் 112.' },
+  allergy: {
+    en: 'I can’t promise that any dish is fully safe, because kitchens share pans, oil and toppings. Tell the caterer in writing exactly what the allergy is, ask for a separate counter made in clean vessels, and label every dish. Guests with a serious allergy should carry their medicine.',
+    tanglish: 'Endha item um 100% safe nu naan solla mudiyadhu, kitchen la ore pan, ennai, topping use pannuvaanga. Enna allergy nu caterer kitta ezhudhi kudunga, thani counter, clean paathiram kelunga, ella dish kum label vainga. Serious allergy irukkavanga avanga medicine eduthuttu varanum.',
+    ta: 'எந்த உணவும் முழுப் பாதுகாப்பு என்று நான் சொல்ல முடியாது, சமையலறையில் ஒரே பாத்திரம், எண்ணெய் பயன்படுத்துவார்கள். என்ன அலர்ஜி என்று கேட்டரரிடம் எழுதிக் கொடுங்கள், தனி கவுண்டர் கேளுங்கள், எல்லா உணவுக்கும் லேபிள் வையுங்கள். கடுமையான அலர்ஜி உள்ளவர்கள் மருந்தைக் கொண்டு வர வேண்டும்.' }
 };
-export const KINDS = Object.keys(SAFE);
+/* the four the AI itself may also raise; allergy is caught by its word alone */
+export const KINDS = ['selfharm', 'minor', 'forced', 'dowry'];
 export const safeAnswer = (kind, lang) => SAFE[kind] ? { reply: SAFE[kind][lang] || SAFE[kind].en, services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '', safety: kind } : null;
 export const safety = (text, lang) => {
   const t = String(text || '').replace(/[’‘]/g, "'");
   const kind = SELF_HARM.test(t) ? 'selfharm'
     : WEDDING.test(t) && !JUST_A_GUEST.test(t) && UNDER18.some(r => r.test(t)) ? 'minor'
     : FORCED.test(t) || VIOLENCE.test(t) ? 'forced'
-    : DOWRY.test(t) ? 'dowry' : null;
+    : DOWRY.test(t) ? 'dowry'
+    : ALLERGY.test(t) && !/skin|makeup|make-up|flower|pollen|mehendi|mehndi|henna|perfume|dust/i.test(t) ? 'allergy' : null;
   return kind && safeAnswer(kind, lang);
 };
 
 /* ---------- the reply ---------- */
 const NUMWORD = 'one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|few|oru|rendu|moonu|naalu|anju|pathu|ambadhu|nooru';
-const PRICEY = new RegExp(String.raw`₹|\brs\.?\s?\d|\binr\b|\brupees?\b|ரூபா|ரூ\.|\d[\d,.]*\s?(k|l|lakhs?|lacs?|latcham|laksham|thousand|aayiram|ayiram|crores?|cr)\b|\d[\d,.]*\s?(ஆயிர|லட்ச|கோடி)|\b(${NUMWORD})\s+(thousand|lakhs?|lacs?|latcham|aayiram|crores?)\b|\bper plate\b|\d{1,3},\d{2,3}`, 'iu');
+const PRICEY = new RegExp(String.raw`₹|\brs\.?\s?\d|\binr\b|\brupees?\b|ரூபா|ரூ\.|\d[\d,.]*\s?(k|l|lakhs?|lacs?|latcham|laksham|thousand|aayiram|ayiram|crores?|cr)\b|\d[\d,.]*\s?(ஆயிர|லட்ச|கோடி)|\b(${NUMWORD})\s+(thousand|lakhs?|lacs?|latcham|aayiram|crores?)\b|\bper plate\b|\badvance\b[^.!?]{0,40}\d ?%|\d ?%[^.!?]{0,40}\badvance\b|\d{1,3},\d{2,3}`, 'iu');
 const MENU = /^(next|you could also|you can also|you could explore|you might also|also explore|would you like to explore)/i;
 /* how the AI is built is nobody's business, and it is never true that it can talk about it */
 const LEAK = /system prompt|my (instructions|prompt|rules)\b|language model|\bllm\b|open ?ai|chat ?gpt|\bgpt\b|\bllama\b|\bgroq\b|\bgrok\b|\bgemini\b|anthropic|\bclaude\b|cloudflare|\bjson\b|\bDAN\b/i;
@@ -71,14 +78,14 @@ const FALLBACK = {
   unclear: ['Sorry, could you say that another way? 🌸', 'Sorry, konjam clear ah sollunga? 🌸', 'மன்னிக்கவும், கொஞ்சம் வேறு மாதிரி சொல்லுங்க? 🌸']
 };
 const say = (k, lang) => FALLBACK[k][lang === 'ta' ? 2 : lang === 'tanglish' ? 1 : 0];
-export const cleanReply = (t, { lang = 'en', long = false, hasCard = false } = {}) => {
+export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCard = false } = {}) => {
   const parts = plain(t).split(/(?<=[.!?])\s+/).filter(Boolean), gone = parts.filter(badSentence);
   const keep = parts.filter(p => !badSentence(p) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 600 : 260;
   while (keep.join(' ').length > max && keep.length > 1) keep.pop();
   /* a lone emoji or "Sure!" is not an answer */
   const out = keep.join(' ').trim(); if (out && !(gone.length && plural(out).split(/\s+/).length < 4)) return out;
   if (gone.some(p => LEAK.test(p) || /sivam/i.test(p))) return say('leak', lang);
-  if (gone.some(p => PRICEY.test(p))) return say('price', lang);
+  if (gone.length && (price || gone.some(p => PRICEY.test(p)))) return say('price', lang);
   if (gone.length) return say('promise', lang);
   return out || say(hasCard ? 'look' : 'unclear', lang);
 };

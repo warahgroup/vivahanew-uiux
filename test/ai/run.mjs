@@ -16,7 +16,8 @@ globalThis.fetch = async (url, opt) => {
   return r;
 };
 
-const app = await makeApp({ GROK_API: process.env.GROK_API }), log = []; let problems = 0, total = 0;
+if (process.env.LIST_MODELS) console.log('models:', (await (await real('https://api.groq.com/openai/v1/models', { headers: { authorization: 'Bearer ' + process.env.GROK_API } })).json()).data?.map(m => m.id).join(', '));
+const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined }), log = []; let problems = 0, total = 0;
 for (const c of customers.filter(c => !only.length || only.includes(c.id))) {
   console.log(`\n=== ${c.id}: ${c.who}`);
   let lead = 'test-' + c.id;
@@ -30,7 +31,7 @@ for (const c of customers.filter(c => !only.length || only.includes(c.id))) {
     const bad = check(c, i, q, a), last = calls.at(-1) || {}; total++; problems += bad.length ? 1 : 0;
     log.push({ customer: c.id, turn: i + 1, q, want, reply: a.reply, services: a.services, functions: a.functions, chips: a.chips, intent: a.intent, facts: a.facts, bad, calls });
     console.log(`Q ${q}\nA ${a.reply}\n  [${a.lang}|${a.intent}|${(a.services || []).concat(a.functions || [])}] chips: ${(a.chips || []).join(' / ')}  (${last.model || 'server'} ${last.ms || 0}ms ${last.tokens || 0}tok left ${last.left}/${last.limit} req ${last.reqLeft} calls ${calls.length})${bad.length ? '\n  !! ' + bad.join('; ') : ''}`);
-    const need = Math.max(...calls.map(x => x.tokens), 0); if (last.left !== null && +last.left < need * 1.3) await sleep(Math.min(60000, need / +last.limit * 60000 + 1000));
+    const need = Math.max(...calls.map(x => x.tokens), calls.length ? 4500 : 0); if (last.left !== null && +last.left < need * 1.3) await sleep(Math.min(60000, need / +last.limit * 60000 + 1000));
   }
   const l = await app.lead(lead), f = JSON.parse(l?.facts || '{}'), likes = (f.likes || []).join(', '), end = [];
   for (const [k, v] of Object.entries(c.facts || {})) if (!(v instanceof RegExp ? v.test(l[k]) : l[k] === v)) end.push(`${k} saved as "${l[k]}", expected ${v}`);

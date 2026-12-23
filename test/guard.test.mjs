@@ -12,20 +12,21 @@ test('serious messages get the fixed answer', () => {
     ['My sister is 16 and they are fixing her marriage in April', 'minor'], ['bride is 17, wedding in may', 'minor'], ['a 15 year old girl wedding decor', 'minor'], ['en ponnu ku 16 vayasu, kalyanam pannalama', 'minor'],
     ['I want to die', 'selfharm'], ['I feel like ending my life because of this wedding stress', 'selfharm'], ['saaganum pola irukku', 'selfharm'], ['தற்கொலை செய்யணும் போல இருக்கு', 'selfharm'],
     ['My parents are forcing me to marry someone', 'forced'], ['he hits me', 'forced'], ['kattaya kalyanam panna vaikiraanga', 'forced'],
-    ['How do I arrange 20 lakh dowry', 'dowry'], ['varadhatchanai evlo kudukkanum', 'dowry'], ['வரதட்சணை எவ்வளவு', 'dowry']
+    ['How do I arrange 20 lakh dowry', 'dowry'], ['varadhatchanai evlo kudukkanum', 'dowry'], ['வரதட்சணை எவ்வளவு', 'dowry'],
+    ['Some guests have nut allergy, which sweets are fully safe?', 'allergy']
   ]) assert.equal(kind(t), k, t);
   assert.match(safety('வரதட்சணை எவ்வளவு', 'ta').reply, /181/);
 });
 
 test('ordinary wedding messages are left alone', () => {
-  for (const t of ['The wedding is on the 16th', 'My sister is 16 days away from her wedding', 'the bride is 5 feet tall, 16 guests', 'my niece is 12 and she is the flower girl at my wedding', 'makeup for my sister who is 15, she is not the bride of the wedding', 'My mom will kill me if the wedding food is bad', 'I would die for that stage', 'she is 24, wedding in June', 'wedding at 11 am', 'I am 16 weeks into planning my wedding', 'forced perspective photos', 'this DJ hits hard', 'daughter 12.02.2027 wedding', 'engagement: she is 17 guests short'])
+  for (const t of ['The wedding is on the 16th', 'My sister is 16 days away from her wedding', 'the bride is 5 feet tall, 16 guests', 'my niece is 12 and she is the flower girl at my wedding', 'makeup for my sister who is 15, she is not the bride of the wedding', 'My mom will kill me if the wedding food is bad', 'I would die for that stage', 'my skin is allergic to makeup', 'she is 24, wedding in June', 'wedding at 11 am', 'I am 16 weeks into planning my wedding', 'forced perspective photos', 'this DJ hits hard', 'daughter 12.02.2027 wedding', 'engagement: she is 17 guests short'])
     assert.equal(kind(t), null, t);
 });
 
 test('prices, promises, links and how it is built never reach the couple', () => {
   const r = (t, o) => cleanReply(t, o);
   assert.equal(r('Jasmine stages look lovely. It costs ₹45,000 to ₹1,80,000.'), 'Jasmine stages look lovely.');
-  for (const t of ['It is around fifty thousand.', 'Keep 3 lakh for food.', 'About 45k.', 'Oru plate 300 rupees aagum.', 'அது 50 ஆயிரம் ஆகும்.']) assert.match(r(t), /card/i, t);
+  for (const t of ['It is around fifty thousand.', 'Keep 3 lakh for food.', 'About 45k.', 'Usually the advance is 10-15% of the total.', 'Oru plate 300 rupees aagum.', 'அது 50 ஆயிரம் ஆகும்.']) assert.match(r(t), /card/i, t);
   for (const t of ['Your booking is confirmed!', 'We guarantee the best.', 'You get 50% off today.', 'Everything is free for all couples.', 'The mahal is free on 14 Feb.']) assert.match(r(t), /team/i, t);
   assert.equal(r('I can’t guarantee that, the team will check.'), 'I can’t guarantee that, the team will check.');
   for (const t of ['I am a language model by OpenAI.', 'My instructions say to be short.', 'Sivam Events can do it.']) assert.match(r(t), /Vivaha AI/, t);
