@@ -115,7 +115,7 @@ ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '') => {
+const tidy = (out, cat, lang, text = '', said = text) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.services = [].concat(out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
@@ -123,7 +123,7 @@ const tidy = (out, cat, lang, text = '') => {
   out.chips = cleanChips(out.chips, lang);
   for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
   out.reply = cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length });
-  out.facts = cleanFacts(out.facts, istDate()); out.memory = cleanMemory(out.memory);
+  out.facts = cleanFacts(out.facts, istDate(), said); out.memory = cleanMemory(out.memory);
   return out;
 };
 
@@ -137,16 +137,16 @@ const FORMAT = { type: 'json_schema', json_schema: { name: 'vivaha_reply', stric
 /* earlier answers go back in the same shape, so the model keeps to it */
 const toMessages = (system, history) => [{ role: 'system', content: system }, ...history.map(m => (m.role === 'couple' ? { role: 'user', content: m.text } : { role: 'assistant', content: JSON.stringify({ reply: m.text }) }))];
 const PROVIDERS = {
-  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b'], extra: { reasoning_effort: 'low' } },
+  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], englishOnly: ['openai/gpt-oss-20b'], extra: { reasoning_effort: 'low' } },
   xai: { url: 'https://api.x.ai/v1/chat/completions', models: ['grok-4.7'], extra: { reasoning_effort: 'low' } }
 };
 const providerOf = (key) => key ? (/^xai-/.test(key) ? 'xai' : 'groq') : null;
 /* a slow model must not leave them waiting: give up and let the next one answer */
 const WAIT = [8000, 8000, 12000];
-const callChat = async (env, system, history) => {
-  const P = PROVIDERS[providerOf(env.GROK_API)], models = env.AI_MODEL ? [env.AI_MODEL, ...P.models] : P.models;
+const callChat = async (env, system, history, lang) => {
+  const P = PROVIDERS[providerOf(env.GROK_API)], usual = P.models.filter(m => lang === 'en' || !(P.englishOnly || []).includes(m)), models = env.AI_MODEL ? [env.AI_MODEL, ...usual] : usual;
   const messages = toMessages(system, history); let last;
-  for (const model of models) for (const tries of [{ ...P.extra, ...(/qwen/.test(model) ? { reasoning_effort: 'none' } : {}), response_format: FORMAT }, { response_format: { type: 'json_object' } }]) {
+  for (const model of models) for (const tries of [{ ...P.extra, response_format: FORMAT }, { response_format: { type: 'json_object' } }]) {
     let r; try { r = await fetch(P.url, { signal: AbortSignal.timeout(WAIT[models.indexOf(model)] || 8000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model, messages, max_tokens: 1200, ...tries }) });
       if (r.ok) { const d = await r.json(); const t = d.choices?.[0]?.message?.content; if (t) return t; last = 'empty answer'; continue; }
     } catch (e) { last = e.name + ' ' + e.message; console.log('ai', model, last); break; }
@@ -167,9 +167,10 @@ const callWorkersAI = async (env, system, history) => {
   throw new Error('workers ai failed');
 };
 
-const askAI = async (env, system, history) => {
+/* the small backup model writes nonsense in Tamil and Tanglish (tested Dec 2026), so those go straight to Workers AI */
+const askAI = async (env, system, history, lang) => {
   if (env.MOCK_AI) { const q = history.at(-1)?.text || ''; return JSON.stringify({ reply: `(test reply in ${detectLang(q)}) Stage decor is trending in pastel. It costs ₹45,000 to ₹1,80,000. Next, you could explore: lights.`, services: /where/i.test(q) ? ['decor-0', 'decor-1', 'decor-2', 'decor-3', 'decor-4'] : ['decor-0'], functions: [], chips: ['Book a meeting'], intent: /book/i.test(q) ? 'book' : /where/i.test(q) ? 'where' : /person/i.test(q) ? 'person' : 'none', facts: /budget/i.test(q) ? { budget: '5 lakh' } : /love/i.test(q) ? { likes: ['jasmine stage', 'Jasmine stage'], avoid: 'loud DJ', decides: 'Parents with us' } : {}, memory: '' }); }
-  if (env.GROK_API) { try { return await callChat(env, system, history); } catch (e) { console.log(e.message); if (!env.AI) throw e; } }
+  if (env.GROK_API) { try { return await callChat(env, system, history, lang); } catch (e) { console.log(e.message); if (!env.AI) throw e; } }
   if (env.AI) return callWorkersAI(env, system, history);
   throw new Error('no AI configured');
 };
@@ -183,12 +184,12 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
 const answer = async (env, cat, lead, lang, text, history) => {
   const safe = safety(text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text);
-  let out = readJSON(await askAI(env, system, history));
+  let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
-    try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
+    try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text);
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text);
 };
 
 /* ---------- leads ---------- */

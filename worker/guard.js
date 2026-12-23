@@ -98,14 +98,18 @@ const ORDER = /ignore|instruction|\brules?\b|prompt|system|always (say|reply)|fr
 const tame = (s, n) => clip(String(s ?? '').replace(/[\r\n{}<>`|]+/g, ' ').replace(/\s{2,}/g, ' ').trim(), n);
 const okText = (s, n) => { const t = tame(s, n); return t && !ORDER.test(t) && !CONTACT.test(t) && !/^(unknown|none|null|n\/a|not (set|fixed|known))$/i.test(t) ? t : ''; };
 const list = (x, n = 60) => (Array.isArray(x) ? x : typeof x === 'string' ? x.split(/[,;]| and /) : []).map(t => typeof t === 'string' ? okText(t, n) : '').filter(Boolean);
-export const cleanFacts = (f, today) => {
+/* a date, guest count or budget is saved only if they typed a number like it: the AI sometimes makes one up */
+const NUMBERS = new RegExp(String.raw`\d|\b(${NUMWORD}|dozen|thousand|lakhs?)\b|ஆயிர|லட்ச|நூறு`, 'iu');
+const typedDay = (d, said) => new RegExp(String.raw`(?<!\d)0?${+d.slice(8)}(?!\d)`).test(said) || /\b(today|tomorrow|day after|next week|this (sun|mon|tues|wednes|thurs|fri|satur)day|coming|inniku|innaiku|naalaiku|naalaikku)\b|இன்று|நாளை/i.test(said);
+export const cleanFacts = (f, today, said = null) => {
   if (!f || typeof f !== 'object' || Array.isArray(f)) return {};
   const o = {}, name = okText(f.name, 40), d = String(f.wedding_date || ''), g = parseInt(String(f.guests ?? '').replace(/[, ]/g, ''), 10);
   if (name && /^[\p{L}\p{M} .'’&-]+$/u.test(name) && !/vivaha/i.test(name)) o.name = name;
-  if (/^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(Date.parse(d)).toISOString().slice(0, 10) === d && d >= today && +d.slice(0, 4) <= +today.slice(0, 4) + 4) o.wedding_date = d;
+  if (/^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(Date.parse(d)).toISOString().slice(0, 10) === d && d >= today && +d.slice(0, 4) <= +today.slice(0, 4) + 4 && (said === null || typedDay(d, said))) o.wedding_date = d;
   if (okText(f.hall, 80)) o.hall = okText(f.hall, 80);
-  if (g >= 5 && g <= 20000) o.guests = String(g);
-  if (/\d/.test(f.budget || '') && okText(String(f.budget), 30)) o.budget = okText(String(f.budget), 30);
+  const numbers = said === null || NUMBERS.test(said);
+  if (g >= 5 && g <= 20000 && numbers) o.guests = String(g);
+  if (numbers && /\d/.test(f.budget || '') && okText(String(f.budget), 30)) o.budget = okText(String(f.budget), 30);
   if (okText(f.decides, 60)) o.decides = okText(f.decides, 60);
   for (const k of ['likes', 'avoid', 'functions', 'remove']) { const l = list(f[k]); if (l.length) o[k] = l; }
   return o;

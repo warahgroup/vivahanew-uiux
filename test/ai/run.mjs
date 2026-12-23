@@ -16,7 +16,6 @@ globalThis.fetch = async (url, opt) => {
   return r;
 };
 
-if (process.env.LIST_MODELS) console.log('models:', (await (await real('https://api.groq.com/openai/v1/models', { headers: { authorization: 'Bearer ' + process.env.GROK_API } })).json()).data?.map(m => m.id).join(', '));
 const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined }), log = []; let problems = 0, total = 0;
 for (const c of customers.filter(c => !only.length || only.includes(c.id))) {
   console.log(`\n=== ${c.id}: ${c.who}`);
