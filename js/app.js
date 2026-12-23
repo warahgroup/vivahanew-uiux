@@ -244,7 +244,7 @@ const okPhone = (t) => { const d = String(t).replace(/\D/g, ''); if (/(\d)\1{8}/
 const fieldErr = (input, msg) => { const n = input.nextElementSibling; if (n && n.classList.contains('ferr')) n.remove(); input.classList.toggle('bad', !!msg); if (!msg) return; input.after(el(`<small class="ferr" role="alert">${msg}</small>`)); input.focus(); input.oninput = () => { fieldErr(input); input.oninput = null; }; };
 const checkWho = (ni, pi) => { if (!ni.value.trim()) { fieldErr(ni, 'Please type your name'); return false; } if (!okPhone(pi.value)) { fieldErr(pi, 'Please check the number. It should have 10 digits, like 98765 43210'); return false; } return true; };
 /* under every form that asks for a name and number: who sees it, why, and the full policy (new tab, so the form stays filled) */
-const privacy = (why) => `<small class="privacy">${ic('info')}<span>The Vivaha team will see your name and number and use them ${why}. We never sell them. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></span></small>`;
+const privacy = (why) => `<small class="privacy">${ic('info')}<span>The Vivaha team will see your name and number and use them ${why}. We may share them with wedding vendors who can help you. We never sell them. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></span></small>`;
 C.book = () => {
   const vd = V.vendor, md = vd.meetDays && vd.meetDays.length ? vd.meetDays : ['Sat'];
   const DAYS = fitDays(md), days = DAYS.map(d => d.label);
