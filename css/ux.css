@@ -282,3 +282,9 @@ input.bad{border-color:var(--red)!important}
 [data-theme=dark] .ring b{color:var(--gold2)}
 .smp .sk,[data-theme=dark] .smp .sk{background:#fffaf1;color:#5b4326}
 a.btn{text-decoration:none}
+
+/* privacy line under the forms, and links to the policy */
+.privacy{align-items:flex-start;line-height:1.45}
+.privacy .i{margin-top:3px}
+.privacy a,.plink{white-space:nowrap;color:var(--red);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+[data-theme=dark] .privacy a,[data-theme=dark] .plink{color:#ffb0bd}

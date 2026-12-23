@@ -5,6 +5,7 @@ Nothing is connected: no AI, no server, no logins. All chats are scripted and al
 
 - `index.html` · couple app: welcome, Chat (14 playable chat stories), Learn (18 functions, 89 services, gold line drawings), My plan
 - `admin.html` · admin, no login: Today, Inbox with take-over, Leads board (drag and drop), Calendar, Tasks, Alerts, Catalogue and prices, Whispers, command bar (Ctrl K)
+- `privacy.html` · privacy policy, linked from the first screen, the menu and every form that asks for a number. Keep it in step with what the code stores and sends
 
 Deep links: `index.html?story=4` plays a story, `admin.html#inbox` opens a screen.
 
