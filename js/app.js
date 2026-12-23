@@ -243,7 +243,8 @@ const okPhone = (t) => { const d = String(t).replace(/\D/g, ''); if (/(\d)\1{8}/
 /* say what is wrong right under the box, not in a pop-up that fades */
 const fieldErr = (input, msg) => { const n = input.nextElementSibling; if (n && n.classList.contains('ferr')) n.remove(); input.classList.toggle('bad', !!msg); if (!msg) return; input.after(el(`<small class="ferr" role="alert">${msg}</small>`)); input.focus(); input.oninput = () => { fieldErr(input); input.oninput = null; }; };
 const checkWho = (ni, pi) => { if (!ni.value.trim()) { fieldErr(ni, 'Please type your name'); return false; } if (!okPhone(pi.value)) { fieldErr(pi, 'Please check the number. It should have 10 digits, like 98765 43210'); return false; } return true; };
-const PRIVACY = 'We only use your number to contact you about your wedding.';
+/* under every form that asks for a name and number: who sees it, why, and the full policy (new tab, so the form stays filled) */
+const privacy = (why) => `<small class="privacy">${ic('info')}<span>The Vivaha team will see your name and number and use them ${why}. We may share them with wedding vendors who can help you. We never sell them. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></span></small>`;
 C.book = () => {
   const vd = V.vendor, md = vd.meetDays && vd.meetDays.length ? vd.meetDays : ['Sat'];
   const DAYS = fitDays(md), days = DAYS.map(d => d.label);
@@ -254,7 +255,7 @@ C.book = () => {
   <div class="chips" data-k="time">${slots.map((t, i) => `<button class="chip${i === si ? ' on' : ''}">${esc(t)}</button>`).join('')}</div>
   <div class="lbl2">Where</div><div class="chips" data-k="place">${places.map((t, i) => `<button class="chip${i === 0 ? ' on' : ''}">${esc(t)}</button>`).join('')}</div>
   <input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel">
-  <small class="privacy">${ic('info')}${PRIVACY}</small>
+  ${privacy('to confirm this meeting and remind you about it')}
   <button class="btn full red" style="margin-top:10px" data-ok>Continue</button></div><div class="bcheck" hidden></div></div></div>`));
   const sel = { day: days[0], time: slots[si], place: places[0] };
   /* times that are already booked are greyed out, so two couples never get the same slot */
@@ -303,7 +304,7 @@ C.person = () => new Promise(res => { const sel = { need: '', prefer: 'WhatsApp'
   const w = add(el(`<div class="card book person"><div class="ch">${ic('users')}Talk to the Vivaha team</div><div class="cb"><input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel">
   <div class="lbl2">What do you need help with? <i>(optional)</i></div><div class="chips" data-k="need">${['Choosing services', 'Budget and prices', 'Booking a meeting', 'Something else'].map(x => `<button class="chip">${x}</button>`).join('')}</div>
   <div class="lbl2">How should we reach you?</div><div class="chips" data-k="prefer">${['Call', 'WhatsApp', 'Either'].map(x => `<button class="chip${x === sel.prefer ? ' on' : ''}">${x}</button>`).join('')}</div>
-  <small class="privacy">${ic('info')}${PRIVACY}</small><button class="btn full red" style="margin-top:10px" data-ok>Send to the Vivaha team</button></div></div>`));
+  ${privacy('to call or message you about your wedding')}<button class="btn full red" style="margin-top:10px" data-ok>Send to the Vivaha team</button></div></div>`));
   w.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { const g = c.parentElement; g.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); sel[g.dataset.k] = c.textContent; }
     const b = e.target.closest('[data-ok]'); if (!b || b.disabled) return; const [ni, pi] = w.querySelectorAll('input'), name = ni.value.trim().replace(/\s+/g, ' '), phone = pi.value.trim();
     if (!checkWho(ni, pi)) return;
@@ -479,7 +480,7 @@ const sendQuote = async (a) => {
   await bot(`Done, ${esc(a.name)}! The Vivaha team will WhatsApp you a rough quote soon 🌸`, { ms: 500 });
   chips([['Keep exploring', 'explore'], [tx('plan'), () => go(2)], ['Book a free meeting', 'book']]);
 };
-C.waQuote = (s) => new Promise(res => { const w = add(el(`<div class="card book person"><div class="ch">${ic('wa')}Rough quote on WhatsApp</div><div class="cb"><input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel"><small class="privacy">${ic('info')}${PRIVACY}</small><button class="btn full red" style="margin-top:10px" data-ok>Send me the quote</button></div></div>`));
+C.waQuote = (s) => new Promise(res => { const w = add(el(`<div class="card book person"><div class="ch">${ic('wa')}Rough quote on WhatsApp</div><div class="cb"><input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel">${privacy('to send you this quote')}<button class="btn full red" style="margin-top:10px" data-ok>Send me the quote</button></div></div>`));
   w.querySelector('[data-ok]').onclick = (e) => { const [ni, pi] = w.querySelectorAll('input'), name = ni.value.trim(), phone = pi.value.trim(); if (!checkWho(ni, pi)) return; e.target.disabled = true; e.target.textContent = 'Sent ✓'; S.name = S.name || name; if (!S.phone) plus1('WhatsApp number'); S.phone = phone; updateHeader(); persist(); res({ name, phone }); }; });
 SCR.book = async () => { CTX = 'book'; S.busyFlow = true;
   await bot('See real samples and get an exact quote. Pick a time that suits you ✨', { lo: 'Finding free slots…' });
