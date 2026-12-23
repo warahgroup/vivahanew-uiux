@@ -130,11 +130,13 @@ const LOADS = {
 let CTX = 'general';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const typing = async (txt, ms = 900, o2 = {}) => { const set = LOADS[CTX] || LOADS.general, first = txt || pick(set); const t = add(el(`<div class="typing">${ldr}<div class="lt"><b class="tw">${o2.who || 'Vivaha AI'} is typing…</b><span>${first}</span><div class="bar"></div></div></div>`)); if (ms > 1100) { await sleep(ms / 2); const sp = t.querySelector('span'); sp.style.opacity = 0; await sleep(180); sp.textContent = pick(set.filter(x => x !== first).concat(LOADS.general.filter(x => x !== first)).slice(0, 6)); sp.style.opacity = 1; await sleep(ms / 2 - 180); } else await sleep(ms); t.remove(); };
-const bot = async (html, o = {}) => { await typing(o.lo, o.ms || 700 + Math.min(1400, html.length * 9)); logMsg('b', html); return add(el(`<div class="msg bot">${html}<div class="mact"><button data-tip="Copy" aria-label="Copy" data-m="copy">${ic('copy')}</button><button data-tip="Love it" aria-label="Love it" data-m="love">${ic('heart')}</button><button data-tip="Helpful" aria-label="Helpful" data-m="good">${ic('thumb')}</button><button data-tip="Say it again" aria-label="Say it again" data-m="again">${ic('refresh')}</button></div></div>`)); };
+const bot = async (html, o = {}) => { await typing(o.lo, o.ms || 700 + Math.min(1400, html.length * 9)); logMsg('b', html); return add(el(`<div class="msg bot"${o.id ? ` data-id="${o.id}"` : ''}>${html}<div class="mact"><button data-tip="Copy" aria-label="Copy" data-m="copy">${ic('copy')}</button><button data-tip="Love it" aria-label="Love it" data-m="love">${ic('heart')}</button><button data-tip="Helpful" aria-label="Helpful" data-m="good">${ic('thumb')}</button>${o.id ? `<button class="down" data-tip="Not helpful" aria-label="Not helpful" data-m="weak">${ic('thumb')}</button>` : ''}<button data-tip="Say it again" aria-label="Say it again" data-m="again">${ic('refresh')}</button></div></div>`)); };
 chat.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m, msg = b.closest('.msg');
   if (m === 'copy') { navigator.clipboard?.writeText(msg.firstChild.textContent || msg.textContent).catch(() => {}); toast('Copied'); }
   if (m === 'love') { b.classList.toggle('on'); b.innerHTML = ic(b.classList.contains('on') ? 'heartf' : 'heart'); if (b.classList.contains('on')) burst(b); }
-  if (m === 'good') { b.classList.toggle('on'); toast('Thanks! Vivaha AI learns from this'); }
+  if (m === 'good' || m === 'weak') { const on = b.classList.toggle('on'), other = msg.querySelector(`[data-m=${m === 'good' ? 'weak' : 'good'}]`); if (other) other.classList.remove('on'); $$('[data-m=good],[data-m=weak]', msg).forEach(x => x.setAttribute('aria-pressed', x.classList.contains('on')));
+    if (on) toast(m === 'good' ? 'Thank you 🌸' : 'Thanks for telling us. The Vivaha team will read this.');
+    if (msg.dataset.id && isLive()) API.call('/feedback', { method: 'POST', body: { lead: LV.lead, id: +msg.dataset.id, rating: on ? (m === 'good' ? 1 : -1) : 0 } }).catch(() => {}); }
   if (m === 'again') { msg.animate([{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { duration: 600 }); toast('Vivaha AI will say it another way'); } });
 const team = async (html) => { await typing('Writing to you…', 1200, { who: 'Vivaha team' }); logMsg('t', html); return add(el(`<div class="msg team"><span class="who">Vivaha team · a real person</span>${html}</div>`)); };
 const me = (t) => (logMsg('m', esc(t)), add(el(`<div class="msg me">${S.whisper ? '<span class="who">🤫 anonymous</span>' : ''}${esc(t)}</div>`)));
@@ -817,7 +819,8 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   if (!S.whisper) startPoll();
   if (d.lang) S.lang = d.lang;
   learnFacts(d.facts || {});
-  if (d.reply && d.reply.trim()) await bot(esc(d.reply.trim()).replace(/\n/g, '<br>'), { ms: 250 });
+  if (d.reply && d.reply.trim()) await bot(esc(d.reply.trim()).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
+  if (d.safety) return; // a serious message: no cards, no buttons
   const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean).slice(0, ['where', 'book', 'cost'].includes(d.intent) ? 4 : 1);
   if (svcs.length) C.svc(svcs);
   const fns = svcs.length ? [] : (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean).slice(0, 1);

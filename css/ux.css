@@ -56,6 +56,10 @@
   .tabs button:not(.on):hover{color:var(--mute)}
   .scard:hover,.tile:hover{transform:none}
   .mact{display:none}
+  .msg.bot[data-id]{margin-bottom:34px}
+  .msg.bot[data-id] .mact{display:flex;opacity:1;transform:none;pointer-events:auto;bottom:-34px;gap:4px}
+  .msg.bot[data-id] .mact button:not([data-m=good]):not([data-m=weak]){display:none}
+  .msg.bot[data-id] .mact button{width:44px;height:32px}
 }
 
 /* messages from the app sit above the typing box, never over what they're reading */
@@ -288,3 +292,7 @@ a.btn{text-decoration:none}
 .privacy .i{margin-top:3px}
 .privacy a,.plink{white-space:nowrap;color:var(--red);font-weight:500;text-decoration:underline;text-underline-offset:3px}
 [data-theme=dark] .privacy a,[data-theme=dark] .plink{color:#ffb0bd}
+
+/* 👎 is the thumb turned over */
+.mact .down .ico{transform:rotate(180deg)}
+@media (hover:none){[data-tip]:hover:after{display:none}}
