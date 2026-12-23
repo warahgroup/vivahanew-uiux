@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       customers:
-        description: "Customer ids, space separated (empty = all ten)"
-        default: ""
+        description: 'Which customers, like ["price","trust"]'
+        default: '["anxious","price","amma","changes","appa","mixed","trickster","trust","sensitive","overload"]'
   push:
     branches: ["claude/**"]
     paths: ["test/ai/**", ".github/workflows/ai-test.yml"]
@@ -22,7 +22,12 @@ concurrency:
 jobs:
   ask:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
+    strategy: # one customer at a time: the AI plan allows only a few questions a minute
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        customer: ${{ fromJSON(inputs.customers || '["sensitive","trust"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -32,5 +37,5 @@ jobs:
       - name: Ask the questions
         env:
           GROK_API: ${{ secrets.GROK_API }}
-          CUSTOMERS: ${{ inputs.customers }}
-        run: node test/ai/run.mjs $CUSTOMERS
+          CUSTOMER: ${{ matrix.customer }}
+        run: node test/ai/run.mjs "$CUSTOMER"

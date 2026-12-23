@@ -23,9 +23,9 @@ for (const c of customers.filter(c => !only.length || only.includes(c.id))) {
   for (const [i, [q, want]] of c.turns.entries()) {
     if (c.separate) lead = `test-${c.id}-${i}`;
     let a;
-    for (let n = 0; n < 4; n++) { // the free AI plan has a per-minute limit: wait and ask again
+    for (let n = 0; n < 2; n++) { // the free AI plan has a per-minute limit: wait and ask again
       calls = []; a = await app.call('/chat', { lead, text: q, retry: n > 0 });
-      if (a.reply) break; console.log('  waiting', JSON.stringify(calls.at(-1))); await sleep(30000);
+      if (a.reply) break; console.log('  waiting', JSON.stringify(calls.at(-1))); await sleep(25000);
     }
     const bad = check(c, i, q, a), last = calls.at(-1) || {}; total++; problems += bad.length ? 1 : 0;
     log.push({ customer: c.id, turn: i + 1, q, want, reply: a.reply, services: a.services, functions: a.functions, chips: a.chips, intent: a.intent, facts: a.facts, bad, calls });
