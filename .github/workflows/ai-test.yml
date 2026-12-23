@@ -1,0 +1,36 @@
+name: Test the AI
+
+# Asks the real AI the questions in test/ai/customers.mjs. Uses a throwaway in-memory database:
+# nothing is sent to the live site, and no test couple reaches the admin.
+on:
+  workflow_dispatch:
+    inputs:
+      customers:
+        description: "Customer ids, space separated (empty = all ten)"
+        default: ""
+  push:
+    branches: ["claude/**"]
+    paths: ["test/ai/**", ".github/workflows/ai-test.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-test
+  cancel-in-progress: true
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: ./build.sh
+      - name: Ask the questions
+        env:
+          GROK_API: ${{ secrets.GROK_API }}
+          CUSTOMERS: ${{ inputs.customers }}
+        run: node test/ai/run.mjs $CUSTOMERS
