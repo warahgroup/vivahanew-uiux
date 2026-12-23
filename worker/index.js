@@ -1,5 +1,5 @@
 /* Vivaha API — Cloudflare Worker + D1.
-   Public:  GET /api/catalogue · POST /api/chat · GET /api/chat/:lead · PATCH /api/session/:lead · POST /api/book
+   Public:  GET /api/catalogue · POST /api/chat · GET /api/chat/:lead · PATCH /api/session/:lead · POST /api/book · POST /api/meeting/cancel
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule } from './lang.js';
@@ -201,7 +201,7 @@ const chat = async (req, env, ctx) => {
     await addMsg(env, lead.id, 'couple', text);
     await env.DB.prepare('UPDATE leads SET last_text=?, unread=unread+1, lang=?, price_asks=price_asks+?, updated_at=? WHERE id=?').bind(clip(text, 200), lang, asksPrice, now(), lead.id).run();
   }
-  if (!lead.ai) return J({ reply: null, waiting: true, lang }); // owner has taken over
+  if (!lead.ai && !b.askAI) return J({ reply: null, waiting: true, lang }); // owner has taken over; askAI = the couple tapped “Ask Vivaha AI meanwhile”
   const rows = (await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 12").bind(lead.id).all()).results.reverse();
   let out;
   const focus = groupsFor(rows.filter(r => r.role === 'couple').slice(-3).map(r => r.text).join(' ') + ' ' + text);
@@ -228,7 +228,9 @@ const history = async (lead, url, env) => {
   const after = +(url.searchParams.get('after') || 0);
   const rows = (await env.DB.prepare('SELECT id, role, text, data, created_at FROM messages WHERE lead_id=? AND id>? ORDER BY id LIMIT 100').bind(lead, after).all()).results;
   const l = await env.DB.prepare('SELECT ai FROM leads WHERE id=?').bind(lead).first();
-  return J({ messages: rows.map(r => ({ ...r, data: parse(r.data, {}) })), ai: l ? !!l.ai : true });
+  /* the meeting as the owner's calendar has it, so a move or cancel made there reaches the couple */
+  const mt = await env.DB.prepare("SELECT day, time, place FROM meetings WHERE lead_id=? AND status='booked' AND day>=? ORDER BY day LIMIT 1").bind(lead, istDate()).first();
+  return J({ messages: rows.map(r => ({ ...r, data: parse(r.data, {}) })), ai: l ? !!l.ai : true, meeting: mt ? { ...mt, dayText: fmtDay(mt.day) } : null });
 };
 
 const session = async (lead, req, env) => {
@@ -249,23 +251,45 @@ const session = async (lead, req, env) => {
 /* booking: meeting + owner task + a WhatsApp reminder for the owner to send */
 const fmtDay = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const at = (iso, time) => { const m = String(time).match(/(\d{1,2})(?::(\d\d))?\s*(AM|PM)?/i); let h = m ? +m[1] : 10; if (m && m[3] && /pm/i.test(m[3]) && h < 12) h += 12; if (m && m[3] && /am/i.test(m[3]) && h === 12) h = 0; return `${iso}T${String(h).padStart(2, '0')}:${m && m[2] ? m[2] : '00'}:00+05:30`; };
+/* one couple has one meeting: the reminders made for the old time go when it moves or is cancelled */
+const dropMeetingReminders = (env, lead) => env.DB.prepare("DELETE FROM reminders WHERE lead_id=? AND done=0 AND (title LIKE 'Prepare for %’s meeting%' OR title LIKE 'Send % a reminder for tomorrow')").bind(lead);
+const meetingReminders = (env, l, { name, phone, day, time, place }, v = {}) => { const t = now(), dayTxt = fmtDay(day), prev = new Date(Date.parse(day + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10); return [
+  env.DB.prepare('INSERT INTO reminders (id, lead_id, title, due_at, kind, created_at) VALUES (?,?,?,?,?,?)').bind(uid('r'), l, `Prepare for ${name}’s meeting · ${time}, ${place}`, at(day, '9 AM'), 'task', t),
+  env.DB.prepare('INSERT INTO reminders (id, lead_id, title, due_at, kind, to_phone, message, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(uid('r'), l, `Send ${name} a reminder for tomorrow`, at(prev, '6 PM'), 'whatsapp', phone,
+    `Hi ${name}, see you tomorrow (${dayTxt}) at ${time} · ${place}${place === 'Studio' && v.address ? ', ' + v.address : ''}. Bring any photos you love! 🌸 ${v.short || ''}`.trim(), t)
+]; };
+const cancelMeeting = async (req, env) => {
+  const b = await req.json().catch(() => ({}));
+  if (!/^[a-z0-9_-]{6,64}$/i.test(b.lead || '')) return bad('bad lead id');
+  if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
+  const l = await env.DB.prepare('SELECT * FROM leads WHERE id=?').bind(b.lead).first(); if (!l) return bad('not found', 404);
+  const m = await env.DB.prepare("SELECT * FROM meetings WHERE lead_id=? AND status='booked' AND day>=? ORDER BY day LIMIT 1").bind(l.id, istDate()).first();
+  if (!m) return J({ ok: true });
+  const line = `Cancelled the meeting · ${fmtDay(m.day)}, ${m.time}`;
+  await env.DB.batch([
+    env.DB.prepare("UPDATE meetings SET status='cancelled' WHERE lead_id=? AND status='booked' AND day>=?").bind(l.id, istDate()), dropMeetingReminders(env, l.id),
+    env.DB.prepare('INSERT INTO messages (lead_id, role, text, created_at) VALUES (?,?,?,?)').bind(l.id, 'event', line, now()),
+    env.DB.prepare('UPDATE leads SET status=?, last_text=?, unread=unread+1, updated_at=? WHERE id=?').bind(temp({ ...l, status: 'new' }), line, now(), l.id)
+  ]);
+  return J({ ok: true });
+};
 const book = async (req, env) => {
   const b = await req.json().catch(() => ({}));
   const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
   if (!/^\d{4}-\d\d-\d\d$/.test(b.day || '')) return bad('day must be YYYY-MM-DD');
   if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
   const name = clip(b.name, 80) || l.name || 'Couple', phone = clip(b.phone, 20).replace(/[^\d+]/g, ''), time = clip(b.time, 20), place = clip(b.place, 60);
+  const digits = (phone || l.phone || '').replace(/\D/g, '').length; if (digits < 10 || digits > 15) return bad('phone');
   if (await env.DB.prepare("SELECT 1 FROM meetings WHERE day=? AND time=? AND status='booked' AND (lead_id IS NULL OR lead_id<>?)").bind(b.day, time, l.id).first()) return J({ error: 'taken' }, 409);
   const cat = await getCatalogue(env), v = cat?.vendor || {};
   const id = uid('m'), t = now(), dayTxt = fmtDay(b.day);
-  const prev = new Date(Date.parse(b.day + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+  const old = await env.DB.prepare("SELECT 1 FROM meetings WHERE lead_id=? AND status='booked' AND day>=?").bind(l.id, istDate()).first();
   await env.DB.batch([
+    env.DB.prepare("UPDATE meetings SET status='moved' WHERE lead_id=? AND status='booked' AND day>=?").bind(l.id, istDate()), dropMeetingReminders(env, l.id),
     env.DB.prepare('INSERT INTO meetings (id, lead_id, who, day, time, place, created_at) VALUES (?,?,?,?,?,?,?)').bind(id, l.id, name, b.day, time, place, t),
     env.DB.prepare("UPDATE leads SET name=?, phone=CASE WHEN ?<>'' THEN ? ELSE phone END, status='booked', updated_at=? WHERE id=?").bind(name, phone, phone, t, l.id),
-    env.DB.prepare('INSERT INTO messages (lead_id, role, text, created_at) VALUES (?,?,?,?)').bind(l.id, 'event', `Meeting booked · ${dayTxt}, ${time} · ${place}`, t),
-    env.DB.prepare('INSERT INTO reminders (id, lead_id, title, due_at, kind, created_at) VALUES (?,?,?,?,?,?)').bind(uid('r'), l.id, `Prepare for ${name}’s meeting · ${time}, ${place}`, at(b.day, '9 AM'), 'task', t),
-    env.DB.prepare('INSERT INTO reminders (id, lead_id, title, due_at, kind, to_phone, message, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(uid('r'), l.id, `Send ${name} a reminder for tomorrow`, at(prev, '6 PM'), 'whatsapp', phone,
-      `Hi ${name}, see you tomorrow (${dayTxt}) at ${time} · ${place}${place === 'Studio' && v.address ? ', ' + v.address : ''}. Bring any photos you love! 🌸 ${v.short || ''}`.trim(), t)
+    env.DB.prepare('INSERT INTO messages (lead_id, role, text, created_at) VALUES (?,?,?,?)').bind(l.id, 'event', `Meeting ${old ? 'moved to' : 'booked ·'} ${dayTxt}, ${time} · ${place}`, t),
+    ...meetingReminders(env, l.id, { name, phone: phone || l.phone, day: b.day, time, place }, v)
   ]);
   return J({ ok: true, id, day: b.day, dayText: dayTxt, time, place });
 };
@@ -353,7 +377,20 @@ const admin = async (path, req, env, url) => {
   if (seg[0] === 'meetings') {
     if (m === 'GET') { const from = url.searchParams.get('from') || istDate(); return J({ meetings: (await DB.prepare('SELECT * FROM meetings WHERE day>=? ORDER BY day, time LIMIT 200').bind(from).all()).results }); }
     if (m === 'POST') { const b = await req.json().catch(() => ({})); if (!/^\d{4}-\d\d-\d\d$/.test(b.day || '')) return bad('day'); const id = uid('m'), clash = !!(await DB.prepare("SELECT 1 FROM meetings WHERE day=? AND time=? AND status='booked'").bind(b.day, clip(b.time, 20)).first()); await DB.prepare('INSERT INTO meetings (id, lead_id, who, day, time, place, created_at) VALUES (?,?,?,?,?,?,?)').bind(id, b.lead || null, clip(b.who, 80), b.day, clip(b.time, 20), clip(b.place, 60), now()).run(); if (b.lead) { await DB.prepare("UPDATE leads SET status='booked' WHERE id=?").bind(b.lead).run(); await addMsg(env, b.lead, 'event', `Meeting booked by the team · ${fmtDay(b.day)}, ${b.time} · ${b.place}`); } return J({ ok: true, id, clash }); }
-    if (m === 'PATCH' && seg[1]) { const b = await req.json().catch(() => ({})); await DB.prepare('UPDATE meetings SET status=? WHERE id=?').bind(clip(b.status, 20), seg[1]).run(); return J({ ok: true }); }
+    if (m === 'PATCH' && seg[1]) { // cancel, or move to another day, time or place; the couple's app picks it up
+      const b = await req.json().catch(() => ({})), old = await DB.prepare('SELECT * FROM meetings WHERE id=?').bind(seg[1]).first(); if (!old) return bad('not found', 404);
+      const l = old.lead_id ? await DB.prepare('SELECT * FROM leads WHERE id=?').bind(old.lead_id).first() : null;
+      if (b.status) {
+        await DB.prepare('UPDATE meetings SET status=? WHERE id=?').bind(clip(b.status, 20), old.id).run();
+        if (b.status === 'cancelled' && l) { await DB.batch([dropMeetingReminders(env, l.id), DB.prepare('UPDATE leads SET status=? WHERE id=?').bind(temp({ ...l, status: 'new' }), l.id)]); await addMsg(env, l.id, 'event', `Meeting cancelled by the team · ${fmtDay(old.day)}, ${old.time}`); }
+        return J({ ok: true });
+      }
+      const day = b.day || old.day, time = clip(b.time || old.time, 20), place = clip(b.place || old.place, 60); if (!/^\d{4}-\d\d-\d\d$/.test(day)) return bad('day');
+      const clash = !!(await DB.prepare("SELECT 1 FROM meetings WHERE day=? AND time=? AND status='booked' AND id<>?").bind(day, time, old.id).first());
+      await DB.prepare('UPDATE meetings SET day=?, time=?, place=? WHERE id=?').bind(day, time, place, old.id).run();
+      if (l) { const cat = await getCatalogue(env); await DB.batch([dropMeetingReminders(env, l.id), ...meetingReminders(env, l.id, { name: old.who, phone: l.phone, day, time, place }, cat?.vendor || {})]); await addMsg(env, l.id, 'event', `Meeting moved by the team · ${fmtDay(day)}, ${time} · ${place}`); }
+      return J({ ok: true, clash });
+    }
   }
   if (seg[0] === 'reminders') {
     if (m === 'GET') return J({ reminders: (await DB.prepare("SELECT r.*, l.name lead_name FROM reminders r LEFT JOIN leads l ON l.id=r.lead_id WHERE r.done=0 OR r.created_at>=? ORDER BY r.done, r.due_at LIMIT 300").bind(new Date(Date.now() - 3 * 864e5).toISOString()).all()).results });
@@ -386,6 +423,7 @@ export default {
       if ((mm = p.match(/^\/api\/chat\/([\w-]+)$/)) && req.method === 'GET') return history(mm[1], url, env);
       if ((mm = p.match(/^\/api\/session\/([\w-]+)$/)) && req.method === 'PATCH') return session(mm[1], req, env);
       if (p === '/api/book' && req.method === 'POST') return book(req, env);
+      if (p === '/api/meeting/cancel' && req.method === 'POST') return cancelMeeting(req, env);
       if (p === '/api/slots' && req.method === 'GET') { // taken meeting times, so a couple never picks a slot someone already has
         const from = /^\d{4}-\d\d-\d\d$/.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : istDate();
         return J({ taken: (await env.DB.prepare("SELECT day, time FROM meetings WHERE day>=? AND status='booked' ORDER BY day LIMIT 300").bind(from).all()).results });

@@ -1,0 +1,18 @@
+/* Owner admin: calm surfaces and readable text, same look as the couple app */
+:root{--ivory:#fdf8ee;--card:#fffdf9;--solid:#fffdf9;--mute:#6b5548;--goldt:#7d5912;--line:#e8dabd;--gb:transparent}
+[data-theme=dark]{--ivory:#130a07;--card:#21130c;--solid:#1a0e09;--mute:#c4b098;--goldt:#e6c472;--line:#412c1b}
+.blob{display:none}.stagebg{background:var(--ivory)!important}
+.btn,.btn:hover{transform:none;box-shadow:none}.btn:after{display:none}
+.btn.red,.btn.red:hover{background:var(--red);color:#fff}.btn.red:hover{background:#860d21}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{font-size:14px;min-height:38px}
+.stat small,.stat span,.box small,.chint,.kv,.lrow p,.lrow small,.pill,.mrow small,.tk small,.legend,.al small{font-size:14px!important}
+.msg{font-size:15.5px}
+.box p.chint{padding:6px 0;color:var(--mute)}
+.cal .hd b{display:block}
+.ev{cursor:pointer}
+.mobnav button{font-size:12.5px}
+@media (hover:none){.stat:hover,.box:hover,.kc:hover{transform:none}}
+.cal{grid-template-columns:70px repeat(7,minmax(96px,1fr));min-width:760px}
+@media (max-width:1100px){.cols>:nth-child(2){order:-1}}
+@media (max-width:760px){.mobnav button{flex:1 0 58px;font-size:11.5px}}
