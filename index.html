@@ -27,6 +27,7 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/polish.css">
 <link rel="stylesheet" href="css/gpt.css">
+<link rel="stylesheet" href="css/ux.css">
 <script src="js/icons.js"></script>
 </head>
 <body>
@@ -42,7 +43,7 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
       <button data-t="0" class="on"><span data-ic="chat"></span>Chat</button>
       <button data-t="1"><span data-ic="learn"></span>Learn<small id="learnCount"></small></button>
       <button data-t="2" id="snavPlan"><span data-ic="plan"></span>My plan<span class="sbadge" id="sbadge">0</span></button>
-      <button class="human" id="humanBtn"><span data-ic="users"></span>Chat with a real person</button>
+      <button class="human" id="humanBtn"><span data-ic="users"></span>Talk to a real person</button>
     </nav>
     <div class="shead">Example chats</div>
     <div class="slist" id="stories"></div>
@@ -58,30 +59,15 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
 
   <main class="screen" id="screen">
 
-    <!-- intro: how it works -->
+    <!-- first screen: what Vivaha is, and one button -->
     <section class="intro" id="intro">
-      <div class="itop"><button class="iback" id="introBack" aria-label="Back"><span data-ic="back"></span></button><div class="isteps" id="isteps"></div><button class="skip" id="introSkip">Skip</button></div>
-      <div class="slides" id="slides"></div>
-      <div class="ifoot"><div class="idots" id="idots" hidden></div><button class="btn red" id="introNext">Next</button></div>
-    </section>
-
-    <!-- welcome -->
-    <section class="welcome" id="welcome">
-      <svg class="mandala" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#e8c874" stroke-width=".6"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="44"/></g><g id="mpet"></g></svg>
-      <div class="hi">
-        <div class="mascot" id="mascotW"></div>
-        <small>Welcome</small>
-        <h2>Vivaha</h2>
-        <p>I’m <b>Vivaha AI</b>. Tell me two little things and we’ll plan the whole wedding together.</p>
-      </div>
-      <div class="wform">
-        <div class="steps3"><span>1 · How it works</span><span class="on">2 · Date and mahal</span><span>3 · Chat</span></div>
-        <div class="row"><label>When is the big day?</label>
-          <div class="chips" id="wdates"></div></div>
-        <div class="row"><label>Which mahal?</label>
-          <select id="whall"></select></div>
-        <button class="btn full red" id="wgo">Start planning</button>
-        <a href="#" class="skipl" id="wskip">Just looking around, skip for now</a>
+      <div class="iart"><div class="ibrand"><div class="logo"><span>V</span></div>Vivaha</div><div class="arches" id="arches" aria-hidden="true"></div></div>
+      <div class="itext">
+        <h1>Plan your whole wedding by just asking</h1>
+        <p>Food, photos, makeup, music, decoration, rituals. See what each one is, what it costs, and keep it all in one plan.</p>
+        <button class="btn red full" id="introGo">Start my plan</button>
+        <form id="introAsk"><label for="introIn">Or ask something first</label><div class="irow"><input id="introIn" placeholder="How much is food for 300 guests?" autocomplete="off" enterkeyhint="send"><button class="send" aria-label="Ask"><span data-ic="send"></span></button></div></form>
+        <small>Free. No login. English, Tamil or Tanglish.</small>
       </div>
     </section>
 
@@ -91,21 +77,20 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
         <button class="iconb menub" id="menuBtn" aria-label="Menu"><span data-ic="menu"></span></button>
         <button class="iconb backb" id="backBtn" data-tip="Back" aria-label="Back" disabled><span data-ic="back"></span></button>
         <div class="ava" id="mascotT"></div>
-        <div class="tt"><b id="ttl">Vivaha AI</b><small id="tsub" hidden></small></div>
-        <span id="cd" hidden></span>
+        <button class="tt" aria-label="Open my plan"><b id="ttl">Vivaha AI</b><small id="tsub"></small></button>
       </header>
       <div class="views"><div class="track" id="track">
-        <div class="view" data-v="0"><div class="chatwrap">
+        <div class="view" data-v="0"><div class="chatrow"><div class="chatwrap">
           <div class="scroll" id="chatScroll"><div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with Vivaha AI"></div></div>
           <div class="cbox">
             <div class="composer">
               <button class="whisper" id="whisper" hidden aria-hidden="true" tabindex="-1"><span data-ic="whisper"></span></button>
-              <input id="inp" placeholder="Ask Vivaha AI anything about your wedding…" autocomplete="off" aria-label="Ask Vivaha AI anything about your wedding">
+              <input id="inp" placeholder="Ask anything about your wedding…" autocomplete="off" enterkeyhint="send" aria-label="Ask Vivaha AI anything about your wedding">
               <button class="send" id="send" aria-label="Send"><span data-ic="send"></span></button>
             </div>
-            <div class="disc">Prices are market ranges, final quote after meeting.</div>
+            <div class="disc">Prefer a person? <button id="personLink">Talk to the Vivaha team</button></div>
           </div>
-        </div></div>
+        </div><aside class="pside" id="pside" aria-label="My plan"></aside></div></div>
         <div class="view" data-v="1"><div class="learn" id="learn"></div></div>
         <div class="view" data-v="2"><div class="plan" id="plan"></div></div>
       </div></div>
