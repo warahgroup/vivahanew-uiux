@@ -26,8 +26,8 @@ body{overflow:hidden}
 .sbar{display:flex;flex-direction:column;gap:6px;padding:14px 12px;background:rgba(255,250,241,.55);border-right:1px solid var(--line);min-height:0;z-index:40}
 [data-theme=dark] .sbar{background:rgba(20,10,7,.6)}
 .sbrand{display:flex;align-items:center;gap:10px;padding:4px 6px 10px}
-.sbrand .logo{width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--gold),var(--red),var(--gold2),var(--gold));display:grid;place-items:center;flex:none}
-.sbrand .logo span{width:32px;height:32px;border-radius:50%;background:var(--solid);display:grid;place-items:center;font-family:var(--serif);font-size:19px;color:var(--red);font-weight:700}
+.sbrand .logo{width:42px;height:42px;flex:none}
+.sbrand .wm{height:18px;margin-bottom:5px}
 .sbrand b{font-family:var(--serif);font-size:24px;color:var(--head);display:block;line-height:1}
 .sbrand small{font-size:10.5px;color:var(--mute);letter-spacing:.3px}
 .sclose{margin-left:auto;display:none}
@@ -61,6 +61,8 @@ body{overflow:hidden}
 .me2 small{font-size:11.5px;color:var(--mute)}
 .ava.sm{width:32px;height:32px}
 .ava.sm:after{display:none}
+.ava.sm .ico{width:18px;height:18px;color:var(--goldt)}
+.ava.ai{border:0;background:none}.ava.ai img{width:100%;height:100%;display:block}
 .sbscrim{display:none}
 
 .screen{position:relative;overflow:hidden;min-width:0;height:100%;background:transparent;border-radius:0;isolation:isolate}
@@ -80,7 +82,7 @@ body{overflow:hidden}
 .chat{max-width:780px;margin:0 auto;padding:24px 20px 20px;gap:14px}
 .msg{font-size:15.5px;line-height:1.6}
 .msg.bot{background:transparent!important;border:0;padding:2px 0 14px 42px;max-width:100%;border-radius:0;position:relative}
-.msg.bot:before{content:"";position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='translate(40 40)'%3E%3Cellipse rx='13' ry='21' transform='translate(0 -18)' fill='%23fffdf6' stroke='%23e8c874' stroke-width='2'/%3E%3Cellipse rx='13' ry='21' transform='rotate(72) translate(0 -18)' fill='%23fffdf6' stroke='%23e8c874' stroke-width='2'/%3E%3Cellipse rx='13' ry='21' transform='rotate(144) translate(0 -18)' fill='%23fffdf6' stroke='%23e8c874' stroke-width='2'/%3E%3Cellipse rx='13' ry='21' transform='rotate(216) translate(0 -18)' fill='%23fffdf6' stroke='%23e8c874' stroke-width='2'/%3E%3Cellipse rx='13' ry='21' transform='rotate(288) translate(0 -18)' fill='%23fffdf6' stroke='%23e8c874' stroke-width='2'/%3E%3C/g%3E%3Ccircle cx='40' cy='40' r='15' fill='%23f3d27a'/%3E%3C/svg%3E") center/cover,var(--solid);border:1px solid var(--line)}
+.msg.bot:before{content:"";position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:url("../icons/logo.svg") center/cover}
 .msg.bot:hover{margin-bottom:0}
 .mact{left:38px;bottom:-14px}
 .msg.bot:hover .mact{opacity:1}
@@ -100,7 +102,6 @@ body{overflow:hidden}
 
 /* chat welcome hero + suggestion cards */
 .chero{text-align:center;padding:26px 0 8px;animation:rise .7s var(--ease) both}
-.chero .mascot{margin:0 auto 6px}
 .chero h2{font-family:var(--serif);font-size:34px;color:var(--head);line-height:1.1}
 .chero p{color:var(--mute);font-size:14px;margin-top:6px}
 .qcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:stretch;animation:rise .6s .1s var(--ease) both}
@@ -158,7 +159,7 @@ body{overflow:hidden}
   .qcards{grid-template-columns:1fr 1fr}
 }
 @media (max-width:380px){.countdown{display:none}.qcards{grid-template-columns:1fr}}
-@media (max-height:560px){.chero{padding-top:8px}.chero .mascot{display:none}.slide .pic{height:150px}.slide{padding-top:50px}}
+@media (max-height:560px){.chero{padding-top:8px}.slide .pic{height:150px}.slide{padding-top:50px}}
 .intro{overflow-x:hidden}
 .intro{z-index:90}
 /* scroll safety: flex children must be allowed to shrink so their own scroll works */

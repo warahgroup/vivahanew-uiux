@@ -12,7 +12,8 @@
 <meta property="og:description" content="Tap to see the date, the mahal and every idea saved so far.">
 <meta property="og:image" content="https://vivaha-app.warahgroup.workers.dev/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235b0e23'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e8c874' font-family='Georgia'%3EV%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +24,7 @@
   .card { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 10px 30px -18px rgba(91, 14, 35, .35); position: relative; overflow: hidden; }
   .card::before { content: ''; position: absolute; inset: 6px; border: 1px solid var(--line); border-radius: 17px; pointer-events: none; }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-  .logo { width: 34px; height: 34px; border-radius: 50%; background: #5b0e23; color: #e8c874; display: grid; place-items: center; font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 20px; }
+  .logo { width: 40px; height: 40px; flex: none; }
   .brand small { display: block; color: var(--mute); font-size: 12px; }
   h1 { font-family: 'Cormorant Garamond', serif; font-size: 34px; line-height: 1.1; color: #5b0e23; }
   .orn { color: var(--gold); letter-spacing: 6px; margin: 6px 0 14px; }
@@ -47,7 +48,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><div class="logo">V</div><div><b>Vivaha</b><small>a wedding plan shared with you</small></div></div>
+  <div class="brand"><img class="logo" src="icons/logo.svg" alt=""><div><b>Vivaha</b><small>a wedding plan shared with you</small></div></div>
   <div class="card" id="card"><p class="empty">Loading the plan…</p></div>
   <a class="cta" href="./">Plan your own wedding with Vivaha</a>
   <p class="ro">This is a read-only copy. Only the couple can change it.</p>
