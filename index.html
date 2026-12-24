@@ -21,7 +21,8 @@
 <script>/* live site (not the GitHub Pages demo): hide demo-only bits before they can flash */
 if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) && !new URLSearchParams(location.search).has('demo')) document.documentElement.classList.add('livehost');</script>
 <meta name="theme-color" content="#5b0e23">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235b0e23'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e8c874' font-family='Georgia'%3EV%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
@@ -37,7 +38,7 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
 <div class="gpt">
   <!-- sidebar (ChatGPT-style) -->
   <aside class="sbar" id="sbar">
-    <div class="sbrand"><div class="logo"><span>V</span></div><div><b>Vivaha</b><small>your wedding, gently planned</small></div><button class="iconb sclose" id="sbClose" aria-label="Close menu"><span data-ic="close"></span></button></div>
+    <div class="sbrand"><img class="logo" src="icons/logo.svg" alt=""><div><b><svg class="wm" viewBox="0 0 193 32" role="img" aria-label="Vivaha"><use href="icons/wordmark.svg#w"/></svg></b><small>your wedding, gently planned</small></div><button class="iconb sclose" id="sbClose" aria-label="Close menu"><span data-ic="close"></span></button></div>
     <button class="newchat" id="newChat"><span data-ic="plus"></span>New chat<kbd>Ctrl N</kbd></button>
     <nav class="snav" id="snav" aria-label="Menu">
       <button data-t="0" class="on"><span data-ic="chat"></span>Chat</button>
@@ -53,7 +54,7 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
       <button class="srow" id="startOver"><span data-ic="refresh"></span><span class="lbl">Start over</span></button>
       <button class="srow" onclick="toggleTheme()" aria-label="Switch dark or light"><span data-theme-btn></span>Dark or light</button>
       <a class="srow" href="privacy.html" target="_blank" rel="noopener"><span data-ic="info"></span>Privacy policy</a>
-      <div class="me2"><div class="ava sm" id="mascotS"></div><div><b id="meName">You</b><small id="meSub">Date not fixed yet</small></div></div>
+      <div class="me2"><div class="ava sm"><span data-ic="person"></span></div><div><b id="meName">You</b><small id="meSub">Date not fixed yet</small></div></div>
     </div>
   </aside>
   <div class="sbscrim" id="sbScrim"></div>
@@ -62,7 +63,7 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
 
     <!-- first screen: what Vivaha is, and one button -->
     <section class="intro" id="intro">
-      <div class="iart"><div class="ibrand"><div class="logo"><span>V</span></div>Vivaha</div><div class="arches" id="arches" aria-hidden="true"></div></div>
+      <div class="iart"><div class="ibrand"><img class="logo" src="icons/logo.svg" alt=""><svg class="wm" viewBox="0 0 193 32" role="img" aria-label="Vivaha"><use href="icons/wordmark.svg#w"/></svg></div><div class="arches" id="arches" aria-hidden="true"></div></div>
       <div class="itext">
         <h1>Plan your whole wedding by just asking</h1>
         <p>Food, photos, makeup, music, decoration, rituals. See what each one is, what it costs, and keep it all in one plan.</p>
@@ -77,7 +78,7 @@ if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname
       <header class="top">
         <button class="iconb menub" id="menuBtn" aria-label="Menu"><span data-ic="menu"></span></button>
         <button class="iconb backb" id="backBtn" data-tip="Back" aria-label="Back" disabled><span data-ic="back"></span></button>
-        <div class="ava" id="mascotT"></div>
+        <div class="ava ai"><img src="icons/ai-logo.svg" alt=""></div>
         <button class="tt" aria-label="Open my plan"><b id="ttl">Vivaha AI</b><small id="tsub"></small></button>
       </header>
       <div class="views"><div class="track" id="track">

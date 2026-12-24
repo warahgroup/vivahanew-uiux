@@ -49,16 +49,8 @@ const logMsg = (r, html) => { if (S.story || S.onboard) return; try { const t = 
 const BUDGETS = [['Under ₹3L', 300000], ['₹3L to ₹6L', 600000], ['₹6L to ₹10L', 1000000], ['₹10L to ₹20L', 2000000], ['₹20L+', 3000000]];
 const parseBudget = (t) => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(l|lakh|lakhs|lac|k|thousand|cr|crore)?/i); if (!m) return 0; const n = +m[1], u = (m[2] || '').toLowerCase(); return Math.round(u.startsWith('l') ? n * 1e5 : u.startsWith('c') ? n * 1e7 : u.startsWith('k') || u === 'thousand' ? n * 1e3 : n < 1000 ? n * 1e5 : n); };
 
-/* ---------- mascot: the Vivaha AI jasmine ---------- */
-const mascot = (sz = 74) => `<svg viewBox="0 0 80 80" width="${sz}" height="${sz}" aria-hidden="true">
-  <g transform="translate(40 40)">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="13" ry="21" transform="rotate(${a}) translate(0 -18)" fill="#fffdf6" stroke="#e8c874" stroke-width="1.5"/>`).join('')}</g>
-  <circle cx="40" cy="40" r="15" fill="#f3d27a" stroke="#c9a24a" stroke-width="1.5"/>
-  <ellipse class="eye" cx="34.5" cy="38.5" rx="2" ry="2.6" fill="#3a0a12"/><ellipse class="eye" cx="45.5" cy="38.5" rx="2" ry="2.6" fill="#3a0a12"/>
-  <circle cx="31" cy="44" r="2.8" fill="#f29aa8" opacity=".75"/><circle cx="49" cy="44" r="2.8" fill="#f29aa8" opacity=".75"/>
-  <path d="M36 45q4 4 8 0" fill="none" stroke="#3a0a12" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-
-$('#mascotT').innerHTML = mascot(34); $('#mascotS').innerHTML = mascot(30);
-const ldr = `<svg class="ldr" viewBox="0 0 24 24"><path pathLength="1" d="M12 19c-2.5-3-2.5-8 0-12 2.5 4 2.5 9 0 12z"/><path pathLength="1" d="M12 19c-4-.5-7-3.5-8-8 4 .5 7 3.5 8 8z"/><path pathLength="1" d="M12 19c4-.5 7-3.5 8-8-4 .5-7 3.5-8 8z"/><path pathLength="1" d="M5 21.5h14"/></svg>`;
+/* ---------- typing loader: the Vivaha AI mark (a lotus under a star) drawing itself ---------- */
+const ldr = `<svg class="ldr" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 20.5c-2.8-2.6-3.2-6.8 0-10.5 3.2 3.7 2.8 7.9 0 10.5z"/><path pathLength="1" d="M12 20.5c-5 0-9-2.5-10-7 2.8-.2 5.5.5 7.5 2.3"/><path pathLength="1" d="M12 20.5c5 0 9-2.5 10-7-2.8-.2-5.5.5-7.5 2.3"/><path pathLength="1" d="M12 1.5c.4 1.9 1 2.5 2.9 2.9-1.9.4-2.5 1-2.9 2.9-.4-1.9-1-2.5-2.9-2.9 1.9-.4 2.5-1 2.9-2.9z"/></svg>`;
 
 /* ---------- welcome ---------- */
 const dates = [['14 Feb 2027', 68, 'Sun', '2027-02-14']]; // the demo stories' date

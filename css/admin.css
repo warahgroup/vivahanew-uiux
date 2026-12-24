@@ -4,7 +4,7 @@
 .rail:after{content:"✿";position:absolute;font-size:220px;bottom:-80px;right:-80px;color:rgba(232,200,116,.07);animation:spin 50s linear infinite;pointer-events:none}
 .rail .brand{margin:0 6px 16px}
 .rail .brand h1{color:#fff7e0;font-size:30px}
-.rail .brand .logo{width:42px;height:42px}.rail .brand .logo span{width:35px;height:35px;font-size:20px}
+.rail .brand .logo{width:46px;height:46px}.rail .brand .wm{height:20px;margin-bottom:6px}
 .rail .brand small{color:var(--gold2);font-size:10px}
 .nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;font-size:14.5px;color:#e9d6bd;transition:all .3s var(--ease);position:relative;text-align:left;width:100%}
 .nav .i{width:22px;text-align:center;font-size:16px;transition:transform .4s var(--spring)}

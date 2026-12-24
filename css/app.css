@@ -23,8 +23,8 @@ h1,h2,h3,.serif{font-family:var(--serif);font-weight:600}
 .shell{display:grid;grid-template-columns:minmax(300px,380px) auto minmax(260px,340px);gap:34px;align-items:center;justify-content:center;height:100%;padding:20px}
 .side{max-height:calc(100vh - 40px);overflow:auto;padding:6px 4px;scrollbar-width:thin}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
-.brand .logo{width:52px;height:52px;border-radius:50%;background:conic-gradient(from 0deg,var(--gold),var(--red),var(--gold2),var(--gold));display:grid;place-items:center;animation:spin 14s linear infinite;box-shadow:var(--sh)}
-.brand .logo span{width:44px;height:44px;border-radius:50%;background:var(--ivory);display:grid;place-items:center;font-family:var(--serif);font-size:26px;color:var(--red);font-weight:700;animation:spin 14s linear infinite reverse}
+.brand .logo{width:52px;height:52px;flex:none}
+.wm{display:block;height:20px;aspect-ratio:193/32;width:auto;color:inherit}
 .brand h1{font-size:40px;line-height:1;color:var(--head);letter-spacing:.5px}
 .brand small{display:block;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--goldt)}
 .side p.lead{font-size:15px;color:var(--mute);margin:10px 0 16px;line-height:1.5}
@@ -97,8 +97,6 @@ h1,h2,h3,.serif{font-family:var(--serif);font-weight:600}
 .welcome .hi small{letter-spacing:4px;text-transform:uppercase;font-size:11px;color:var(--gold2)}
 .welcome .hi h2{font-size:54px;line-height:1;margin:6px 0 2px;background:linear-gradient(90deg,var(--gold2),#fff3d0,var(--gold),var(--gold2));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 5s linear infinite}
 .welcome .hi p{font-size:15px;opacity:.85;line-height:1.5;max-width:290px;margin:6px auto 0}
-.mascot{width:74px;height:74px;margin:18px auto 6px;animation:float 3s ease-in-out infinite;position:relative}
-.mascot .eye{transform-origin:center;transform-box:fill-box;animation:blink 4s infinite}
 .wform{position:relative;margin-top:auto;background:var(--glass);color:var(--ink);border-radius:26px;padding:18px;box-shadow:0 20px 40px -20px #000;animation:rise 1s .3s var(--ease) both}
 .wform label{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--goldt);display:block;margin:4px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
