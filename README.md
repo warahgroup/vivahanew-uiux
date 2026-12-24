@@ -27,6 +27,7 @@ One Cloudflare Worker serves the app and the API. Files:
 
 - `worker/index.js`: the API.
 - `worker/lang.js`: replies in English, Tanglish or Tamil to match the couple.
+- `worker/guard.js`: the guardrails. Fixed answers with helplines for serious messages, and checks on every reply, button and saved fact.
 - `migrations/`: the D1 database tables.
 - `wrangler.toml`: the Worker settings.
 
@@ -40,3 +41,9 @@ One Cloudflare Worker serves the app and the API. Files:
   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - **Reminders:** nothing is sent automatically. The admin's Tasks page lists WhatsApp reminders with a "Send on WhatsApp" button that opens the message ready to send.
 - **Local run:** put `ADMIN_KEY=...` (and optionally `MOCK_AI=1`) in `.dev.vars`, then run `./build.sh`, `npx wrangler d1 migrations apply vivaha-app --local` and `npx wrangler dev`.
+
+## Testing the AI
+
+- `./build.sh && node --test test/guard.test.mjs`: quick checks of the guardrails, no AI needed.
+- `test/ai/customers.mjs`: ten customers who ask about 50 questions. The **Test the AI** workflow asks the real AI, in a throwaway database, when you run it by hand from the Actions tab or a commit message on a `claude/**` branch contains `[ask ai]`. Read the answers in each job's log.
+- A full run uses a whole day of the current Groq plan (200,000 tokens a day, about 45 answers), shared with the live site. To ask only some customers, give their ids, like `["price","trust"]`. Run it before changing the AI, not after every small edit, and not when couples are busy chatting.

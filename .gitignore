@@ -3,3 +3,4 @@ node_modules/
 .wrangler/
 .dev.vars
 wrangler.test.toml
+test/ai/out/

@@ -1,0 +1,60 @@
+name: Test the AI
+
+# Guardrail checks run on every push that touches the server or the tests. They need no AI.
+# The real AI is asked the questions in test/ai/customers.mjs only when you press "Run workflow" or a commit
+# message contains [ask ai], because each run uses the same daily AI limit as the live site.
+# It uses a throwaway in-memory database: nothing reaches the live site or the admin.
+on:
+  workflow_dispatch:
+    inputs:
+      customers:
+        description: 'Which customers, like ["price","trust"]'
+        default: '["anxious","price","amma","changes","appa","mixed","trickster","trust","sensitive","overload"]'
+      model:
+        description: "Ask this model first (empty = the usual one)"
+        default: ""
+  push:
+    branches: ["claude/**"]
+    paths: ["worker/**", "test/**", "js/data.js", ".github/workflows/ai-test.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-test
+  cancel-in-progress: true
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: ./build.sh
+      - run: node --test test/guard.test.mjs
+
+  ask:
+    needs: guardrails
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ask ai]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: # one customer at a time: the AI plan allows only a few questions a minute
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        customer: ${{ fromJSON(inputs.customers || '["price","appa","amma","mixed","overload"]') }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: ./build.sh
+      - name: Ask the questions
+        env:
+          GROK_API: ${{ secrets.GROK_API }}
+          CUSTOMER: ${{ matrix.customer }}
+          AI_MODEL: ${{ inputs.model }}
+        run: node test/ai/run.mjs "$CUSTOMER"
