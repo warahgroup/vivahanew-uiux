@@ -82,7 +82,7 @@ body{overflow:hidden}
 .chat{max-width:780px;margin:0 auto;padding:24px 20px 20px;gap:14px}
 .msg{font-size:15.5px;line-height:1.6}
 .msg.bot{background:transparent!important;border:0;padding:2px 0 14px 42px;max-width:100%;border-radius:0;position:relative}
-.msg.bot:before{content:"";position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:url("../icons/logo.svg") center/cover}
+.msg.bot:before{content:"";position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:url("../icons/ai-logo.svg") center/cover}
 .msg.bot:hover{margin-bottom:0}
 .mact{left:38px;bottom:-14px}
 .msg.bot:hover .mact{opacity:1}
