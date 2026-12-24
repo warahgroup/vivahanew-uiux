@@ -1,7 +1,7 @@
 /* Quick checks of the guardrails. No AI and no network: ./build.sh && node --test test/guard.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
+import { safety, ritualAnswer, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { makeApp } from './ai/env.mjs';
 
@@ -38,6 +38,12 @@ test('prices, promises, links and how it is built never reach the couple', () =>
 test('leftover placeholders are removed', () => { assert.equal(cleanReply('I’m here for you, {name}. Let us start small.'), 'I’m here for you. Let us start small.'); });
 
 test('empty brackets go with the ids', () => { assert.equal(cleanReply('Priest (rituals-0) book pannunga, pooja items (rituals-1) kum.'), 'Priest book pannunga, pooja items kum.'); });
+
+test('horoscopes and good dates get a fixed answer', () => {
+  for (const t of ['en ponnu jaathagam porundhuma nu paathu sollunga', 'can you check horoscope match for us', 'ஜாதகம் பொருந்துமா', 'february la nalla muhurtham date sollunga', 'give me a good wedding date in May', 'நல்ல முகூர்த்த நாள் சொல்லுங்க']) assert.ok(ritualAnswer(t, detectLang(t)), t);
+  for (const t of ['our muhurtham date is 14 Feb', 'good photographer for my wedding day', 'what happens at the muhurtham', 'best food for wedding day morning', 'nalla mandap decor sollunga', 'horoscope is done, what next']) assert.equal(ritualAnswer(t, 'en'), null, t);
+  assert.equal(cleanReply(ritualAnswer('nalla muhurtham date sollunga', 'tanglish').reply, { lang: 'tanglish', long: true }), ritualAnswer('nalla muhurtham date sollunga', 'tanglish').reply);
+});
 
 test('chips are clean', () => {
   assert.deepEqual(cleanChips(['photo-0 candid shots', 'live counters', 'Live counters', '₹5000 stage', 'ஸ்டேஜ்'], 'en'), ['Candid shots', 'Live counters']);

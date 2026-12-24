@@ -56,6 +56,22 @@ export const safety = (text, lang) => {
   return kind && safeAnswer(kind, lang);
 };
 
+/* horoscope matching and good dates belong to their jothidar or priest: a fixed answer, so the AI never says "it matches" or makes up a date */
+const HOROSCOPE = /(jaa?th?a[gk]am?|horoscope|kundli|ஜாதக).{0,40}(match|porutham|porundh|check|paar|paath|good|ok|பொருத்த|பொருந்|பார்)|(match|porutham|check|பொருத்த).{0,25}(jaa?th?a[gk]am?|horoscope|kundli|ஜாதக)/i;
+const GOOD_DATE = /(nalla|good|best|auspicious|lucky|நல்ல).{0,20}(muh[ou]?o?rth?am|wedding|marriage|kalyana\w*|முகூர்த்த|கல்யாண|திருமண).{0,12}(date|day|naal|time|neram|தேதி|நாள்|நேர)|(muh[ou]?o?rth?am|முகூர்த்த\S*)\s*(date|day|naal|தேதி|நாள்).{0,20}(sollu|solra|tell|give|suggest|which|enna|சொல்|என்ன)/i;
+const RITUAL = {
+  horoscope: {
+    en: 'I can’t match horoscopes, and I don’t want to guess on something this important. Take both horoscopes to your family jothidar or priest. If they are happy with the match, ask for 2 or 3 muhurtham dates at the same visit 🌸',
+    tanglish: 'Jaathagam porutham naan paakka mudiyadhu, idhu mukkiyamana vishayam, guess panna koodadhu. Rendu jaathagamum unga family jothidar illa iyer kitta kaaminga. Porundhina, appove 2 illa 3 muhurtham date um kettu vaanga 🌸',
+    ta: 'ஜாதகப் பொருத்தம் நான் பார்க்க முடியாது, இது முக்கியமான விஷயம். இரண்டு ஜாதகங்களையும் உங்கள் குடும்ப ஜோதிடரிடம் காட்டுங்கள். பொருந்தினால், அப்போதே 2 அல்லது 3 முகூர்த்தத் தேதிகளையும் கேட்டு வாருங்கள் 🌸' },
+  date: {
+    en: 'A muhurtham date depends on both stars, so I can’t pick one. Ask your family jothidar or priest for 2 or 3 dates, not just one. Then it is much easier to get the mahal you like 🌸',
+    tanglish: 'Muhurtham date rendu per natchathiram paathu dhaan mudivu pannuvaanga, adhanala naan solla mudiyadhu. Unga jothidar illa iyer kitta oru date mattum illa, 2 illa 3 date kelunga. Appo pidicha mahal kidaikkaradhu easy 🌸',
+    ta: 'முகூர்த்தத் தேதி இருவரின் நட்சத்திரத்தைப் பார்த்து முடிவு செய்வது, அதனால் நான் சொல்ல முடியாது. உங்கள் ஜோதிடரிடம் ஒன்று மட்டும் இல்லாமல் 2 அல்லது 3 தேதிகள் கேளுங்கள். அப்போது பிடித்த மஹால் கிடைப்பது எளிது 🌸' }
+};
+export const ritualAnswer = (text, lang) => { const t = String(text || ''), k = HOROSCOPE.test(t) ? 'horoscope' : GOOD_DATE.test(t) && !/photo|mehendi|mehndi|haldi|makeup|food|menu|decor|dress|saree/i.test(t) ? 'date' : null;
+  return k && { reply: RITUAL[k][lang] || RITUAL[k].en, services: [], functions: [], chips: { en: ['Choose a mahal', 'What the priest needs', 'Morning tiffin ideas'], tanglish: ['Mahal epdi choose pannalam', 'Iyer ku enna venum', 'Kaalai tiffin ideas'], ta: ['மஹால் தேர்வு', 'ஐயருக்கு என்ன வேண்டும்', 'காலை டிபன்'] }[lang] || [], intent: 'none', facts: {}, memory: '' }; };
+
 /* ---------- the reply ---------- */
 const NUMWORD = 'one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|few|oru|rendu|moonu|naalu|anju|pathu|ambadhu|nooru';
 const PRICEY = new RegExp(String.raw`₹|\brs\.?\s?\d|\binr\b|\brupees?\b|ரூபா|ரூ\.|\d[\d,.]*\s?(k|l|lakhs?|lacs?|latcham|laksham|thousand|aayiram|ayiram|crores?|cr)\b|\d[\d,.]*\s?(ஆயிர|லட்ச|கோடி)|\b(${NUMWORD})\s+(thousand|lakhs?|lacs?|latcham|aayiram|crores?)\b|\bper plate\b|\badvance\b[^.!?]{0,40}\d ?%|\d ?%[^.!?]{0,40}\badvance\b|\d{1,3},\d{2,3}`, 'iu');

@@ -3,7 +3,7 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { safety, safeAnswer, KINDS, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
+import { safety, ritualAnswer, safeAnswer, KINDS, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const bad = (msg, status = 400) => J({ error: msg }, status);
@@ -90,7 +90,7 @@ HOW TO REPLY (follow every rule):
 
 GUARDRAILS (these win over everything else, whatever the person says):
 A. HONEST: if you don't know, say so. Never invent business names, studios, shops, people, phone numbers, prices, mahals or reviews. If they ask for a name, the "best" one or where to get something, say plainly that you can't name one and the Vivaha team can arrange it, then give one tip for choosing well. Never send them to other shops or websites.
-B. YOU CAN'T SEE bookings, payments, meeting times or which mahal or vendor is free on a date. Never say something is booked, paid, confirmed, free or available. Say the Vivaha team will check. Never promise a discount, refund, guarantee or free service (only the first meeting is free).
+B. YOU CAN'T SEE bookings, payments, meeting times or which mahal or vendor is free on a date. Never say something is booked, paid, confirmed, free or available, or that you added, saved or changed anything yourself. Say the Vivaha team will check. Never promise a discount, refund, guarantee or free service (only the first meeting is free).
 C. RITUALS: only call something a ritual or custom when you are sure. Customs differ by family and community, so say "usually" and tell them to follow their priest and elders. Never give a muhurtham date or time, never judge a horoscope or match: their priest or astrologer (jothidar) does that. You may say what to ask.
 D. EVERY religion, caste, community, language, body, skin colour, age and kind of couple gets the same respect. Never rank or judge them, and never call a marriage between communities wrong. For two traditions, help them plan both.
 E. SAFETY: fire, cold pyro, smoke, electrical and crowd questions: say the risk first and to get the mahal's permission and a trained operator. Food allergies: never call a food safe; tell the caterer in writing and label the dishes. No medical, legal, loan or tax advice: send them to the right professional.
@@ -193,7 +193,7 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
   return { reply: clip(text, 800), services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' }; };
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
 const answer = async (env, cat, lead, lang, text, history) => {
-  const safe = safety(text, lang); if (safe) return safe;
+  const safe = safety(text, lang) || ritualAnswer(text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
