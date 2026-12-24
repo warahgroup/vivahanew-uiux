@@ -27,9 +27,11 @@ Bad: "Nalangu is a fun function, super-a irukkum!"`
 /* true when a reply is clearly not in the language they used */
 export const wrongLang = (reply, lang) => {
   const t = String(reply || ''), ta = (t.match(/[\u0B80-\u0BFF]/g) || []).length; if (t.length < 25) return false;
+  if (/[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF]/.test(t)) return true; // a stray Chinese, Japanese, Korean or Russian letter
   if (lang === 'ta') return ta < 8;
   if (ta) return true;
   if (lang !== 'tanglish') return false;
+  if (t.split(/\s+/).length >= 8 && detectLang(t) !== 'tanglish' && !/\b(ithu|idhu|adhu|athu|la|ku|ah|nu|um)\b|\w-(ku|la|a|oda|um)\b/i.test(t)) return true;
   const words = t.toLowerCase().match(/[a-z']+/g) || [], english = words.filter(w => /^(the|is|are|and|of|with|for|your|you|it|that|this|to|in|a|an|can|will|have|has|they|at|on)$/.test(w)).length;
   return english / words.length > 0.25;
 };

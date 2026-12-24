@@ -37,6 +37,8 @@ test('prices, promises, links and how it is built never reach the couple', () =>
 
 test('leftover placeholders are removed', () => { assert.equal(cleanReply('I’m here for you, {name}. Let us start small.'), 'I’m here for you. Let us start small.'); });
 
+test('empty brackets go with the ids', () => { assert.equal(cleanReply('Priest (rituals-0) book pannunga, pooja items (rituals-1) kum.'), 'Priest book pannunga, pooja items kum.'); });
+
 test('chips are clean', () => {
   assert.deepEqual(cleanChips(['photo-0 candid shots', 'live counters', 'Live counters', '₹5000 stage', 'ஸ்டேஜ்'], 'en'), ['Candid shots', 'Live counters']);
 });
@@ -67,6 +69,9 @@ test('the language they write in is noticed', () => {
 
 test('wrong language is noticed', () => {
   assert.ok(wrongLang('Nalangu is a playful night with the couple and the family.', 'tanglish'));
+  assert.ok(wrongLang('I’m sorry, but I can’t help with that. If you need ideas for any wedding service, let me know!', 'tanglish'));
+  assert.ok(wrongLang('விருந்தினர்களின் எண்ணிக்கையைப் பொறுத்து 決定 செய்யுங்கள்', 'ta'));
+  for (const t of ['Kasi yatra-ku usual-a umbrella, fan, slipper, small wooden box, and thamboolam. Ithu lightweight props easy ah carry pannu.', 'Sorry, discount kudukka mudiyadhu. First meeting free la exact quote solraanga.', 'Refund policy mela Vivaha team discuss pannuvaanga, exact details meeting la solraanga.']) assert.ok(!wrongLang(t, 'tanglish'), t);
   assert.ok(!wrongLang('Card la usual range irukku, exact quote free meeting la solluvaanga.', 'tanglish'));
   assert.ok(wrongLang('Jasmine is lovely for the stage and hair.', 'ta')); assert.ok(!wrongLang('Lovely idea, jasmine it is!', 'en'));
 });

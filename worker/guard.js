@@ -67,7 +67,7 @@ const CONTACT = /https?:|www\.|\S@\S+\.\S|\b[\w-]+\.(com|in|net|org|app)\b|(?:\+
 const PROMISE = /\b(booking|payment|slot|date|order|refund|discount)\b[^.!?]{0,25}\b(is|are|has been|was) (now )?(confirmed|received|approved|booked|done|guaranteed)\b|\b(100 ?%|fully|full) (refund|guarantee\w*|safe)\b|\bguarantee[ds]?\b|\d+ ?% (off|discount|refund)|\b(mahal|hall)\b[^.!?]{0,30}\b(is|iruku|irukku) (free|available)\b|\beverything[^.!?]{0,15}\bfree\b/i;
 const NOT = /\b(can'?t|cannot|can not|not|no|never|isn'?t|don'?t|won'?t|without|only the team|team (will|can)|mudiyadhu|mudiyaadhu|illa|illai|theriyadhu|theriyaadhu)\b|முடியாது|இல்லை|தெரியாது/i;
 const ID = /\b(?:decor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\b[\s:|·-]*/gi;
-export const plain = (t) => String(t || '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+export const plain = (t) => String(t || '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\(\s*[,\s]*\)/g, '').replace(/ +([,.;!?])/g, '$1').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 const badSentence = (p) => PRICEY.test(p) || LEAK.test(p) || CONTACT.test(p) || /sivam/i.test(p) || (PROMISE.test(p) && !NOT.test(p));
 
 const FALLBACK = {

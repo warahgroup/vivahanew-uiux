@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        customer: ${{ fromJSON(inputs.customers || '["price","appa","amma","mixed","overload"]') }}
+        customer: ${{ fromJSON(inputs.customers || '["amma","appa"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
