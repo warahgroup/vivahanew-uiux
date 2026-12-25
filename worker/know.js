@@ -301,15 +301,29 @@ const K = [
   { id: 'northsouth', about: 'North and South Indian wedding together, baraat, pheras', re: /baraa?t|phera|punjabi|north indian|marwadi|hindi family/i, ask: null,
     en: 'Both fit in one day. Do the Tamil muhurtham and thaali in the morning, and the baraat and pheras in the evening, with one priest for each. A baraat on the road needs police permission and usually must finish the loud music by 10 at night. For food, mix a leaf lunch with a North Indian dinner.',
     tl: 'Rendum orae naal la pannalam. Kaalai la namma muhurtham, thaali; saayangalam baraat, phera, rendukum thani iyer. Road la baraat ku police permission venum, sathamaana music 10 manikulla mudikkanum. Madhiyam ilai saapadu, night north Indian dinner vainga.',
-    ta: 'ரெண்டும் ஒரே நாள்ல பண்ணலாம். காலையில நம்ம முகூர்த்தம், தாலி; சாயங்காலம் பாராத், ஃபேரா, ரெண்டுக்கும் தனித்தனி ஐயர். ரோட்ல பாராத்துக்கு போலீஸ் அனுமதி வேணும், சத்தமான இசை 10 மணிக்குள்ள முடியணும். மதியம் இலைச் சாப்பாடு, ராத்திரி வட இந்திய உணவு வையுங்க.' }
+    ta: 'ரெண்டும் ஒரே நாள்ல பண்ணலாம். காலையில நம்ம முகூர்த்தம், தாலி; சாயங்காலம் பாராத், ஃபேரா, ரெண்டுக்கும் தனித்தனி ஐயர். ரோட்ல பாராத்துக்கு போலீஸ் அனுமதி வேணும், சத்தமான இசை 10 மணிக்குள்ள முடியணும். மதியம் இலைச் சாப்பாடு, ராத்திரி வட இந்திய உணவு வையுங்க.' },
+  { id: 'nomahal', about: 'no mahal is available, all booked', svc: 'guests-0', re: /(mahal|hall|mandapam).{0,20}(kidaikala|kedaikala|illa na|full|booked|not available)|(மஹால்|மண்டபம்).{0,12}(கிடைக்கல|இல்லைன்னா)/i, ask: null,
+    en: 'If no mahal is free, try these: a temple muhurtham with lunch at a hotel hall, a school or community hall, a weekday, or a home terrace with a pandhal. The Vivaha team can also call around for you.',
+    tl: 'Mahal kidaikalana idha paarunga: kovil la muhurtham vachu hotel hall la saapadu, community hall illa school hall, vaara naal, illa veetu mun pandhal pottu pannalam. Vivaha team um ungalukaaga kettu paappaanga.',
+    ta: 'மஹால் கிடைக்கலைன்னா இதைப் பாருங்க: கோவில்ல முகூர்த்தம் வெச்சு ஹோட்டல் ஹால்ல சாப்பாடு, சமுதாயக் கூடம் அல்லது பள்ளி ஹால், வார நாள், இல்லை வீட்டு முன்னாடி பந்தல் போட்டுப் பண்ணலாம். Vivaha குழுவும் உங்களுக்காகக் கேட்டுப் பார்ப்பாங்க.' },
+  { id: 'musicfight', about: 'families disagree about DJ or nadaswaram', svc: 'music-1', re: /(dj|nadas\w+|band).{0,60}(sandai|fight|nadas\w+|dj)/i, ask: null,
+    en: 'Do both, at different times. Nadaswaram for the muhurtham in the morning, because that is the holy part, and DJ at the evening reception for an hour or two. Let each family pick five songs, so nobody feels they lost.',
+    tl: 'Rendume vainga, aana vera vera nerathula. Kaalai muhurtham ku nadaswaram, saayangala reception la oru mani neram DJ. Ovvoru veetu kaarangalum anju paattu select pannatum, appo yaarum thothu pona maadhiri irukkadhu.',
+    ta: 'ரெண்டுமே வையுங்க, ஆனா வேற வேற நேரத்துல. காலை முகூர்த்தத்துக்கு நாதஸ்வரம், சாயங்கால வரவேற்புல ஒரு மணி நேரம் DJ. ஒவ்வொரு வீட்டுக்காரங்களும் அஞ்சு பாட்டுத் தேர்ந்தெடுக்கட்டும், அப்போ யாரும் தோத்துப் போன மாதிரி இருக்காது.' }
 ];
 
 const inLang = (k, lang) => (lang === 'ta' ? k.ta : lang === 'tanglish' ? k.tl : k.en);
 const match = (text) => K.filter(k => k.re.test(text)).reverse(); // the narrow topics are written last and fit better
 /* the facts that fit, for the prompt */
 export const hints = (text, lang, n = 3) => match(text).slice(0, n).map(k => '- ' + inLang(k, lang)).join('\n');
-const CHIPS = { en: ['Morning tiffin ideas', 'Choose a mahal', 'Photo tips'], tanglish: ['Tiffin enna podalam', 'Mahal epdi choose panradhu', 'Photo tips sollunga'], ta: ['காலை டிபன் என்ன போடலாம்', 'மஹால் எப்படித் தேர்வு செய்வது', 'போட்டோ டிப்ஸ்'] };
-const card = (k, lang) => ({ reply: inLang(k, lang), services: k.svc ? [k.svc] : [], functions: k.fn ? [k.fn] : [], chips: CHIPS[lang] || CHIPS.en, intent: k.intent || (k.id === 'price' ? 'cost' : 'none'), facts: {}, memory: '', ready: k.id });
+/* the next questions to offer; every one has a written answer below or above */
+const NEXT = [
+  ['choosemahal', 'Choose a mahal', 'Mahal epdi choose panradhu', 'மஹால் எப்படித் தேர்வு செய்வது'], ['tiffin', 'Morning tiffin ideas', 'Tiffin enna podalam', 'காலை டிபன் என்ன போடலாம்'],
+  ['photo', 'Photo tips', 'Photo tips sollunga', 'போட்டோ டிப்ஸ்'], ['agreement', 'What to get in writing', 'Enna ezhudhi vaanganum', 'என்ன எழுதி வாங்கணும்'], ['functions', 'Explain the functions', 'Functions pathi sollunga', 'சடங்குகள் பற்றி சொல்லுங்க'],
+  ['rain', 'If it rains?', 'Mazhai vandha enna', 'மழை வந்தா என்ன'], ['timeline', 'When to buy what', 'Saree blouse eppo ready pannanum', 'புடவை பிளவுஸ் எப்போ'], ['foodqty', 'How much food?', 'Saapadu evlo per ku', 'சாப்பாடு மிச்சமானா என்ன'], ['person', 'Talk to a real person', 'Real person kitta pesanum', 'ஒருவரிடம் பேசணும்']
+];
+const nextChips = (k, lang) => { const col = lang === 'ta' ? 3 : lang === 'tanglish' ? 2 : 1, from = K.indexOf(k) % NEXT.length, l = [...NEXT.slice(from), ...NEXT.slice(0, from)].filter(n => n[0] !== k.id); return l.slice(0, 3).map(n => n[col]); };
+const card = (k, lang) => ({ reply: inLang(k, lang), services: k.svc ? [k.svc] : [], functions: k.fn ? [k.fn] : [], chips: nextChips(k, lang), intent: k.intent || (k.id === 'price' ? 'cost' : 'none'), facts: {}, memory: '', ready: k.id });
 /* one plain question that has a written answer. Not when they ask several things, say more about themselves, or just got this answer */
 export const ready = (text, lang, last = '') => {
   if (lang === 'en' || String(text).trim().split(/\s+/).length > 12 || (String(text).match(/\?/g) || []).length > 2) return null;
@@ -326,12 +340,16 @@ const OPEN = {
   worried: { tanglish: 'Bayapada vendaam, serndhu paathukalam. ', ta: 'பயப்பட வேண்டாம், சேர்ந்து பார்த்துக்கலாம். ' }
 };
 const OWN_OPENING = /^(remarry|widowrole|loss|period|fight|parentsno|ourway|low|leaving|olddays|robot|remember|samesex|body|bigcrowd|person|meeting)$/; // these already start kindly
+const CALM = /^(soon|mainthings|timeline|rain|elders|budget|jewels|trust|crowd)$/; // "don't worry" only where it sounds natural
+export const byWords = (text) => match(text).slice(0, 4).map(k => k.id);
 export const MENU = K.map(k => k.id + ': ' + k.about).join('\n');
 /* ids from the small model to one written answer. Two topics are joined; anything else is left to the AI */
 export const chosen = (ids, feeling, lang, last = '') => {
   const ks = [...new Set([].concat(ids || []))].map(id => K.find(k => k.id === id)).filter(Boolean); if (!ks.length || ks.length > 2) return null;
   const texts = ks.map(k => inLang(k, lang)).filter(t => !last.includes(t)); if (texts.length < ks.length) return null; // said already
-  const out = card(ks[0], lang), open = ks.some(k => OWN_OPENING.test(k.id)) ? '' : OPEN[feeling]?.[lang] || '';
+  const out = card(ks[0], lang), open = ks.some(k => OWN_OPENING.test(k.id)) ? '' : (feeling !== 'worried' || CALM.test(ks[0].id)) && OPEN[feeling]?.[lang] || '';
   return { ...out, reply: open + texts.join('\n\n') };
 };
+/* the picker is down: the closest answer by its words, unless it was just said */
+export const near = (text, lang, last = '') => { const k = match(text).find(k => !last.includes(inLang(k, lang))); return k ? card(k, lang) : null; };
 export const factsFor = (ids, lang) => [].concat(ids || []).map(id => K.find(k => k.id === id)).filter(Boolean).slice(0, 3).map(k => '- ' + inLang(k, lang)).join('\n');

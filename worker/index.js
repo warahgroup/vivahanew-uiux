@@ -3,7 +3,7 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { chosen, factsFor, hints, MENU, ready, spare } from './know.js';
+import { byWords, chosen, factsFor, hints, MENU, near, ready, spare } from './know.js';
 import { safety, ritualAnswer, safeAnswer, KINDS, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -166,18 +166,27 @@ const callChat = async (env, system, history, lang) => {
 const PICKER = 'openai/gpt-oss-20b';
 const FACTS = FORMAT.json_schema.schema.properties.facts;
 const PICK = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, feeling: { type: 'string', enum: ['none', 'sad', 'angry', 'worried'] }, safety: { type: 'string', enum: ['none', ...KINDS] }, facts: FACTS }) } };
+const PICK_ONLY = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, feeling: PICK.json_schema.schema.properties.feeling, safety: PICK.json_schema.schema.properties.safety }) } };
 const pickTopic = async (env, history, lang) => {
   if (lang === 'en' || env.MOCK_AI || providerOf(env.GROK_API) !== 'groq') return null;
+  const guess = byWords(history.at(-1)?.text || '');
   const system = `You sort messages sent to an Indian wedding app. The customer writes Tamil or Tanglish. Do not answer them. Today is ${istDate()}.
-topics: the ids whose written answer would directly and fully answer the LAST message. Usually one, two if they clearly ask two things. Empty if nothing fits well, if they ask you to repeat or sum up, or if they only tell you a detail.
+topics: the ids whose written answer helps with the LAST message, best one first. Usually one, two if they clearly ask two things. If they complain or argue, pick the topic that deals with it. Empty if no topic is about it, if they ask you to repeat or sum up, or if they only tell you a detail.
 feeling: how they feel. safety: only if that danger is really meant now. facts: only what the customer said in the last message, dates as YYYY-MM-DD, otherwise empty.
 TOPICS
 ${MENU}`;
-  try {
-    const r = await fetch(PROVIDERS.groq.url, { signal: AbortSignal.timeout(5000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model: PICKER, messages: [{ role: 'system', content: system }, { role: 'user', content: history.slice(-3).map(m => (m.role === 'couple' ? 'Customer: ' : 'Vivaha: ') + clip(m.text, 300)).join('\n') }], max_tokens: 700, reasoning_effort: 'low', response_format: PICK }) });
-    if (!r.ok) { console.log('picker', r.status); return null; }
-    const o = parse((await r.json()).choices?.[0]?.message?.content, null); console.log('picker', o?.topics, o?.feeling); return o;
-  } catch (e) { console.log('picker', e.name); return null; }
+  const messages = [{ role: 'system', content: system }, { role: 'user', content: history.slice(-3).map(m => (m.role === 'couple' ? 'Customer: ' : 'Vivaha: ') + clip(m.text, 300)).join('\n') + (guess.length ? `\n(Words in the last message point to: ${guess.join(', ')}. Use these only if they really fit.)` : '') }];
+  for (const response_format of [PICK, PICK_ONLY]) { // the small model sometimes can't fill the longer form: then only the topic is asked
+    try {
+      const r = await fetch(PROVIDERS.groq.url, { signal: AbortSignal.timeout(4000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model: PICKER, messages, max_tokens: 900, temperature: 0.2, reasoning_effort: 'low', response_format }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { const o = parse(d.choices?.[0]?.message?.content, null); if (o?.topics) { console.log('picker', o.topics.join(' ') || '-', o.feeling); return o; } continue; }
+      const half = String(d.error?.failed_generation || ''), ids = half.match(/"topics"\s*:\s*\[([^\]]*)\]/)?.[1].match(/[a-z]+/g); console.log('picker', r.status, clip(d.error?.code || d.error?.message, 80), clip(half, 200));
+      if (ids) return { topics: ids, feeling: half.match(/"feeling"\s*:\s*"(\w+)"/)?.[1] || 'none', safety: half.match(/"safety"\s*:\s*"(\w+)"/)?.[1] || 'none', facts: {} };
+      if (r.status !== 400) return null;
+    } catch (e) { console.log('picker', e.name); return null; }
+  }
+  return null;
 };
 
 const callWorkersAI = async (env, system, history) => {
@@ -204,12 +213,15 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
 /* a written answer still follows the owner's catalogue: a hidden service shows no card */
 const shown = (out, cat) => ({ ...out, services: out.services.filter(id => (cat?.services || []).some(s => s.id === id && !s.hidden)) });
+const AGAIN = /(marubadi\w*|marupadi\w*|thirumba|again|repeat).{0,12}(sollu|pannu)|sonnadha.{0,15}(marubadi|thirumba)|(மறுபடி\S*|திரும்ப).{0,8}சொல்/i;
 const answer = async (env, cat, lead, lang, text, history) => {
   const safe = safety(text, lang) || ritualAnswer(text, lang); if (safe) return safe;
   const last = history.filter(m => m.role !== 'couple').at(-1)?.text, said = history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text;
   const written = ready(text, lang, last); if (written) return shown(written, cat);
+  if (last && lang !== 'en' && AGAIN.test(text)) return { reply: { ta: 'சொன்னது இதுதான்: ', tanglish: 'Sonnadhu idhu dhaan: ' }[lang] + last.replace(/^(சொன்னது இதுதான்|Sonnadhu idhu dhaan): /, ''), services: [], functions: [], chips: DEFAULT_CHIPS[lang], intent: 'none', facts: {}, memory: '' };
   const p = await pickTopic(env, history, lang); if (p && KINDS.includes(p.safety)) return safeAnswer(p.safety, lang);
-  const fits = p && chosen(p.topics, p.feeling, lang, last); if (fits) return { ...shown(fits, cat), facts: cleanFacts(p.facts, istDate(), said) };
+  // Tamil written by the models is poor, so a close written answer is better than theirs
+  const fits = p ? chosen(p.topics, p.feeling, lang, last) : lang === 'ta' ? near(text, lang, last) : null; if (fits) return { ...shown(fits, cat), facts: cleanFacts(p?.facts || {}, istDate(), said) };
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text, p ? factsFor(p.topics, lang) : '');
   let out; try { out = readJSON(await askAI(env, system, history, lang)); } catch (e) { const s = spare(text, lang); if (!s) throw e; console.log('written answer instead', s.ready); return shown(s, cat); }
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
