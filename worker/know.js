@@ -318,8 +318,8 @@ const K = [
 
 const inLang = (k, lang) => (lang === 'ta' ? k.ta : lang === 'tanglish' ? k.tl : k.en);
 const match = (text) => K.filter(k => k.re.test(text)).reverse(); // the narrow topics are written last and fit better
-/* the facts that fit, for the prompt */
-export const hints = (text, lang, n = 3) => match(text).slice(0, n).map(k => '- ' + inLang(k, lang)).join('\n');
+/* the facts that fit, for the prompt. A short follow-up ("is it legal here?") also gets the facts for the message before it */
+export const hints = (text, lang, n = 3, before = '') => [...new Set([...match(text), ...(String(text).trim().split(/\s+/).length <= 9 ? match(before) : [])])].slice(0, n).map(k => '- ' + inLang(k, lang)).join('\n');
 /* the next questions to offer; every one has a written answer below or above */
 const NEXT = [
   ['choosemahal', 'Choose a mahal', 'Mahal epdi choose panradhu', 'மஹால் எப்படித் தேர்வு செய்வது'], ['tiffin', 'Morning tiffin ideas', 'Tiffin enna podalam', 'காலை டிபன் என்ன போடலாம்'],

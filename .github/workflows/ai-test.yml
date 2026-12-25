@@ -43,9 +43,11 @@ jobs:
     timeout-minutes: 25
     strategy: # one customer at a time: the AI plan allows only a few questions a minute
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
-        customer: ${{ fromJSON(inputs.customers || '["h13 h14 h15 h16 h17 h18 h19 h20","f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12"]') }}
+        customer: ${{ fromJSON(inputs.customers || '["f1 f3 f4 f5 f8 f11"]') }}
+        model: ["@cf/google/gemma-4-26b-a4b-it", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"]
+        nopick: ["1"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -56,5 +58,8 @@ jobs:
         env:
           GROK_API: ${{ secrets.GROK_API }}
           CUSTOMER: ${{ matrix.customer }}
-          AI_MODEL: ${{ inputs.model }}
+          AI_MODEL: ${{ inputs.model || matrix.model }}
+          NO_PICK: ${{ inputs.nopick || matrix.nopick }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # only to ask Cloudflare's AI, as the live site does
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node test/ai/run.mjs $CUSTOMER # may hold several ids

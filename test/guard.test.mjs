@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safety, ritualAnswer, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
 import { chosen, topics, ready, hints, spare } from '../worker/know.js';
-import { detectLang, wrongLang } from '../worker/lang.js';
+import { detectLang, wrongLang, langRule } from '../worker/lang.js';
 import { makeApp } from './ai/env.mjs';
 
 const kind = (t) => safety(t, detectLang(t))?.safety || null;
@@ -52,6 +52,7 @@ test('written answers are safe, in the right language and used only for plain qu
   assert.equal(ready('nalangu ku enna dress podalam', 'tanglish'), null);
   assert.equal(ready('what is nalangu', 'en'), null);
   const a = ready('nalangu na enna', 'tanglish'); assert.equal(ready('nalangu na enna', 'tanglish', a.reply), null); // not the same words twice
+  assert.match(hints('Is it legal here?', 'en', 3, 'We are two men and want a celebration'), /does not register same-sex/);
   assert.match(hints('will the DJ play till late night', 'en'), /10 at night/); assert.equal(spare('hmm', 'ta'), null);
 });
 
@@ -90,6 +91,7 @@ test('people can change their mind', () => {
 test('the language they write in is noticed', () => {
   for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'appo enaku vendaam', 'mahal kidaikala na?', 'raathiri 12 mani varaikkum DJ podalama?', 'en number ah yaar kitta kudupeenga?', 'full refund kidaikuma', 'date paakalam']) assert.equal(detectLang(t), 'tanglish', t);
   for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal', 'Hum Delhi se aa rahe hain, ladki Tamil hai', 'Khane mein kya rakhein']) assert.equal(detectLang(t), 'en', t);
+  assert.match(langRule('en', 'Khane mein kya rakhein jo dono family ko pasand aaye?'), /Hinglish/); assert.doesNotMatch(langRule('en', 'I want a red sari'), /Hinglish/);
   assert.equal(detectLang('விலை எவ்வளவு'), 'ta');
 });
 

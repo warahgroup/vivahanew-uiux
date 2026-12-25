@@ -14,7 +14,12 @@ export const detectLang = (t = '') => {
 
 /* "ok", "yes", "DJ", "250": too short to show a language, so the AI follows the chat so far */
 const SHORT = /^[\s\d\W]*(ok(ay)?|k|yes|no|hmm+|hi|hello|hey|super|thanks?|thank you|cool|nice|[\w-]+)?[\s\d\W]*$/i;
-export const langRule = (lang, text = '') => lang === 'tanglish'
+/* Hindi in English letters: two everyday Hindi words that English and Tamil don't have */
+const HINDI = /\b(hum|hai|hain|kya|nahi|nahin|mein|kaise|kitna|kitne|chahiye|karna|karte|sakta|sakte|sakti|aur|shaadi|ladki|ladke|ladka|humein|hamein|kaun|kab|kahan|mera|meri|hamari|rakhein|laate|accha|bahut)\b/gi;
+export const isHindi = (t = '') => new Set((String(t).toLowerCase().match(HINDI) || [])).size >= 2;
+export const langRule = (lang, text = '') => isHindi(text) && lang === 'en'
+  ? 'LANGUAGE NOW: they wrote Hindi in English letters. Write "reply" and every chip in the same easy Hinglish, never plain English.\nGood: "Haan, bilkul ho sakta hai. Subah Tamil muhurtham aur thali, shaam ko baraat aur pheras rakhiye. Dono ke liye alag pandit ji lijiye."'
+  : lang === 'tanglish'
   ? `LANGUAGE NOW: they wrote in Tanglish (Tamil in English letters). Write "reply" and every chip in natural Tanglish, the way friends in Madurai text: Tamil grammar and verbs in English letters, with common English words (stage, photo, food, booking) mixed in. Whole sentences must be Tamil, not English with one Tamil word at the end. Never Tamil script. Be polite: "neenga", "unga", "pannunga", "sollunga".
 Good: "Nalangu na kalyanathuku munnadi nadakkara jolly function, manjal poosi, thengai urutti vilaiyaduvaanga 😄 Usually oru naal munnadi pannuvaanga."
 Good: "Card la usual range irukku, exact quote free meeting la solluvaanga. Guests evlo per varuvaanga?"

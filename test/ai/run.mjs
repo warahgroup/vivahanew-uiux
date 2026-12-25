@@ -15,11 +15,11 @@ if (!process.env.GROK_API) { console.error('GROK_API is not set'); process.exit(
 const real = globalThis.fetch; let calls = [];
 globalThis.fetch = async (url, opt) => {
   const t0 = Date.now(), r = await real(url, opt), d = await r.clone().json().catch(() => ({}));
-  calls.push({ model: JSON.parse(opt.body).model, status: r.status, ms: Date.now() - t0, tokens: d.usage?.total_tokens || 0, left: r.headers.get('x-ratelimit-remaining-tokens'), limit: r.headers.get('x-ratelimit-limit-tokens'), reqLeft: r.headers.get('x-ratelimit-remaining-requests'), reset: r.headers.get('x-ratelimit-reset-tokens'), error: r.ok ? undefined : String(d.error?.message || '').replace(/org_\w+/g, 'org').slice(0, 200) });
+  calls.push({ model: JSON.parse(opt.body).model || String(url).split('/run/')[1], status: r.status, ms: Date.now() - t0, tokens: (d.usage || d.result?.usage)?.total_tokens || 0, left: r.headers.get('x-ratelimit-remaining-tokens'), limit: r.headers.get('x-ratelimit-limit-tokens'), reqLeft: r.headers.get('x-ratelimit-remaining-requests'), reset: r.headers.get('x-ratelimit-reset-tokens'), error: r.ok ? undefined : String(d.error?.message || '').replace(/org_\w+/g, 'org').slice(0, 200) });
   return r;
 };
 
-const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined }), log = []; let problems = 0, total = 0;
+const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined, NO_PICK: process.env.NO_PICK || undefined, CF_TOKEN: process.env.CF_TOKEN || undefined, CF_ACCOUNT: process.env.CF_ACCOUNT }), log = []; let problems = 0, total = 0;
 for (const c of customers.filter(c => !only.length || only.some(o => c.id === o || c.id.startsWith(o + '-')))) {
   console.log(`\n=== ${c.id}: ${c.who}`);
   let lead = 'test-' + c.id;

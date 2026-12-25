@@ -22,6 +22,10 @@ export const makeApp = async (vars = {}) => {
   const worker = (await import(new URL('worker/index.js', root))).default;
   const DB = d1(), pending = [];
   const env = { DB, ASSETS: { fetch: async () => new Response(file('dist/catalogue.default.json')) }, ADMIN_KEY: 'test-key', ...vars };
+  /* the [ai] binding, over Cloudflare's REST address */
+  if (vars.CF_TOKEN) env.AI = { run: async (model, body) => {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${vars.CF_ACCOUNT}/ai/run/${model}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + vars.CF_TOKEN }, body: JSON.stringify(body) }), d = await r.json();
+    if (!r.ok || d.success === false) throw new Error(r.status + ' ' + JSON.stringify(d.errors || '').slice(0, 200)); return d.result; } };
   const ctx = { waitUntil: (p) => pending.push(p) };
   const call = async (path, body, method = body ? 'POST' : 'GET', headers = {}) => {
     const r = await worker.fetch(new Request('https://test.local/api' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': 'ip' + Math.random(), ...headers }, body: body ? JSON.stringify(body) : undefined }), env, ctx);
