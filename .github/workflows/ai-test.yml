@@ -36,6 +36,17 @@ jobs:
       - run: ./build.sh
       - run: node --test test/guard.test.mjs
 
+  probe: # a quick look at Cloudflare's models; uses only Cloudflare's free daily allowance
+    if: contains(github.event.head_commit.message, '[probe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+      - run: node test/ai/probe.mjs
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
   ask:
     needs: guardrails
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ask ai]')
