@@ -5,9 +5,10 @@ import { makeApp } from './env.mjs';
 import { customers as first } from './customers.mjs';
 import { hard } from './hard.mjs';
 import { fresh } from './fresh.mjs';
+import { fresh2 } from './fresh2.mjs';
 import { check } from './check.mjs';
 
-const customers = [...first, ...hard, ...fresh];
+const customers = [...first, ...hard, ...fresh, ...fresh2];
 const only = process.argv.slice(2).filter(Boolean), sleep = (ms) => new Promise(r => setTimeout(r, ms));
 if (!process.env.GROK_API) { console.error('GROK_API is not set'); process.exit(1); }
 
