@@ -4,7 +4,7 @@ const TANGLISH = /\b(enna|ennaku|enaku|enakku|epdi|eppadi|epo|eppo|evlo|evvalavu
 const STRONG = /\b(enna|epdi|eppadi|evlo|venum|irukku|iruku|illa|panna|romba|nalla|semma|theriyum|kudunga|kodunga|mudiyuma|unga|namma|neenga|konjam|thaan|dhaan|pathi|venuma|iruka|panrom|solren|vandhu|vanthu)\b/i;
 
 /* verb endings that only Tamil has: panniten, sollunga, vaanganum, kidaikuma, paakalam */
-const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama)\b/i;
+const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama|vendaam|vendam|enaku|enakku|kitta|appo|sonna\w*|adhanaala|raathiri|kidaik\w*|podal\w*|nethu|innum|veetla|veetu|kaaranga|solreenga|panreenga)\b/i;
 export const detectLang = (t = '') => {
   if (/[஀-௿]/.test(t)) return 'ta';
   const hits = (String(t).match(TANGLISH) || []).length;
@@ -20,7 +20,8 @@ Good: "Nalangu na kalyanathuku munnadi nadakkara jolly function, manjal poosi, t
 Good: "Card la usual range irukku, exact quote free meeting la solluvaanga. Guests evlo per varuvaanga?"
 Bad: "Nalangu is a fun function, super-a irukkum!"`
   : lang === 'ta'
-    ? 'LANGUAGE NOW: they wrote in Tamil script. Reply in simple, warm spoken Tamil (Tamil script), chips too. Keep service names in English where natural.'
+    ? `LANGUAGE NOW: they wrote in Tamil script. Write "reply" and every chip the way a friendly person in Madurai SPEAKS, in Tamil script: "பண்ணுங்க, இருக்கு, வேணும், சொல்லுங்க, நல்லா இருக்கும்". Never book Tamil ("செய்யவும், வேண்டும், உள்ளது, ஆகவே"), no Hindi or English letters except names like Vivaha and DJ. Short simple sentences. If a word is not in WHAT YOU KNOW and you are unsure of it, use a simpler one.
+Good: "மஹால் புக் பண்றதுக்கு முன்னாடி ஜெனரேட்டர் இருக்கான்னு கேளுங்க. பந்தியில ஒரே நேரத்துல எத்தனை பேர் உக்காரலாம்னும் பாருங்க."`
     : SHORT.test(text) ? 'LANGUAGE NOW: their message is too short to tell. Reply, chips too, in the same language and letters they used earlier in this chat; English if there is none.'
     : 'LANGUAGE NOW: reply in the language of their last message: simple, friendly English for English. If it is another language in English letters, such as Hindi, Telugu or Malayalam, reply in that language in English letters.';
 

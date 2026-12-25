@@ -96,7 +96,7 @@ const FALLBACK = {
 const say = (k, lang) => FALLBACK[k][lang === 'ta' ? 2 : lang === 'tanglish' ? 1 : 0];
 export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCard = false } = {}) => {
   const parts = plain(t).split(/(?<=[.!?])\s+/).filter(Boolean), gone = parts.filter(badSentence);
-  const keep = parts.filter(p => !badSentence(p) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 600 : 260;
+  const keep = parts.filter(p => !badSentence(p) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 700 : 380;
   while (keep.join(' ').length > max && keep.length > 1) keep.pop();
   /* a lone emoji or "Sure!" is not an answer */
   const out = keep.join(' ').trim(); if (out && !(gone.length && plural(out).split(/\s+/).length < 4)) return out;

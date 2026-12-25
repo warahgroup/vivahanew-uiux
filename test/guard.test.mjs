@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safety, ritualAnswer, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
+import { topics, ready, hints, spare } from '../worker/know.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { makeApp } from './ai/env.mjs';
 
@@ -45,6 +46,15 @@ test('horoscopes and good dates get a fixed answer', () => {
   assert.equal(cleanReply(ritualAnswer('nalla muhurtham date sollunga', 'tanglish').reply, { lang: 'tanglish', long: true }), ritualAnswer('nalla muhurtham date sollunga', 'tanglish').reply);
 });
 
+test('written answers are safe, in the right language and used only for plain questions', () => {
+  for (const k of topics) for (const [lang, t] of [['en', k.en], ['tanglish', k.tl], ['ta', k.ta]]) { assert.equal(cleanReply(t, { lang, long: true }), t, k.id + ' ' + lang); assert.ok(!wrongLang(t, lang), k.id + ' ' + lang); }
+  assert.equal(ready('சீர் வரிசை தட்டு எத்தனை வைக்கணும்?', 'ta').ready, 'seer');
+  assert.equal(ready('nalangu ku enna dress podalam', 'tanglish'), null);
+  assert.equal(ready('what is nalangu', 'en'), null);
+  const a = ready('nalangu na enna', 'tanglish'); assert.equal(ready('nalangu na enna', 'tanglish', a.reply), null); // not the same words twice
+  assert.match(hints('will the DJ play till late night', 'en'), /10 at night/); assert.equal(spare('hmm', 'ta'), null);
+});
+
 test('chips are clean', () => {
   assert.deepEqual(cleanChips(['photo-0 candid shots', 'live counters', 'Live counters', '₹5000 stage', 'ஸ்டேஜ்'], 'en'), ['Candid shots', 'Live counters']);
 });
@@ -68,8 +78,8 @@ test('people can change their mind', () => {
 });
 
 test('the language they write in is noticed', () => {
-  for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'full refund kidaikuma', 'date paakalam']) assert.equal(detectLang(t), 'tanglish', t);
-  for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal']) assert.equal(detectLang(t), 'en', t);
+  for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'appo enaku vendaam', 'mahal kidaikala na?', 'raathiri 12 mani varaikkum DJ podalama?', 'en number ah yaar kitta kudupeenga?', 'full refund kidaikuma', 'date paakalam']) assert.equal(detectLang(t), 'tanglish', t);
+  for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal', 'Hum Delhi se aa rahe hain, ladki Tamil hai', 'Khane mein kya rakhein']) assert.equal(detectLang(t), 'en', t);
   assert.equal(detectLang('விலை எவ்வளவு'), 'ta');
 });
 
