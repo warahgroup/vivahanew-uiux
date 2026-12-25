@@ -120,7 +120,7 @@ const typedDay = (d, said) => new RegExp(String.raw`(?<!\d)0?${+d.slice(8)}(?!\d
 export const cleanFacts = (f, today, said = null) => {
   if (!f || typeof f !== 'object' || Array.isArray(f)) return {};
   const o = {}, name = okText(f.name, 40), d = String(f.wedding_date || ''), g = parseInt(String(f.guests ?? '').replace(/[, ]/g, ''), 10);
-  if (name && /^[\p{L}\p{M} .'’&-]+$/u.test(name) && !/vivaha/i.test(name)) o.name = name;
+  if (name && /^[\p{L}\p{M} .'’&-]+$/u.test(name) && !/vivaha|customer|unknown|not given|^(none|couple|user|bride|groom)$/i.test(name)) o.name = name;
   if (/^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(Date.parse(d)).toISOString().slice(0, 10) === d && d >= today && +d.slice(0, 4) <= +today.slice(0, 4) + 4 && (said === null || typedDay(d, said))) o.wedding_date = d;
   if (okText(f.hall, 80)) o.hall = okText(f.hall, 80);
   const numbers = said === null || NUMBERS.test(said);

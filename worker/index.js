@@ -181,8 +181,8 @@ ${MENU}`;
       const r = await fetch(PROVIDERS.groq.url, { signal: AbortSignal.timeout(4000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model: PICKER, messages, max_tokens: 900, temperature: 0.2, reasoning_effort: 'low', response_format }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok) { const o = parse(d.choices?.[0]?.message?.content, null); if (o?.topics) { console.log('picker', o.topics.join(' ') || '-', o.feeling); return o; } continue; }
-      const half = String(d.error?.failed_generation || ''), ids = half.match(/"topics"\s*:\s*\[([^\]]*)\]/)?.[1].match(/[a-z]+/g); console.log('picker', r.status, clip(d.error?.code || d.error?.message, 80), clip(half, 200));
-      if (ids) return { topics: ids, feeling: half.match(/"feeling"\s*:\s*"(\w+)"/)?.[1] || 'none', safety: half.match(/"safety"\s*:\s*"(\w+)"/)?.[1] || 'none', facts: {} };
+      const half = String(d.error?.failed_generation || ''), whole = parse(half, {}), ids = half.match(/"topics"\s*:\s*\[([^\]]*)\]/)?.[1].match(/[a-z]+/g); console.log('picker', r.status, ids?.join(' ') || clip(half, 80), whole.feeling);
+      if (ids) return { topics: ids, feeling: whole.feeling, safety: whole.safety, facts: whole.facts }; // right answer, wrong shape
       if (r.status !== 400) return null;
     } catch (e) { console.log('picker', e.name); return null; }
   }

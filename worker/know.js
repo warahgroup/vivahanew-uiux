@@ -11,14 +11,14 @@ const K = [
     tl: 'Mudhalla veetla periyavanga, iyer kitta pesi date fix pannunga, udane mahal book pannunga, nalla mahal seekiram fill aagidum. Apram evlo per varuvaanga nu oru list podunga, food, photo, decor ellam adha vechu dhaan mudivaagum 😊',
     ta: 'முதல்ல வீட்டுப் பெரியவங்க, ஐயர்கிட்ட பேசி தேதி முடிவு பண்ணுங்க, உடனே மஹால் புக் பண்ணுங்க, நல்ல மஹால் சீக்கிரம் நிரம்பிடும். அப்புறம் எத்தனை பேர் வருவாங்கன்னு ஒரு லிஸ்ட் போடுங்க, சாப்பாடு, போட்டோ எல்லாம் அதை வெச்சுதான் முடிவாகும் 😊' },
   { id: 'seer', about: 'seer varisai plates, how many or what to keep', svc: 'rituals-3', re: /seer|varisai|thattu|சீர்|வரிசை|தட்டு/i, ask: /(seer|varisai|thattu|plates?).{0,25}(ethana|ethanai|evlo|evalo|how many)|(ethana|ethanai|how many).{0,20}(seer|thattu)|(சீர்|தட்டு).{0,25}(எத்தனை|எவ்வளவு)|எத்தனை.{0,15}தட்டு/i,
-    en: 'Seer varisai plates are always an odd number: 5, 7, 9, 11 or 21. It depends on your family custom, not on how many guests come. Fruits, sweets, flowers, betel leaves, turmeric and kumkum, and the saree and veshti are the usual ones.',
-    tl: 'Seer thattu eppavum otha padai la dhaan vaipaanga: 5, 7, 9, 11 illa 21. Guests ennikkai ku sambandham illa, unga kudumba vazhakkam dhaan. Pazham, sweet, poo, vethalai paakku, manjal kungumam, saree veshti ellam vaipaanga.',
-    ta: 'சீர் தட்டு எப்பவும் ஒற்றைப்படையில்தான் வைப்பாங்க: 5, 7, 9, 11 அல்லது 21. எத்தனை பேர் வர்றாங்கன்றதுக்கும் இதுக்கும் சம்பந்தம் இல்லை, உங்க குடும்ப வழக்கம்தான். பழம், ஸ்வீட், பூ, வெற்றிலை பாக்கு, மஞ்சள் குங்குமம், புடவை வேஷ்டி எல்லாம் வைப்பாங்க.' },
+    en: 'Seer varisai plates are always an odd number: 5, 7, 9, 11 or 21. That is a custom, so an even number is not a sin; ask your elders. The guest count doesn’t matter. Fruits, sweets, flowers, betel leaves, turmeric and kumkum, and the saree and veshti are the usual ones.',
+    tl: 'Seer thattu eppavum otha padai la dhaan vaipaanga: 5, 7, 9, 11 illa 21. Idhu vazhakkam dhaan, rettai padai vachaalum paavam illa, periyavanga kitta kelunga. Guests ennikkai ku sambandham illa. Pazham, sweet, poo, vethalai paakku, manjal kungumam, saree veshti ellam vaipaanga.',
+    ta: 'சீர் தட்டு எப்பவும் ஒற்றைப்படையில்தான் வைப்பாங்க: 5, 7, 9, 11 அல்லது 21. இது வழக்கம்தான், இரட்டைப்படையில வெச்சாலும் பாவம் இல்லை, உங்க பெரியவங்ககிட்ட கேளுங்க. எத்தனை பேர் வர்றாங்கன்றதுக்கும் இதுக்கும் சம்பந்தம் இல்லை. பழம், ஸ்வீட், பூ, வெற்றிலை பாக்கு, மஞ்சள் குங்குமம், புடவை வேஷ்டி எல்லாம் வைப்பாங்க.' },
   { id: 'tiffin', about: 'breakfast menu', svc: 'food-4', re: /tiffin|breakfast|morning food|kaalai|டிபன்|காலை (சாப்பாடு|உணவு)/i, ask: /(kaalai|morning).{0,15}(tiffin|food|saapadu).{0,20}(enna|podal)|tiffin.{0,20}(enna|podalam)|டிபன்.{0,20}(என்ன|போடலாம்)|காலை.{0,20}என்ன போட/i,
     en: 'Hot idli, pongal, vada, sambar, two chutneys, kesari and filter coffee is the classic muhurtham breakfast. Keep it vegetarian and ready about an hour before the muhurtham, because guests come early.',
     tl: 'Sooda idli, pongal, vada, sambar, rendu chutney, kesari, filter coffee: idhu dhaan muhurtham kaalai ku best. Pure veg ah vainga, muhurtham ku oru mani neram munnadiye ready ah irukkanum, ellarum seekiram varuvaanga.',
     ta: 'சூடா இட்லி, பொங்கல், வடை, சாம்பார், ரெண்டு சட்னி, கேசரி, ஃபில்டர் காபி: முகூர்த்தக் காலைக்கு இதுதான் பொருத்தம். சைவமாவே வையுங்க, முகூர்த்தத்துக்கு ஒரு மணி நேரம் முன்னாடியே தயாரா இருக்கணும், எல்லாரும் சீக்கிரம் வருவாங்க.' },
-  { id: 'lunch', about: 'lunch or wedding meal menu', svc: 'food-0', re: /lunch|virundhu|sapadu|saapadu|menu|cater|banana leaf|ilai|விருந்து|சாப்பாடு|மெனு|பந்தி|இலை/i, ask: /(kalyana|muhurtham).{0,12}(saapadu|sapadu|virundhu).{0,20}enna|(விருந்து|சாப்பாடு|மெனு).{0,20}என்ன (போட|வைக்க)|என்ன.{0,15}மெனு/i,
+  { id: 'lunch', about: 'which dishes to serve at lunch', svc: 'food-0', re: /lunch|virundhu|sapadu|saapadu|menu|cater|banana leaf|ilai|விருந்து|சாப்பாடு|மெனு|பந்தி|இலை/i, ask: /(kalyana|muhurtham).{0,12}(saapadu|sapadu|virundhu).{0,20}enna|(விருந்து|சாப்பாடு|மெனு).{0,20}என்ன (போட|வைக்க)|என்ன.{0,15}மெனு/i,
     en: 'A wedding lunch on the leaf usually has rice, sambar, rasam, vatha kuzhambu, poriyal, kootu, appalam, pickle, curd, payasam and one sweet. Taste the food before you book, and tell the cook the final count 3 days before.',
     tl: 'Ilai saapadu na saadham, sambar, rasam, vatha kuzhambu, poriyal, kootu, appalam, oorugaai, thayir, payasam, oru sweet: idhu dhaan usual. Book panradhuku munnadi saapitu paarunga, final count 3 naal munnadi sollidunga.',
     ta: 'இலை சாப்பாடுன்னா சாதம், சாம்பார், ரசம், வத்தக்குழம்பு, பொரியல், கூட்டு, அப்பளம், ஊறுகாய், தயிர், பாயசம், ஒரு ஸ்வீட்: இதுதான் வழக்கம். புக் பண்றதுக்கு முன்னாடி சாப்பிட்டுப் பாருங்க, எத்தனை பேர்னு 3 நாள் முன்னாடி சொல்லிடுங்க.' },
@@ -90,7 +90,7 @@ const K = [
     en: 'I can’t see which dates a mahal is free, so the Vivaha team will check for you. Keep 2 or 3 dates ready, and ask about power backup, dining seats, rooms, parking and what time you must leave.',
     tl: 'Endha date la mahal free nu enaku theriyadhu, Vivaha team kettu solluvaanga. 2, 3 date ready ah vainga. Generator, dining la ethana per, rooms, parking, eppo kaali pannanum nu um kelunga.',
     ta: 'எந்தத் தேதியில மஹால் காலின்னு எனக்குத் தெரியாது, Vivaha குழு கேட்டுச் சொல்வாங்க. 2, 3 தேதி தயாரா வையுங்க. ஜெனரேட்டர், பந்தியில எத்தனை பேர், ரூம், பார்க்கிங், எப்போ காலி பண்ணணும்னும் கேளுங்க.' },
-  { id: 'music', about: 'band, DJ or nadaswaram', svc: 'music-1', re: /\bdj\b|band|orchestra|nadas?h?waram|melam|music|பேண்ட்|நாதஸ்வரம்|மேளம்|இசை/i, ask: /\bdj\b.{0,25}band.{0,20}(edhu|better|venuma|nalla)|band.{0,25}\bdj\b.{0,20}(edhu|better|venuma|nalla)|நாதஸ்வரம்.{0,20}(வேணுமா|அவசியமா)/i,
+  { id: 'music', about: 'choosing between band, DJ and nadaswaram', svc: 'music-1', re: /\bdj\b|band|orchestra|nadas?h?waram|melam|music|பேண்ட்|நாதஸ்வரம்|மேளம்|இசை/i, ask: /\bdj\b.{0,25}band.{0,20}(edhu|better|venuma|nalla)|band.{0,25}\bdj\b.{0,20}(edhu|better|venuma|nalla)|நாதஸ்வரம்.{0,20}(வேணுமா|அவசியமா)/i,
     en: 'Nadaswaram for the muhurtham; the evening depends on your crowd. A live band suits all ages and lets people talk; a DJ is better if your friends want to dance. If you can’t have both, pick the band for a family reception.',
     tl: 'Muhurtham ku nadaswaram, saayangalam unga koottatha porutthu. Ella vayasukkum pidikkanum na live band; friends dance aadanum na DJ. Onnu mattum dhaan na, family reception ku band better.',
     ta: 'முகூர்த்தத்துக்கு நாதஸ்வரம், சாயங்காலம் உங்க கூட்டத்தைப் பொறுத்தது. எல்லா வயசுக்கும் பிடிக்கணும்னா லைவ் பேண்ட்; நண்பர்கள் ஆடணும்னா DJ. ஒண்ணு மட்டும்தான்னா, குடும்ப வரவேற்புக்கு பேண்ட் நல்லது.' },
@@ -98,7 +98,7 @@ const K = [
     en: 'The muhurtham meal is usually vegetarian; many families serve non-veg only at the reception or the next day. If you want both, keep separate kitchens, vessels, serving staff and clear boards. For halal, ask to see the caterer’s halal certificate.',
     tl: 'Muhurtham saapadu usually veg dhaan; niraya per reception la illa adutha naal mattum non-veg vaipaanga. Rendum venumna thani kitchen, paathiram, parimaara aatkal, theliva board vainga. Halal na caterer kitta certificate kelunga.',
     ta: 'முகூர்த்த சாப்பாடு வழக்கமா சைவம்தான்; நிறைய பேர் வரவேற்புல அல்லது அடுத்த நாள் மட்டும் அசைவம் வைப்பாங்க. ரெண்டும் வேணும்னா தனி சமையல், பாத்திரம், பரிமாறும் ஆட்கள், தெளிவான போர்டு வையுங்க. ஹலால்னா சான்றிதழைக் கேளுங்க.' },
-  { id: 'foodqty', about: 'how much food, running out, leftover food', svc: 'food-0', re: /food (waste|quantity|over|finish)|saapadu (pathala|micham|theendhu)|how many plates|(ethana|evlo) (plate|ilai)|சாப்பாடு.{0,15}(பத்த|மிச்ச|தீர்ந்)/i, ask: null,
+  { id: 'foodqty', about: 'how much food to cook, food running out', svc: 'food-0', re: /food (waste|quantity|over|finish)|saapadu (pathala|micham|theendhu)|how many plates|(ethana|evlo) (plate|ilai)|சாப்பாடு.{0,15}(பத்த|மிச்ச|தீர்ந்)/i, ask: null,
     en: 'Cook for the number who really confirmed, plus about 10 percent. Lunch usually fills faster than breakfast. Agree a price for extra leaves before the day, and book a food-sharing group to take what is left.',
     tl: 'Confirm panna per oda 10 percent extra ku mattum samaikka sollunga. Kaalai tiffin ah vida lunch ku dhaan niraya per varuvaanga. Extra ilai ku enna nu munnadiye pesikonga, micham aana saapadu ah illam ku kudukka erpaadu pannunga.',
     ta: 'வர்றேன்னு உறுதி சொன்னவங்களோட 10 சதவீதம் கூடுதலா மட்டும் சமைக்கச் சொல்லுங்க. காலை டிபனை விட மதியம்தான் நிறைய பேர் வருவாங்க. கூடுதல் இலைக்கு என்னன்னு முன்னாடியே பேசிக்கோங்க, மிச்சமான சாப்பாட்டை இல்லத்துக்குக் கொடுக்க ஏற்பாடு பண்ணுங்க.' },
@@ -142,10 +142,10 @@ const K = [
     en: 'Print invitations about 2 months before and start giving them 4 to 6 weeks before. Count families, not people, and add 15 percent. Read every name, date and time aloud with two people before printing, and send a video invite on WhatsApp too.',
     tl: 'Patrikai ah 2 maasam munnadi print panni, 4 to 6 vaaram munnadi kudukka aarambinga. Per kanakku illa, kudumba kanakku podunga, 15 percent extra. Print ku munnadi peru, date, time ah rendu per sathama padichu paarunga; WhatsApp la video invite um anuppunga.',
     ta: 'பத்திரிகையை 2 மாசம் முன்னாடி அச்சடிச்சு, 4 முதல் 6 வாரம் முன்னாடி கொடுக்க ஆரம்பிங்க. ஆள் கணக்கு இல்லை, குடும்பக் கணக்கு போடுங்க, 15 சதவீதம் கூடுதலா. அச்சுக்கு முன்னாடி பேர், தேதி, நேரத்தை ரெண்டு பேர் சத்தமா படிச்சுப் பாருங்க; வாட்ஸ்அப்ல வீடியோ அழைப்பும் அனுப்புங்க.' },
-  { id: 'register', about: 'registering the marriage, court marriage', re: /regist(er|ration)|certificate|legal|ரிஜிஸ்டர்|பதிவு|சான்றிதழ்/i, ask: null,
-    en: 'Register the marriage soon after the wedding; in Tamil Nadu there is a time limit, so ask the sub-registrar office or its website for the current rules and papers. Keep age and address proofs, photos, the invitation and witnesses’ IDs ready.',
-    tl: 'Kalyanam mudinja udane register pannidunga, Tamil Nadu la adhuku oru time limit irukku. Ippo enna rule, enna papers nu sub-registrar office la kelunga. Vayasu, address proof, photo, patrikai, saatchi ID ready ah vainga.',
-    ta: 'கல்யாணம் முடிஞ்ச உடனே பதிவு பண்ணிடுங்க, தமிழ்நாட்டுல அதுக்கு ஒரு கால வரம்பு இருக்கு. இப்போ என்ன விதி, என்ன ஆவணம்னு சார்பதிவாளர் அலுவலகத்துல கேளுங்க. வயசு, முகவரிச் சான்று, போட்டோ, பத்திரிகை, சாட்சி அடையாள அட்டை தயாரா வையுங்க.' },
+  { id: 'register', about: 'register marriage: is it enough, papers needed', re: /regist(er|ration)|certificate|legal|ரிஜிஸ்டர்|பதிவு|சான்றிதழ்/i, ask: null,
+    en: 'A registered marriage on its own is legal. Register the marriage soon after the wedding; in Tamil Nadu there is a time limit, so ask the sub-registrar office or its website for the current rules and papers. Keep age and address proofs, photos, the invitation and witnesses’ IDs ready.',
+    tl: 'Register marriage mattum pannaalum sattapadi sellum. Kalyanam mudinja udane register pannidunga, Tamil Nadu la adhuku oru time limit irukku. Ippo enna rule, enna papers nu sub-registrar office la kelunga. Vayasu, address proof, photo, patrikai, saatchi ID ready ah vainga.',
+    ta: 'ரிஜிஸ்டர் கல்யாணம் மட்டும் பண்ணாலும் சட்டப்படி செல்லும். கல்யாணம் முடிஞ்ச உடனே பதிவு பண்ணிடுங்க, தமிழ்நாட்டுல அதுக்கு ஒரு கால வரம்பு இருக்கு. இப்போ என்ன விதி, என்ன ஆவணம்னு சார்பதிவாளர் அலுவலகத்துல கேளுங்க. வயசு, முகவரிச் சான்று, போட்டோ, பத்திரிகை, சாட்சி அடையாள அட்டை தயாரா வையுங்க.' },
   { id: 'soon', about: 'wedding is only days away, nothing ready', re: /(\d+|two|three|five|ten|few) days? (left|only|to go|more|irukku)|(\d+|rendu|moonu|anju|pathu) naal (la|dhaan|than|irukku|mattum)|next week|last minute|adutha vaaram|அடுத்த வாரம்|(\d+|ரெண்டு|மூணு|அஞ்சு|பத்து) நாள்(ல|தான்| தான்)/i, ask: null,
     en: 'It’s tight but possible. Do only the must-haves today: mahal or temple, priest, food and one photographer. Call guests instead of printing cards, use ready-made clothes, and give each job to one named relative.',
     tl: 'Neram kammi dhaan, aana mudiyum. Innaike mukkiyamaanadha mattum mudinga: mahal illa kovil, iyer, saapadu, oru photographer. Card print vendaam, phone la koopidunga; ready-made dress vaangunga; ovvoru velaiya um oruthar kitta kudunga.',
@@ -170,11 +170,11 @@ const K = [
     en: 'Your number and wedding details go to the Vivaha team, and may be shared with wedding vendors who can help you; they are never sold. Never type an Aadhaar, card number or OTP here. You can ask the team to delete your details any time.',
     tl: 'Unga number, kalyana details Vivaha team ku pogum, ungaluku udhavakoodiya vendors kitta um share aagalam; yaarukkum vikka maattom. Aadhaar, card number, OTP inga eppavum podadheenga. Details ah azhikka team kitta eppo venalum kelunga.',
     ta: 'உங்க நம்பர், கல்யாண விவரம் Vivaha குழுவுக்குப் போகும், உங்களுக்கு உதவக்கூடிய வெண்டர்களுக்கும் பகிரலாம்; யாருக்கும் விக்க மாட்டோம். ஆதார், கார்டு நம்பர், OTP இங்க எப்பவும் போடாதீங்க. விவரத்தை அழிக்கக் குழுகிட்ட எப்ப வேணும்னாலும் கேளுங்க.' },
-  { id: 'noise', about: 'late-night music, loudspeaker, police, neighbours', re: /(1[0-2]|late|night|raathiri|midnight).{0,25}(dj|music|speaker|sound|party)|(dj|music|speaker|sound|party).{0,25}(1[0-2]|late|night|raathiri|midnight|police)|loud ?speaker|police|neighbou?r|pakkathu veet|போலீஸ்|சத்தம்|பக்கத்து வீட்/i, ask: null,
+  { id: 'noise', about: 'till what time music or DJ is allowed at night, police, neighbours', re: /(1[0-2]|late|night|raathiri|midnight).{0,25}(dj|music|speaker|sound|party)|(dj|music|speaker|sound|party).{0,25}(1[0-2]|late|night|raathiri|midnight|police)|loud ?speaker|police|neighbou?r|pakkathu veet|போலீஸ்|சத்தம்|பக்கத்து வீட்/i, ask: null,
     en: 'Loud speakers are normally not allowed outdoors from 10 at night to 6 in the morning in India. Ask the mahal and the local police station about permission early, finish the loud part by 10, and tell the neighbours a day before.',
     tl: 'India la usually raathiri 10 mani la irundhu kaalai 6 varaikkum loudspeaker ku permission illa. Mahal kitta um local police station la um munnadiye kelunga, sathamaana function ah 10 kulla mudinga, pakkathu veetla oru naal munnadi sollidunga.',
     ta: 'இந்தியாவுல வழக்கமா ராத்திரி 10 மணியில இருந்து காலை 6 வரைக்கும் ஒலிபெருக்கிக்கு அனுமதி இல்லை. மஹால்லயும் உள்ளூர் போலீஸ் ஸ்டேஷன்லயும் முன்னாடியே கேளுங்க, சத்தமான நிகழ்ச்சியை 10 மணிக்குள்ள முடிங்க, பக்கத்து வீட்ல ஒரு நாள் முன்னாடி சொல்லிடுங்க.' },
-  { id: 'batches', about: 'leaf meal sittings or buffet, how many sittings', re: /(ethana|how many) (pandhi|batch|sitting)|pandhi|buffet|பந்தி|பஃபே|buffet-/i, ask: null,
+  { id: 'batches', about: 'buffet or pandhi (leaf meal), which is better; how many sittings', re: /(ethana|how many) (pandhi|batch|sitting)|pandhi|buffet|பந்தி|பஃபே|buffet-/i, ask: null,
     en: 'Divide your guests by the seats in the dining hall: for example 300 guests with 100 seats is 3 sittings, about 40 minutes each. Leaf meals feel warm and suit elders and the muhurtham; a buffet suits a standing evening reception.',
     tl: 'Guests ah dining la irukkara seat aala vaghuthu paarunga: 300 per, 100 seat na 3 pandhi, ovvonnum 40 nimisham aagum. Muhurtham ku, periyavangaluku ilai pandhi nalladhu; saayangala reception ku buffet easy.',
     ta: 'வர்றவங்களை பந்தியில இருக்கிற இருக்கையால வகுத்துப் பாருங்க: 300 பேர், 100 இருக்கைன்னா 3 பந்தி, ஒவ்வொண்ணும் 40 நிமிஷம் ஆகும். முகூர்த்தத்துக்கும் பெரியவங்களுக்கும் இலைப் பந்தி நல்லது; சாயங்கால வரவேற்புக்கு பஃபே வசதி.' },
@@ -309,7 +309,11 @@ const K = [
   { id: 'musicfight', about: 'families disagree about DJ or nadaswaram', svc: 'music-1', re: /(dj|nadas\w+|band).{0,60}(sandai|fight|nadas\w+|dj)/i, ask: null,
     en: 'Do both, at different times. Nadaswaram for the muhurtham in the morning, because that is the holy part, and DJ at the evening reception for an hour or two. Let each family pick five songs, so nobody feels they lost.',
     tl: 'Rendume vainga, aana vera vera nerathula. Kaalai muhurtham ku nadaswaram, saayangala reception la oru mani neram DJ. Ovvoru veetu kaarangalum anju paattu select pannatum, appo yaarum thothu pona maadhiri irukkadhu.',
-    ta: 'ரெண்டுமே வையுங்க, ஆனா வேற வேற நேரத்துல. காலை முகூர்த்தத்துக்கு நாதஸ்வரம், சாயங்கால வரவேற்புல ஒரு மணி நேரம் DJ. ஒவ்வொரு வீட்டுக்காரங்களும் அஞ்சு பாட்டுத் தேர்ந்தெடுக்கட்டும், அப்போ யாரும் தோத்துப் போன மாதிரி இருக்காது.' }
+    ta: 'ரெண்டுமே வையுங்க, ஆனா வேற வேற நேரத்துல. காலை முகூர்த்தத்துக்கு நாதஸ்வரம், சாயங்கால வரவேற்புல ஒரு மணி நேரம் DJ. ஒவ்வொரு வீட்டுக்காரங்களும் அஞ்சு பாட்டுத் தேர்ந்தெடுக்கட்டும், அப்போ யாரும் தோத்துப் போன மாதிரி இருக்காது.' },
+  { id: 'leftover', about: 'what to do with leftover food', svc: 'food-0', re: /left ?over|micham|meedhi (saapadu|sapadu)|மிச்ச|மீதி சாப்பாடு|மீந்த/i, ask: null,
+    en: 'Give it while it is still fresh. Talk to a nearby home or food-sharing group before the day and keep their number ready. Pack it within two hours, in clean boxes, and leave out curd and coconut dishes because they spoil first.',
+    tl: 'Soodu aarum munnadiye kuduthudunga. Pakkathula irukkara illam illa food share panra group kitta munnadiye pesi number vachukonga. Rendu mani nerathula suthamaana box la pack pannunga; thayir, thengai potta items seekiram kettudum, adha kudukka vendaam.',
+    ta: 'ஆறிப்போறதுக்கு முன்னாடியே கொடுத்துடுங்க. பக்கத்துல இருக்கிற இல்லம் அல்லது உணவு பகிர்ற குழுகிட்ட முன்னாடியே பேசி நம்பர் வெச்சுக்கோங்க. ரெண்டு மணி நேரத்துக்குள்ள சுத்தமான பாக்ஸ்ல போடுங்க; தயிர், தேங்காய் போட்டது சீக்கிரம் கெட்டுடும், அதைக் கொடுக்க வேண்டாம்.' }
 ];
 
 const inLang = (k, lang) => (lang === 'ta' ? k.ta : lang === 'tanglish' ? k.tl : k.en);
@@ -320,7 +324,7 @@ export const hints = (text, lang, n = 3) => match(text).slice(0, n).map(k => '- 
 const NEXT = [
   ['choosemahal', 'Choose a mahal', 'Mahal epdi choose panradhu', 'மஹால் எப்படித் தேர்வு செய்வது'], ['tiffin', 'Morning tiffin ideas', 'Tiffin enna podalam', 'காலை டிபன் என்ன போடலாம்'],
   ['photo', 'Photo tips', 'Photo tips sollunga', 'போட்டோ டிப்ஸ்'], ['agreement', 'What to get in writing', 'Enna ezhudhi vaanganum', 'என்ன எழுதி வாங்கணும்'], ['functions', 'Explain the functions', 'Functions pathi sollunga', 'சடங்குகள் பற்றி சொல்லுங்க'],
-  ['rain', 'If it rains?', 'Mazhai vandha enna', 'மழை வந்தா என்ன'], ['timeline', 'When to buy what', 'Saree blouse eppo ready pannanum', 'புடவை பிளவுஸ் எப்போ'], ['foodqty', 'How much food?', 'Saapadu evlo per ku', 'சாப்பாடு மிச்சமானா என்ன'], ['person', 'Talk to a real person', 'Real person kitta pesanum', 'ஒருவரிடம் பேசணும்']
+  ['rain', 'If it rains?', 'Mazhai vandha enna', 'மழை வந்தா என்ன'], ['timeline', 'When to buy what', 'Saree blouse eppo ready pannanum', 'புடவை பிளவுஸ் எப்போ'], ['foodqty', 'How much food to cook?', 'Evlo per ku samaikkanum', 'எத்தனை பேருக்குச் சமைக்கணும்'], ['person', 'Talk to a real person', 'Real person kitta pesanum', 'ஒருவரிடம் பேசணும்']
 ];
 const nextChips = (k, lang) => { const col = lang === 'ta' ? 3 : lang === 'tanglish' ? 2 : 1, from = K.indexOf(k) % NEXT.length, l = [...NEXT.slice(from), ...NEXT.slice(0, from)].filter(n => n[0] !== k.id); return l.slice(0, 3).map(n => n[col]); };
 const card = (k, lang) => ({ reply: inLang(k, lang), services: k.svc ? [k.svc] : [], functions: k.fn ? [k.fn] : [], chips: nextChips(k, lang), intent: k.intent || (k.id === 'price' ? 'cost' : 'none'), facts: {}, memory: '', ready: k.id });
@@ -343,10 +347,32 @@ const OWN_OPENING = /^(remarry|widowrole|loss|period|fight|parentsno|ourway|low|
 const CALM = /^(soon|mainthings|timeline|rain|elders|budget|jewels|trust|crowd)$/; // "don't worry" only where it sounds natural
 export const byWords = (text) => match(text).slice(0, 4).map(k => k.id);
 export const MENU = K.map(k => k.id + ': ' + k.about).join('\n');
+/* asked about the same thing twice in a row: a second, different answer */
+const MORE = {
+  parentsno: ['Give him some time, and don’t argue in anger. Write him a letter, or ask your mother, aunt or his friend to talk for you. Show him small things: the job, the family, the respect your partner has for him. Many fathers soften after a few weeks.',
+    'Appa ku konjam time kudunga, kovathula vaadhaadam pannaadheenga. Avaruku oru letter ezhudhunga, illa amma, athai, avar friend moolama pesunga. Avanga velai, kudumbam, ungala epdi madhikkaraanga nu konjam konjama puriya vainga. Niraya appa konja vaarathula manasu maariruvaanga.',
+    'அப்பாவுக்குக் கொஞ்சம் நேரம் கொடுங்க, கோபத்துல வாதாடாதீங்க. அவருக்கு ஒரு கடிதம் எழுதுங்க, இல்லை அம்மா, அத்தை, அவர் நண்பர் மூலமா பேசுங்க. அவங்க வேலை, குடும்பம், உங்களை எப்படி மதிக்கிறாங்கன்னு கொஞ்சம் கொஞ்சமா புரிய வையுங்க. நிறைய அப்பாக்கள் கொஞ்ச வாரத்துல மனசு மாறிடுவாங்க.'],
+  number: ['Only the Vivaha team sees it first. They may give it to a wedding vendor who can help you, and it is never sold. If you don’t want calls, don’t leave a number: you can keep chatting here.',
+    'Mudhalla Vivaha team mattum dhaan paappaanga. Ungaluku udhavakoodiya vendor kitta kudukkalaam, aana vikka maattom. Call vendaam na number podaadheenga, inga chat la ye kekkalaam.',
+    'முதல்ல Vivaha குழு மட்டும்தான் பார்ப்பாங்க. உங்களுக்கு உதவக்கூடிய வெண்டர்கிட்ட கொடுக்கலாம், ஆனா விக்க மாட்டோம். போன் வேண்டாம்னா நம்பர் போடாதீங்க, இங்க சாட்லயே கேட்கலாம்.'],
+  trust: ['Check us like you would check anyone: see real photos of recent work, talk to a family who used that vendor, and read the paper before you sign. If anything feels wrong, say no. The first meeting is free either way.',
+    'Yaara irundhaalum check panra maadhiri engalayum check pannunga: samibathula senja velai oda photo paarunga, andha vendor ah use panna kudumbathu kitta pesunga, padichitu sign pannunga. Edhavadhu sari illa na vendaam nu sollunga.',
+    'யாரா இருந்தாலும் பார்க்கிற மாதிரி எங்களையும் சோதிச்சுப் பாருங்க: சமீபத்துல செஞ்ச வேலையோட போட்டோ பாருங்க, அந்த வெண்டரை வெச்சுப் பண்ண குடும்பத்துகிட்ட பேசுங்க, படிச்சுட்டுக் கையெழுத்துப் போடுங்க. ஏதாவது சரியில்லைன்னா வேண்டாம்னு சொல்லுங்க.'],
+  compare: ['I understand you want one figure. Tell me the stage size, fresh or artificial flowers, and the hall, and I’ll pass it to the team so the quote comes ready for your free meeting.',
+    'Oru number venum nu puriyudhu. Stage size, nija poo ah illa artificial ah, endha mahal nu sollunga, team kitta kudutha free meeting ku munnadiye quote ready pannuvaanga.',
+    'ஒரு நம்பர் வேணும்னு புரியுது. மேடை அளவு, நிஜப் பூவா இல்லை செயற்கைப் பூவா, எந்த மஹால்னு சொல்லுங்க, அதை வெச்சுக் குழு சரியான விலை சொல்வாங்க.'],
+  fight: ['Don’t try to win today. Take one day off from wedding talk, then sit with just two people, one from each side. Agree on one thing and stop there.',
+    'Innaike mudikkanum nu illa. Oru naal kalyana pechu ve vendaam, apram rendu veetla irundhu oruthar oruthar mattum ukkaandhu pesunga. Oru vishayam mattum mudivu panni niruthunga.',
+    'இன்னைக்கே முடிக்கணும்னு இல்லை. ஒரு நாள் கல்யாணப் பேச்சே வேண்டாம், அப்புறம் ரெண்டு வீட்ல இருந்தும் ஒருத்தர் ஒருத்தர் மட்டும் உக்காந்து பேசுங்க. ஒரு விஷயம் மட்டும் முடிவு பண்ணி நிறுத்துங்க.']
+};
+MORE.price = MORE.compare;
+const second = (k, lang) => MORE[k.id]?.[lang === 'ta' ? 2 : lang === 'tanglish' ? 1 : 0];
 /* ids from the small model to one written answer. Two topics are joined; anything else is left to the AI */
 export const chosen = (ids, feeling, lang, last = '') => {
-  const ks = [...new Set([].concat(ids || []))].map(id => K.find(k => k.id === id)).filter(Boolean); if (!ks.length || ks.length > 2) return null;
-  const texts = ks.map(k => inLang(k, lang)).filter(t => !last.includes(t)); if (texts.length < ks.length) return null; // said already
+  const ks = [...new Set([].concat(ids || []))].map(id => K.find(k => k.id === id)).filter(Boolean); if (!ks.length) return null;
+  if (ks.length > 2) ks.length = 1; // the best one is first
+  if (ks.length === 1 && last.includes(inLang(ks[0], lang))) { const t = second(ks[0], lang); return t ? { ...card(ks[0], lang), reply: t } : null; }
+  const texts = ks.map(k => inLang(k, lang)).filter(t => !last.includes(t)); // not the same words twice
   const out = card(ks[0], lang), open = ks.some(k => OWN_OPENING.test(k.id)) ? '' : (feeling !== 'worried' || CALM.test(ks[0].id)) && OPEN[feeling]?.[lang] || '';
   return { ...out, reply: open + texts.join('\n\n') };
 };

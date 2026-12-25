@@ -58,7 +58,9 @@ test('written answers are safe, in the right language and used only for plain qu
 test('a topic picked by the small model becomes our own words', () => {
   const a = chosen(['elders'], 'worried', 'ta'); assert.ok(a.reply.startsWith('பயப்பட வேண்டாம்')); assert.ok(!wrongLang(a.reply, 'ta'));
   assert.equal(chosen(['elders'], 'none', 'ta', a.reply), null); // said already: the AI answers
-  assert.equal(chosen(['made-up'], 'none', 'ta'), null); assert.equal(chosen([], 'none', 'ta'), null); assert.equal(chosen(['rain', 'loan', 'trust'], 'none', 'ta'), null);
+  assert.equal(chosen(['made-up'], 'none', 'ta'), null); assert.equal(chosen([], 'none', 'ta'), null); assert.equal(chosen(['rain', 'loan', 'trust'], 'none', 'ta').ready, 'rain');
+  const b = chosen(['parentsno'], 'none', 'tanglish'), c = chosen(['parentsno'], 'none', 'tanglish', b.reply); assert.ok(c.reply && c.reply !== b.reply); // asked twice: a new answer
+ 
   assert.equal(chosen(['person'], 'none', 'tanglish').intent, 'person');
   assert.equal(new Set(topics.map(k => k.id)).size, topics.length); assert.ok(topics.every(k => k.about));
 });
