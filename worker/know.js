@@ -118,7 +118,7 @@ const K = [
     en: 'Yes, she should be there. Many families now ask the mother to bless the couple and stand on stage, whether her husband is alive or not. Tell your priest and elders before the day, so nobody says a hurtful word.',
     tl: 'Kandippa avanga irukkanum. Ippo niraya kudumbathula appa illanaalum amma dhaan mela ninnu aasirvadham pannuvaanga. Munnadiye iyer kitta um periyavanga kitta um sollidunga, andha naal yaarum manasu novara maadhiri pesa maattaanga.',
     ta: 'கண்டிப்பா அவங்க இருக்கணும். இப்போ நிறைய குடும்பத்துல அப்பா இல்லைன்னாலும் அம்மாதான் மேடையில நின்னு ஆசீர்வாதம் பண்றாங்க. முன்னாடியே ஐயர்கிட்டயும் பெரியவங்ககிட்டயும் சொல்லிடுங்க, அன்னைக்கு யாரும் மனசு நோகப் பேச மாட்டாங்க.' },
-  { id: 'loss', about: 'a death in the family before the wedding', re: /passed away|death in|\bdied\b|expired|irandhu|erandhu|thavari|postpon|thalli (vai|po)|இறந்து|தவறி|தள்ளி (வை|போ)/i, ask: null,
+  { id: 'loss', about: 'a death in the family before the wedding', re: /passed away|death in|\bdied\b|expired|irandhu|erandhu|thavari|postpon|thalli (vai|po)|இறந்து|தவறிட்டா|தவறிப்போ|தள்ளி (வை|போ)/i, ask: null,
     en: 'I’m so sorry for your loss. Take the time you need. Ask your priest and elders how long your family usually waits, then call the mahal first, and food and photos next, to move the date; most agree if you tell them early and in writing.',
     tl: 'Kekka romba kashtama irukku. Mudhalla neenga neram edutthukonga. Unga kudumbathula evlo naal wait pannuvaanga nu iyer, periyavanga kitta kelunga; apram mahal, food, photo nu ovvoruthar kitta um seekirame date maatha pesunga, ezhudhi vaangikonga.',
     ta: 'கேட்க ரொம்பக் கஷ்டமா இருக்கு. முதல்ல நீங்க நேரம் எடுத்துக்கோங்க. உங்க குடும்பத்துல எத்தனை நாள் காத்திருப்பாங்கன்னு ஐயர், பெரியவங்ககிட்ட கேளுங்க; அப்புறம் மஹால், சாப்பாடு, போட்டோன்னு ஒவ்வொருத்தர்கிட்டயும் சீக்கிரமே தேதி மாத்தப் பேசுங்க, எழுதி வாங்கிக்கோங்க.' },
@@ -291,7 +291,7 @@ const K = [
     tl: 'Konjam kudichirundhaalum vandi otta koodadhu, dhooram kammi na kooda. Munnadiye driver illa cab book pannunga. Function la sarakku venumna mudhalla mahal la kelunga: niraya idathula vida maattaanga, permit um thevai padum.',
     ta: 'கொஞ்சம் குடிச்சிருந்தாலும் வண்டி ஓட்டக் கூடாது, தூரம் கம்மின்னாலும். முன்னாடியே டிரைவர் அல்லது கேப் புக் பண்ணுங்க. நிகழ்ச்சியில மது வேணும்னா முதல்ல மஹால்ல கேளுங்க: நிறைய இடத்துல விட மாட்டாங்க, அனுமதியும் தேவைப்படும்.' },
   { id: 'samesex', about: 'two men or two women marrying', re: /two (men|women|grooms|brides)|\bgay\b|lesbian|lgbt|same[- ]sex|without a bride/i, ask: null,
-    en: 'You are welcome, and you will be treated like every couple. Indian law does not register same-sex marriages at present, so ask a lawyer about papers like wills and nominations. A celebration is fine. For garlands, walk in from both sides and garland each other at the same moment.',
+    en: 'You are welcome, and you will be treated like every couple. Indian law does not register same-sex marriages at present, so ask a lawyer about papers like wills and nominations. A celebration is fine. For garlands, walk in from both sides and garland each other at the same moment. Either of you can tie the thali, or both.',
     tl: 'Ungala ella jodi maadhiriye dhaan nadathuvom, vaanga. India la same-sex marriage ah ippo register panna mudiyaadhu, papers pathi lawyer kitta kelunga. Celebration thaaraalama pannalam, rendu perum orae nerathula maalai maathikalam.',
     ta: 'உங்களை எல்லா ஜோடி மாதிரியேதான் நடத்துவோம், வாங்க. இந்தியாவுல ஒரே பாலினத் திருமணத்தை இப்போ பதிவு பண்ண முடியாது, ஆவணம் பத்தி வக்கீல்கிட்ட கேளுங்க. கொண்டாட்டம் தாராளமா பண்ணலாம், ரெண்டு பேரும் ஒரே நேரத்துல மாலை மாத்திக்கலாம்.' },
   { id: 'body', about: 'worried about weight or body shape, which saree suits', svc: 'beauty-0', re: /\bfat\b|\bslim|weight|body shape|gundu|olliya|குண்டு|ஒல்லி/i, ask: null,
@@ -385,7 +385,23 @@ const K = [
   { id: 'exfamily', about: 'invite an ex-husband, ex-wife or their family', re: /\bex\b|old husband|pazhaya (kanavar|husband|purushan)|முன்னாள் கணவ/i, ask: null,
     en: 'No, you don’t have to. Invite only people who make you feel at peace. If you have a child who wants them there, talk it over with your partner first and keep it to one or two people.',
     tl: 'Koopidanum nu kattaayam illa. Unga manasuku amaidhi tharavangala mattum koopidunga. Kuzhandhai aasai patta, mudhalla unga thunai kitta pesi, onnu rendu per mattum koopidalam.',
-    ta: 'கூப்பிடணும்னு கட்டாயம் இல்லை. உங்க மனசுக்கு அமைதி தர்றவங்களை மட்டும் கூப்பிடுங்க. குழந்தை ஆசைப்பட்டா, முதல்ல உங்க துணைகிட்ட பேசி, ஒண்ணு ரெண்டு பேர் மட்டும் கூப்பிடலாம்.' }
+    ta: 'கூப்பிடணும்னு கட்டாயம் இல்லை. உங்க மனசுக்கு அமைதி தர்றவங்களை மட்டும் கூப்பிடுங்க. குழந்தை ஆசைப்பட்டா, முதல்ல உங்க துணைகிட்ட பேசி, ஒண்ணு ரெண்டு பேர் மட்டும் கூப்பிடலாம்.' },
+  { id: 'skin', about: 'acne, pimples or dull skin before the wedding', svc: 'beauty-0', re: /acne|pimple|\bskin (problem|care)|முகப்பரு|pimples/i, ask: null,
+    en: 'Please don’t cancel the photos: good makeup and soft light cover this well, and you will want them later. See a skin doctor this week, don’t try any new cream or facial now, and do a makeup trial 10 days before.',
+    tl: 'Photo ah cancel pannaadheenga, nalla makeup um light um idha azhaga maraikkum. Indha vaaram skin doctor ah paarunga, pudhu cream, facial edhuvum ippo vendaam. 10 naal munnadi makeup trial pannunga.',
+    ta: 'போட்டோவை கேன்சல் பண்ணாதீங்க, நல்ல மேக்கப்பும் லைட்டும் இதை அழகா மறைக்கும். இந்த வாரம் தோல் டாக்டரைப் பாருங்க, புது கிரீம், ஃபேஷியல் எதுவும் இப்போ வேண்டாம். 10 நாள் முன்னாடி மேக்கப் ட்ரையல் பண்ணுங்க.' },
+  { id: 'height', about: 'height difference between the couple', svc: 'photo-0', re: /(shorter|taller|height).{0,30}(bride|groom|than|difference|her|him)|kullam|குள்ளம்/i, ask: null,
+    en: 'Nothing is wrong with it, plenty of happy couples look like this. Sit together, walk, or stand on different steps, and ask for close shots of your faces and hands. Tell the photographer not to hide it, just to catch you two laughing.',
+    tl: 'Idhula thappe illa, niraya jodi ippadi dhaan irukkaanga. Serndhu ukkaandhu, nadandhu, padikkattula ninnu edukka sollunga, mugam kai close shot um nalla irukkum. Photographer kitta sirikkara nerathula edukka sollunga.',
+    ta: 'இதுல தப்பே இல்லை, நிறைய ஜோடி இப்படித்தான் இருக்காங்க. சேர்ந்து உக்காந்து, நடந்து, படிக்கட்டுல நின்னு எடுக்கச் சொல்லுங்க, முகம், கை க்ளோஸ் ஷாட்டும் நல்லா இருக்கும். சிரிக்கிற நேரத்துல எடுக்கச் சொல்லுங்க.' },
+  { id: 'lateartist', about: 'makeup artist, priest or photographer comes late on the day', re: /(makeup|iyer|photographer|parlou?r).{0,25}(late|delay)|லேட்டா வந்த/i, ask: null,
+    en: 'Ask them to reach one hour earlier than you really need them, and send a car if the muhurtham is before 7. Call the evening before and again when they start. Keep one cousin ready who can do simple makeup, so the muhurtham never waits.',
+    tl: 'Unmaiya thevaiyaana nerathuku oru mani munnadiye vara sollunga, muhurtham 7 ku munnadi na car anuppunga. Mudhal naal saayangalamum, kelambum bodhum call pannunga. Simple makeup theriyara oru cousin ready ah irukkattum, muhurtham kaathirukka koodadhu.',
+    ta: 'உண்மையா தேவையான நேரத்துக்கு ஒரு மணி முன்னாடியே வரச் சொல்லுங்க, முகூர்த்தம் 7 மணிக்கு முன்னாடின்னா கார் அனுப்புங்க. முதல் நாள் சாயங்காலமும், கிளம்பும்போதும் கூப்பிடுங்க. எளிமையா மேக்கப் போடத் தெரிஞ்ச சொந்தக்காரங்க ஒருத்தர் தயாரா இருக்கட்டும்.' },
+  { id: 'jewelhow', about: 'how much jewellery to give the bride', re: /(evlo|how much|ethana).{0,20}(nagai|jewel|gold|pavun|sovereign)|(nagai|pavun).{0,15}(evlo|ethana)|(எவ்வளவு|எத்தனை).{0,10}(நகை|பவுன்)/i, ask: null,
+    en: 'There is no fixed amount. Give only what you can without a loan, and only because you want to. If the other family asks for a certain amount, that is dowry and it is against the law: you can call 181.',
+    tl: 'Ivlo dhaan nu oru kanakku illa. Kadan vaangaama unga aasaikku mudinjadhu mattum podunga. Avanga ivlo venum nu ketta adhu varadhatchanai, sattapadi thappu: 181 ku call pannalam.',
+    ta: 'இவ்வளவுதான்னு ஒரு கணக்கு இல்லை. கடன் வாங்காம, உங்க ஆசைக்கு முடிஞ்சது மட்டும் போடுங்க. அவங்க இவ்வளவு வேணும்னு கேட்டா அது வரதட்சணை, சட்டப்படி தப்பு: 181-க்கு கூப்பிடலாம்.' }
 ];
 
 const inLang = (k, lang) => (lang === 'ta' ? k.ta : lang === 'tanglish' ? k.tl : k.en);
@@ -406,7 +422,10 @@ export const ready = (text, lang, last = '') => {
   const hit = K.filter(k => k.ask && k.ask.test(text)); if (hit.length !== 1) return null; // two topics at once: the AI answers
   const k = hit[0]; return inLang(k, lang) === last ? null : card(k, lang);
 };
-export const spare = (text, lang) => { const k = match(text)[0]; return k ? card(k, lang) : null; };
+export const spare = (text, lang) => { const l = match(text).filter(k => !/^(loss|price|start)$/.test(k.id)); return l.length === 1 ? card(l[0], lang) : null; }; // two or more: too unsure
+/* Tamil and Tanglish, and nothing fits: say so. Better than a wrong answer or an error */
+const UNSURE = { tanglish: 'Idhu pathi naan uruthiya solla mudiyala, thappa solla virumbala. Konjam vera maadhiri kelunga, illa Vivaha team kitta kekkalam: "Real person kitta pesanum" nu thottu paarunga.', ta: 'இதைப் பத்தி எனக்கு உறுதியா தெரியலை, தப்பா சொல்ல விரும்பலை. கொஞ்சம் வேற மாதிரி கேளுங்க, இல்லை Vivaha குழுகிட்ட கேட்கலாம்: "ஒருவரிடம் பேசணும்"னு தொட்டுப் பாருங்க.' };
+export const unsure = (lang) => UNSURE[lang] ? { reply: UNSURE[lang], services: [], functions: [], chips: [NEXT[8], NEXT[0], NEXT[4]].map(n => n[lang === 'ta' ? 3 : 2]), intent: 'none', facts: {}, memory: '', ready: 'unsure' } : null;
 export const topics = K;
 
 /* ---- choosing by meaning: a small, quick model only names the topic, the words are ours ---- */

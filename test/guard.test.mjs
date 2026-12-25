@@ -53,7 +53,8 @@ test('written answers are safe, in the right language and used only for plain qu
   assert.equal(ready('what is nalangu', 'en'), null);
   const a = ready('nalangu na enna', 'tanglish'); assert.equal(ready('nalangu na enna', 'tanglish', a.reply), null); // not the same words twice
   assert.match(hints('Is it legal here?', 'en', 3, 'We are two men and want a celebration'), /does not register same-sex/);
-  assert.match(hints('will the DJ play till late night', 'en'), /10 at night/); assert.equal(spare('hmm', 'ta'), null);
+  assert.match(hints('will the DJ play till late night', 'en'), /10 at night/); assert.equal(spare('hmm', 'ta'), null); assert.equal(spare('லேட்டா வந்தா முகூர்த்தம் தவறிடுமே', 'ta').ready, 'lateartist'); // not the answer for a death
+  
 });
 
 test('a topic picked by the small model becomes our own words', () => {
@@ -114,7 +115,7 @@ test('the whole chat, with a pretend AI', async (t) => {
   let a = await ask('photo evlo aagum'); assert.equal(a.reply, 'Candid photos feel natural.'); assert.ok(a.id > 0); assert.equal((await app.lead('couple-1')).wedding_date, '');
   assert.match(sent.at(-1).messages[0].content, /TODAY is \w+day/);
 
-  const n0 = sent.length; next = [new Response('{}', { status: 429 })]; a = await ask('romba nalla idea sollunga'); assert.equal(a.error, 'ai'); assert.equal(sent.length, n0 + 1); // no small model for Tanglish
+  const n0 = sent.length; next = [new Response('{}', { status: 429 })]; a = await ask('romba nalla idea sollunga'); assert.match(a.reply, /uruthiya solla mudiyala/); assert.equal(sent.length, n0 + 1); // the AI is down and nothing fits: honest, not an error
   pick = { topics: ['elders'], feeling: 'worried', safety: 'none', facts: { guests: '300' } }; const n1 = sent.length; a = await ask('enga paatti ku mutti vali, 300 per varuvaanga, enna panradhu', 'couple-2');
   assert.match(a.reply, /^Bayapada vendaam.*ramp/); assert.equal(sent.length, n1); assert.equal((await app.lead('couple-2')).guests, '300'); // our words, their facts, no big model
   pick = null; next = [{ reply: 'Unga paatti ku munnadi chair podunga.', chips: [] }]; a = await ask('paatti ku vera enna pannalam', 'couple-2'); assert.match(a.reply, /munnadi chair/); pick = { topics: [] };

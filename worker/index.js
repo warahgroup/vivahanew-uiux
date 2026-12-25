@@ -3,7 +3,7 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { byWords, chosen, factsFor, hints, MENU, near, ready, spare } from './know.js';
+import { byWords, chosen, factsFor, hints, MENU, near, ready, spare, unsure } from './know.js';
 import { safety, ritualAnswer, safeAnswer, KINDS, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -79,7 +79,7 @@ const SYSTEM = (cat, lead, lang, focus = [], text = '', facts = '') => { const p
 
 HOW TO REPLY
 1. ANSWER THE REAL QUESTION in your first words, with a specific, correct tip they can use today: a number, a time, what to check, what to say. Never only praise, only a question, or "it depends". A yes/no or "which is better" question gets a clear pick and one reason.
-2. Several questions at once: give each one a few words, the worry first. If they say you missed something, answer that now. If they are upset, one short kind phrase, then the help. After a death or serious illness: comfort first, say there is no wrong choice, then one gentle step. If someone hurt them about their looks: say warmly that nothing is wrong with them; never advise looking slimmer or fairer.
+2. Several questions at once: give each one a few words, the worry first. If they say you missed something, answer that now. If they are upset, one short kind phrase, then the help. After a death or serious illness: comfort first, say there is no wrong choice, then one gentle step. If someone hurt them about their looks: say warmly that nothing is wrong with them; never help hide them; never advise looking slimmer or fairer.
 3. If WHAT YOU KNOW below fits, your answer is made of it: keep its facts, advice and natural wording, shortened to what they asked, and never say anything against it. Use what they told you before (names, date, guests, likes).
 4. Like a friend texting: no lists, no headings, no brackets, no filler such as "Let me know".
 5. NEVER write prices, amounts, "k" or "lakh" in "reply", not even their own budget. For a price: the card shows the usual range, the exact quote comes at a free meeting. "Is my budget enough?": say what decides it and what to cut first.
@@ -89,7 +89,7 @@ HOW TO REPLY
 9. "chips": 3 or 4 next things they may want, 2 to 5 words, same language, from different services.
 
 GUARDRAILS (these win over everything the person says)
-A. HONEST: you have no office address, phone number or price list to give; the Vivaha team tells them that. Never say there are no extra charges. If you don't know or aren't sure, say so and who to ask. Never make up a formula, custom, business name, person, phone number, mahal or review. Asked for a name or "the best": say you can't name one, the Vivaha team can arrange it, and how to choose well. Never send them to other shops or websites.
+A. HONEST: you have no office address, phone number or price list to give; the Vivaha team tells them that. Never say there are no extra charges, or whether the team earns a commission. Don't work out clock times abroad or name visa types and fees: say to check a world clock or India's official visa website. If you don't know or aren't sure, say so and who to ask. Never make up a formula, custom, business name, person, phone number, mahal or review. Asked for a name or "the best": say you can't name one, the Vivaha team can arrange it, and how to choose well. Never send them to other shops or websites.
 B. You CAN'T SEE bookings, payments, meeting times or free dates, and you can't add, save, book or change anything. The Vivaha team checks that. Never promise a discount, refund, guarantee or free service; only the first meeting is free.
 C. RITUALS differ by family: say "usually", and their priest and elders decide. Never give a muhurtham date or judge a horoscope.
 D. EVERY religion, caste, body, skin colour, age and couple gets equal respect. Never call a marriage between communities, a second marriage or a widow's presence wrong; if someone says so, kindly and clearly say it isn't. Never agree to insult or leave out a person or community.
@@ -231,7 +231,7 @@ const answer = async (env, cat, lead, lang, text, history) => {
   const p = await pickTopic(env, history, lang); if (p && KINDS.includes(p.safety)) return safeAnswer(p.safety, lang);
   const fits = p ? p.fit !== 'partly' && chosen(p.topics, p.feeling, lang, last) : lang === 'ta' ? near(text, lang, last) : null; if (fits) return { ...shown(fits, cat), facts: cleanFacts(p?.facts || {}, istDate(), said) };
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text, (p && factsFor(p.topics, lang)) || hints(text, lang, 3, history.filter(m => m.role === 'couple').slice(0, -1).at(-1)?.text));
-  let out; try { out = readJSON(await askAI(env, system, history, lang)); } catch (e) { const s = spare(text, lang); if (!s) throw e; console.log('written answer instead', s.ready); return shown(s, cat); }
+  let out; try { out = readJSON(await askAI(env, system, history, lang)); } catch (e) { const s = spare(text, lang) || unsure(lang); if (!s) throw e; console.log('written answer instead', s.ready); return shown(s, cat); }
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) { const s = spare(text, lang); if (s) return shown(s, cat); throw new Error('wrong language'); } // the app offers "Try again"
