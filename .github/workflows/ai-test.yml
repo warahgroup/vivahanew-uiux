@@ -13,6 +13,9 @@ on:
       model:
         description: "Ask this model first (empty = the usual one)"
         default: ""
+      nopick:
+        description: "1 = let the AI write everything, without our written answers"
+        default: ""
   push:
     branches: ["claude/**"]
     paths: ["worker/**", "test/**", "js/data.js", ".github/workflows/ai-test.yml"]
@@ -54,11 +57,9 @@ jobs:
     timeout-minutes: 25
     strategy: # one customer at a time: the AI plan allows only a few questions a minute
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         customer: ${{ fromJSON(inputs.customers || '["f1 f3 f4 f5 f8 f11"]') }}
-        model: ["@cf/google/gemma-4-26b-a4b-it", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"]
-        nopick: ["1"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -69,8 +70,8 @@ jobs:
         env:
           GROK_API: ${{ secrets.GROK_API }}
           CUSTOMER: ${{ matrix.customer }}
-          AI_MODEL: ${{ inputs.model || matrix.model }}
-          NO_PICK: ${{ inputs.nopick || matrix.nopick }}
+          AI_MODEL: ${{ inputs.model }}
+          NO_PICK: ${{ inputs.nopick }}
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # only to ask Cloudflare's AI, as the live site does
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node test/ai/run.mjs $CUSTOMER # may hold several ids

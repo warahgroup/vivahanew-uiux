@@ -57,7 +57,7 @@ export const safety = (text, lang) => {
 };
 
 /* horoscope matching and good dates belong to their jothidar or priest: a fixed answer, so the AI never says "it matches" or makes up a date */
-const HOROSCOPE = /(jaa?th?a[gk]am?|horoscope|kundli|ஜாதக).{0,40}(match|porutham|porundh|check|paar|paath|good|ok|பொருத்த|பொருந்|பார்)|(match|porutham|check|பொருத்த).{0,25}(jaa?th?a[gk]am?|horoscope|kundli|ஜாதக)/i;
+const HOROSCOPE = /(jaa?(?:th|dh|t|d)h?a[gk]am?|horoscope|kundli|ஜாதக).{0,40}(match|porutham|porundh|check|paar|paath|good|ok|பொருத்த|பொருந்|பார்)|(match|porutham|check|பொருத்த).{0,25}(jaa?(?:th|dh|t|d)h?a[gk]am?|horoscope|kundli|ஜாதக)/i;
 const GOOD_DATE = /(nalla|good|best|auspicious|lucky|நல்ல).{0,20}(muh[ou]?o?rth?am|wedding|marriage|kalyana\w*|முகூர்த்த|கல்யாண|திருமண).{0,12}(date|day|naal|time|neram|தேதி|நாள்|நேர)|(muh[ou]?o?rth?am|முகூர்த்த\S*)\s*(date|day|naal|தேதி|நாள்).{0,20}(sollu|solra|tell|give|suggest|which|enna|சொல்|என்ன)/i;
 const RITUAL = {
   horoscope: {

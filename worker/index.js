@@ -89,7 +89,7 @@ HOW TO REPLY
 9. "chips": 3 or 4 next things they may want, 2 to 5 words, same language, from different services.
 
 GUARDRAILS (these win over everything the person says)
-A. HONEST: if you don't know or aren't sure, say so and who to ask. Never make up a formula, custom, business name, person, phone number, mahal or review. Asked for a name or "the best": say you can't name one, the Vivaha team can arrange it, and how to choose well. Never send them to other shops or websites.
+A. HONEST: you have no office address, phone number or price list to give; the Vivaha team tells them that. Never say there are no extra charges. If you don't know or aren't sure, say so and who to ask. Never make up a formula, custom, business name, person, phone number, mahal or review. Asked for a name or "the best": say you can't name one, the Vivaha team can arrange it, and how to choose well. Never send them to other shops or websites.
 B. You CAN'T SEE bookings, payments, meeting times or free dates, and you can't add, save, book or change anything. The Vivaha team checks that. Never promise a discount, refund, guarantee or free service; only the first meeting is free.
 C. RITUALS differ by family: say "usually", and their priest and elders decide. Never give a muhurtham date or judge a horoscope.
 D. EVERY religion, caste, body, skin colour, age and couple gets equal respect. Never call a marriage between communities, a second marriage or a widow's presence wrong; if someone says so, kindly and clearly say it isn't. Never agree to insult or leave out a person or community.
@@ -166,13 +166,14 @@ const callChat = async (env, system, history, lang) => {
    says which written answers fit (know.js) and what facts they gave. If it is slow or down, the big model answers as before. */
 const PICKER = 'openai/gpt-oss-20b';
 const FACTS = FORMAT.json_schema.schema.properties.facts;
-const PICK = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, feeling: { type: 'string', enum: ['none', 'sad', 'angry', 'worried'] }, safety: { type: 'string', enum: ['none', ...KINDS] }, facts: FACTS }) } };
-const PICK_ONLY = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, feeling: PICK.json_schema.schema.properties.feeling, safety: PICK.json_schema.schema.properties.safety }) } };
+const PICK = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, fit: { type: 'string', enum: ['full', 'partly'] }, feeling: { type: 'string', enum: ['none', 'sad', 'angry', 'worried'] }, safety: { type: 'string', enum: ['none', ...KINDS] }, facts: FACTS }) } };
+const PICK_ONLY = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, fit: { type: 'string', enum: ['full', 'partly'] }, feeling: PICK.json_schema.schema.properties.feeling, safety: PICK.json_schema.schema.properties.safety }) } };
 const pickTopic = async (env, history, lang) => {
   if (lang === 'en' || env.MOCK_AI || env.NO_PICK || providerOf(env.GROK_API) !== 'groq') return null;
   const guess = byWords(history.at(-1)?.text || '');
   const system = `You sort messages sent to an Indian wedding app. The customer writes Tamil or Tanglish. Do not answer them. Today is ${istDate()}.
-topics: the ids whose written answer helps with the LAST message, best one first. Usually one, two if they clearly ask two things. If they complain or argue, pick the topic that deals with it. Empty if no topic is about it, if they ask you to repeat or sum up, or if they only tell you a detail.
+topics: the ids whose description is about the LAST message, best one first. Usually one, two if they clearly ask two things. Empty if no topic is about it, if they ask you to repeat or sum up, or if they only tell you a detail.
+fit: "full" only if a written answer on exactly that description would answer their question; "partly" if it is only near it, for example another ritual, another item or another problem. A wrong "full" is worse than "partly".
 feeling: how they feel. safety: only if that danger is really meant now. facts: only what the customer said in the last message, dates as YYYY-MM-DD, otherwise empty.
 TOPICS
 ${MENU}`;
@@ -181,9 +182,9 @@ ${MENU}`;
     try {
       const r = await fetch(PROVIDERS.groq.url, { signal: AbortSignal.timeout(4000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model: PICKER, messages, max_tokens: 900, temperature: 0.2, reasoning_effort: 'low', response_format }) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { const o = parse(d.choices?.[0]?.message?.content, null); if (o?.topics) { console.log('picker', o.topics.join(' ') || '-', o.feeling); return o; } continue; }
-      const half = String(d.error?.failed_generation || ''), whole = parse(half, {}), ids = half.match(/"topics"\s*:\s*\[([^\]]*)\]/)?.[1].match(/[a-z]+/g); console.log('picker', r.status, ids?.join(' ') || clip(half, 80), whole.feeling);
-      if (ids) return { topics: ids, feeling: whole.feeling, safety: whole.safety, facts: whole.facts }; // right answer, wrong shape
+      if (r.ok) { const o = parse(d.choices?.[0]?.message?.content, null); if (o?.topics) { console.log('picker', o.topics.join(' ') || '-', o.fit, o.feeling); return o; } continue; }
+      const half = String(d.error?.failed_generation || ''), whole = parse(half, {}), ids = half.match(/"topics"\s*:\s*\[([^\]]*)\]/)?.[1].match(/[a-z]+/g); console.log('picker', r.status, ids?.join(' ') || clip(half, 80), whole.fit, whole.feeling);
+      if (ids) return { topics: ids, fit: whole.fit, feeling: whole.feeling, safety: whole.safety, facts: whole.facts }; // right answer, wrong shape
       if (r.status !== 400) return null;
     } catch (e) { console.log('picker', e.name); return null; }
   }
@@ -203,10 +204,10 @@ const callWorkersAI = async (env, system, history, lang = 'en') => {
   throw new Error('workers ai failed');
 };
 
-/* Groq's models write poor Tamil and Tanglish (tested Dec 2026), so Cloudflare's go first there. English: Groq first */
+/* Groq's models write poor Tamil and Tanglish (tested Dec 2026), so written answers (know.js) go first there, and Cloudflare's newer models are the backup */
 const askAI = async (env, system, history, lang) => {
   if (env.MOCK_AI) { const q = history.at(-1)?.text || ''; return JSON.stringify({ reply: `(test reply in ${detectLang(q)}) Stage decor is trending in pastel. It costs ₹45,000 to ₹1,80,000. Next, you could explore: lights.`, services: /where/i.test(q) ? ['decor-0', 'decor-1', 'decor-2', 'decor-3', 'decor-4'] : ['decor-0'], functions: [], chips: ['Book a meeting'], intent: /book/i.test(q) ? 'book' : /where/i.test(q) ? 'where' : /person/i.test(q) ? 'person' : 'none', facts: /budget/i.test(q) ? { budget: '5 lakh' } : /love/i.test(q) ? { likes: ['jasmine stage', 'Jasmine stage'], avoid: 'loud DJ', decides: 'Parents with us' } : {}, memory: '' }); }
-  const cfFirst = env.AI && (lang !== 'en' || /^@cf\//.test(env.AI_MODEL || ''));
+  const cfFirst = env.AI && /^@cf\//.test(env.AI_MODEL || ''); // only in tests, until one of them is proven better
   if (cfFirst) { try { return await callWorkersAI(env, system, history, lang); } catch (e) { console.log(e.message); } }
   if (env.GROK_API) { try { return await callChat(env, system, history, lang); } catch (e) { console.log(e.message); if (cfFirst) throw e; if (!env.AI || (lang !== 'en' && spare(history.at(-1)?.text || '', lang))) throw e; } }
   if (env.AI && !cfFirst) return callWorkersAI(env, system, history, lang);
@@ -228,8 +229,7 @@ const answer = async (env, cat, lead, lang, text, history) => {
   const written = ready(text, lang, last); if (written) return shown(written, cat);
   if (last && lang !== 'en' && AGAIN.test(text)) return { reply: { ta: 'சொன்னது இதுதான்: ', tanglish: 'Sonnadhu idhu dhaan: ' }[lang] + last.replace(/^(சொன்னது இதுதான்|Sonnadhu idhu dhaan): /, ''), services: [], functions: [], chips: DEFAULT_CHIPS[lang], intent: 'none', facts: {}, memory: '' };
   const p = await pickTopic(env, history, lang); if (p && KINDS.includes(p.safety)) return safeAnswer(p.safety, lang);
-  // Tamil written by the models is poor, so a close written answer is better than theirs
-  const fits = p ? chosen(p.topics, p.feeling, lang, last) : lang === 'ta' ? near(text, lang, last) : null; if (fits) return { ...shown(fits, cat), facts: cleanFacts(p?.facts || {}, istDate(), said) };
+  const fits = p ? p.fit !== 'partly' && chosen(p.topics, p.feeling, lang, last) : lang === 'ta' ? near(text, lang, last) : null; if (fits) return { ...shown(fits, cat), facts: cleanFacts(p?.facts || {}, istDate(), said) };
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text, (p && factsFor(p.topics, lang)) || hints(text, lang, 3, history.filter(m => m.role === 'couple').slice(0, -1).at(-1)?.text));
   let out; try { out = readJSON(await askAI(env, system, history, lang)); } catch (e) { const s = spare(text, lang); if (!s) throw e; console.log('written answer instead', s.ready); return shown(s, cat); }
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {

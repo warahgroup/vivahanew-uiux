@@ -4,7 +4,7 @@ const TANGLISH = /\b(enna|ennaku|enaku|enakku|epdi|eppadi|epo|eppo|evlo|evvalavu
 const STRONG = /\b(enna|epdi|eppadi|evlo|venum|irukku|iruku|illa|panna|romba|nalla|semma|theriyum|kudunga|kodunga|mudiyuma|unga|namma|neenga|konjam|thaan|dhaan|pathi|venuma|iruka|panrom|solren|vandhu|vanthu)\b/i;
 
 /* verb endings that only Tamil has: panniten, sollunga, vaanganum, kidaikuma, paakalam */
-const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama|vendaam|vendam|enaku|enakku|kitta|appo|sonna\w*|adhanaala|raathiri|kidaik\w*|podal\w*|nethu|innum|veetla|veetu|kaaranga|anupp\w*|solreenga|panreenga)\b/i;
+const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama|vendaam|vendam|enaku|enakku|kitta|appo|sonna\w*|adhanaala|raathiri|kidaik\w*|podal\w*|nethu|innum|veetla|veetu|kaaranga|anupp\w*|solreenga|panreenga|rendu|irukkaa?|ennala|yaaravadhu|koopid\w*|solli|mudiyala|adhuku|idhula)\b/i;
 export const detectLang = (t = '') => {
   if (/[஀-௿]/.test(t)) return 'ta';
   const hits = (String(t).match(TANGLISH) || []).length;
