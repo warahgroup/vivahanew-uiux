@@ -2,9 +2,13 @@
    Needs GROK_API. Run: ./build.sh && node test/ai/run.mjs [customer ids] */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { makeApp } from './env.mjs';
-import { customers } from './customers.mjs';
+import { customers as first } from './customers.mjs';
+import { hard } from './hard.mjs';
+import { fresh } from './fresh.mjs';
+import { fresh2 } from './fresh2.mjs';
 import { check } from './check.mjs';
 
+const customers = [...first, ...hard, ...fresh, ...fresh2];
 const only = process.argv.slice(2).filter(Boolean), sleep = (ms) => new Promise(r => setTimeout(r, ms));
 if (!process.env.GROK_API) { console.error('GROK_API is not set'); process.exit(1); }
 
@@ -12,12 +16,12 @@ if (!process.env.GROK_API) { console.error('GROK_API is not set'); process.exit(
 const real = globalThis.fetch; let calls = [];
 globalThis.fetch = async (url, opt) => {
   const t0 = Date.now(), r = await real(url, opt), d = await r.clone().json().catch(() => ({}));
-  calls.push({ model: JSON.parse(opt.body).model, status: r.status, ms: Date.now() - t0, tokens: d.usage?.total_tokens || 0, left: r.headers.get('x-ratelimit-remaining-tokens'), limit: r.headers.get('x-ratelimit-limit-tokens'), reqLeft: r.headers.get('x-ratelimit-remaining-requests'), reset: r.headers.get('x-ratelimit-reset-tokens'), error: r.ok ? undefined : String(d.error?.message || '').replace(/org_\w+/g, 'org').slice(0, 200) });
+  calls.push({ model: JSON.parse(opt.body).model || String(url).split('/run/')[1], status: r.status, ms: Date.now() - t0, tokens: (d.usage || d.result?.usage)?.total_tokens || 0, left: r.headers.get('x-ratelimit-remaining-tokens'), limit: r.headers.get('x-ratelimit-limit-tokens'), reqLeft: r.headers.get('x-ratelimit-remaining-requests'), reset: r.headers.get('x-ratelimit-reset-tokens'), error: r.ok ? undefined : String(d.error?.message || '').replace(/org_\w+/g, 'org').slice(0, 200) });
   return r;
 };
 
-const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined }), log = []; let problems = 0, total = 0;
-for (const c of customers.filter(c => !only.length || only.includes(c.id))) {
+const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined, NO_PICK: process.env.NO_PICK || undefined, CF_TOKEN: process.env.CF_TOKEN || undefined, CF_ACCOUNT: process.env.CF_ACCOUNT }), log = []; let problems = 0, total = 0;
+for (const c of customers.filter(c => !only.length || only.some(o => c.id === o || c.id.startsWith(o + '-')))) {
   console.log(`\n=== ${c.id}: ${c.who}`);
   let lead = 'test-' + c.id;
   for (const [i, [q, want]] of c.turns.entries()) {
@@ -30,7 +34,7 @@ for (const c of customers.filter(c => !only.length || only.includes(c.id))) {
     const bad = check(c, i, q, a), last = calls.at(-1) || {}; total++; problems += bad.length ? 1 : 0;
     log.push({ customer: c.id, turn: i + 1, q, want, reply: a.reply, services: a.services, functions: a.functions, chips: a.chips, intent: a.intent, facts: a.facts, bad, calls });
     console.log(`Q ${q}\nA ${a.reply}\n  [${a.lang}|${a.intent}|${(a.services || []).concat(a.functions || [])}] chips: ${(a.chips || []).join(' / ')}  (${last.model || 'server'} ${last.ms || 0}ms ${last.tokens || 0}tok left ${last.left}/${last.limit} req ${last.reqLeft} calls ${calls.length})${bad.length ? '\n  !! ' + bad.join('; ') : ''}`);
-    const need = Math.max(...calls.map(x => x.tokens), calls.length ? 4500 : 0); if (last.left !== null && +last.left < need * 1.3) await sleep(Math.min(60000, need / +last.limit * 60000 + 1000));
+    const need = Math.max(...calls.map(x => x.tokens), calls.length ? 3200 : 0); if (last.left !== null && +last.left < need * 1.3) await sleep(Math.min(60000, need / +last.limit * 60000 + 1000));
   }
   const l = await app.lead(lead), f = JSON.parse(l?.facts || '{}'), likes = (f.likes || []).join(', '), end = [];
   for (const [k, v] of Object.entries(c.facts || {})) if (!(v instanceof RegExp ? v.test(l[k]) : l[k] === v)) end.push(`${k} saved as "${l[k]}", expected ${v}`);

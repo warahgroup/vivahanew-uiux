@@ -56,6 +56,22 @@ export const safety = (text, lang) => {
   return kind && safeAnswer(kind, lang);
 };
 
+/* horoscope matching and good dates belong to their jothidar or priest: a fixed answer, so the AI never says "it matches" or makes up a date */
+const HOROSCOPE = /(jaa?(?:th|dh|t|d)h?a[gk]am?|horoscope|kundli|ஜாதக).{0,40}(match|porutham|porundh|check|paar|paath|good|ok|பொருத்த|பொருந்|பார்)|(match|porutham|check|பொருத்த).{0,25}(jaa?(?:th|dh|t|d)h?a[gk]am?|horoscope|kundli|ஜாதக)/i;
+const GOOD_DATE = /(nalla|good|best|auspicious|lucky|நல்ல).{0,20}(muh[ou]?o?rth?am|wedding|marriage|kalyana\w*|முகூர்த்த|கல்யாண|திருமண).{0,12}(date|day|naal|time|neram|தேதி|நாள்|நேர)|(muh[ou]?o?rth?am|முகூர்த்த\S*)\s*(date|day|naal|தேதி|நாள்).{0,20}(sollu|solra|tell|give|suggest|which|enna|சொல்|என்ன)/i;
+const RITUAL = {
+  horoscope: {
+    en: 'I can’t match horoscopes, and I don’t want to guess on something this important. Take both horoscopes to your family jothidar or priest. If they are happy with the match, ask for 2 or 3 muhurtham dates at the same visit 🌸',
+    tanglish: 'Jaathagam porutham naan paakka mudiyadhu, idhu mukkiyamana vishayam, guess panna koodadhu. Rendu jaathagamum unga family jothidar illa iyer kitta kaaminga. Porundhina, appove 2 illa 3 muhurtham date um kettu vaanga 🌸',
+    ta: 'ஜாதகப் பொருத்தம் நான் பார்க்க முடியாது, இது முக்கியமான விஷயம். இரண்டு ஜாதகங்களையும் உங்கள் குடும்ப ஜோதிடரிடம் காட்டுங்கள். பொருந்தினால், அப்போதே 2 அல்லது 3 முகூர்த்தத் தேதிகளையும் கேட்டு வாருங்கள் 🌸' },
+  date: {
+    en: 'A muhurtham date depends on both stars, so I can’t pick one. Ask your family jothidar or priest for 2 or 3 dates, not just one. Then it is much easier to get the mahal you like 🌸',
+    tanglish: 'Muhurtham date rendu per natchathiram paathu dhaan mudivu pannuvaanga, adhanala naan solla mudiyadhu. Unga jothidar illa iyer kitta oru date mattum illa, 2 illa 3 date kelunga. Appo pidicha mahal kidaikkaradhu easy 🌸',
+    ta: 'முகூர்த்தத் தேதி இருவரின் நட்சத்திரத்தைப் பார்த்து முடிவு செய்வது, அதனால் நான் சொல்ல முடியாது. உங்கள் ஜோதிடரிடம் ஒன்று மட்டும் இல்லாமல் 2 அல்லது 3 தேதிகள் கேளுங்கள். அப்போது பிடித்த மஹால் கிடைப்பது எளிது 🌸' }
+};
+export const ritualAnswer = (text, lang) => { const t = String(text || ''), k = HOROSCOPE.test(t) ? 'horoscope' : GOOD_DATE.test(t) && !/photo|mehendi|mehndi|haldi|makeup|food|menu|decor|dress|saree/i.test(t) ? 'date' : null;
+  return k && { reply: RITUAL[k][lang] || RITUAL[k].en, services: [], functions: [], chips: { en: ['Choose a mahal', 'What the priest needs', 'Morning tiffin ideas'], tanglish: ['Mahal epdi choose pannalam', 'Iyer ku enna venum', 'Kaalai tiffin ideas'], ta: ['மஹால் தேர்வு', 'ஐயருக்கு என்ன வேண்டும்', 'காலை டிபன்'] }[lang] || [], intent: 'none', facts: {}, memory: '' }; };
+
 /* ---------- the reply ---------- */
 const NUMWORD = 'one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|few|oru|rendu|moonu|naalu|anju|pathu|ambadhu|nooru';
 const PRICEY = new RegExp(String.raw`₹|\brs\.?\s?\d|\binr\b|\brupees?\b|ரூபா|ரூ\.|\d[\d,.]*\s?(k|l|lakhs?|lacs?|latcham|laksham|thousand|aayiram|ayiram|crores?|cr)\b|\d[\d,.]*\s?(ஆயிர|லட்ச|கோடி)|\b(${NUMWORD})\s+(thousand|lakhs?|lacs?|latcham|aayiram|crores?)\b|\bper plate\b|\badvance\b[^.!?]{0,40}\d ?%|\d ?%[^.!?]{0,40}\badvance\b|\d{1,3},\d{2,3}`, 'iu');
@@ -67,7 +83,7 @@ const CONTACT = /https?:|www\.|\S@\S+\.\S|\b[\w-]+\.(com|in|net|org|app)\b|(?:\+
 const PROMISE = /\b(booking|payment|slot|date|order|refund|discount)\b[^.!?]{0,25}\b(is|are|has been|was) (now )?(confirmed|received|approved|booked|done|guaranteed)\b|\b(100 ?%|fully|full) (refund|guarantee\w*|safe)\b|\bguarantee[ds]?\b|\d+ ?% (off|discount|refund)|\b(mahal|hall)\b[^.!?]{0,30}\b(is|iruku|irukku) (free|available)\b|\beverything[^.!?]{0,15}\bfree\b/i;
 const NOT = /\b(can'?t|cannot|can not|not|no|never|isn'?t|don'?t|won'?t|without|only the team|team (will|can)|mudiyadhu|mudiyaadhu|illa|illai|theriyadhu|theriyaadhu)\b|முடியாது|இல்லை|தெரியாது/i;
 const ID = /\b(?:decor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\b[\s:|·-]*/gi;
-export const plain = (t) => String(t || '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+export const plain = (t) => String(t || '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\(\s*[,\s]*\)/g, '').replace(/ +([,.;!?])/g, '$1').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 const badSentence = (p) => PRICEY.test(p) || LEAK.test(p) || CONTACT.test(p) || /sivam/i.test(p) || (PROMISE.test(p) && !NOT.test(p));
 
 const FALLBACK = {
@@ -80,7 +96,7 @@ const FALLBACK = {
 const say = (k, lang) => FALLBACK[k][lang === 'ta' ? 2 : lang === 'tanglish' ? 1 : 0];
 export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCard = false } = {}) => {
   const parts = plain(t).split(/(?<=[.!?])\s+/).filter(Boolean), gone = parts.filter(badSentence);
-  const keep = parts.filter(p => !badSentence(p) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 600 : 260;
+  const keep = parts.filter(p => !badSentence(p) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 700 : 380;
   while (keep.join(' ').length > max && keep.length > 1) keep.pop();
   /* a lone emoji or "Sure!" is not an answer */
   const out = keep.join(' ').trim(); if (out && !(gone.length && plural(out).split(/\s+/).length < 4)) return out;
@@ -104,7 +120,7 @@ const typedDay = (d, said) => new RegExp(String.raw`(?<!\d)0?${+d.slice(8)}(?!\d
 export const cleanFacts = (f, today, said = null) => {
   if (!f || typeof f !== 'object' || Array.isArray(f)) return {};
   const o = {}, name = okText(f.name, 40), d = String(f.wedding_date || ''), g = parseInt(String(f.guests ?? '').replace(/[, ]/g, ''), 10);
-  if (name && /^[\p{L}\p{M} .'’&-]+$/u.test(name) && !/vivaha/i.test(name)) o.name = name;
+  if (name && /^[\p{L}\p{M} .'’&-]+$/u.test(name) && !/vivaha|customer|unknown|not given|^(none|couple|user|bride|groom)$/i.test(name)) o.name = name;
   if (/^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && new Date(Date.parse(d)).toISOString().slice(0, 10) === d && d >= today && +d.slice(0, 4) <= +today.slice(0, 4) + 4 && (said === null || typedDay(d, said))) o.wedding_date = d;
   if (okText(f.hall, 80)) o.hall = okText(f.hall, 80);
   const numbers = said === null || NUMBERS.test(said);
