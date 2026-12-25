@@ -3,7 +3,7 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { hints, ready, spare } from './know.js';
+import { chosen, factsFor, hints, MENU, ready, spare } from './know.js';
 import { safety, ritualAnswer, safeAnswer, KINDS, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -74,7 +74,7 @@ const manyAsked = (t) => ((t || '').match(/\?|\band\b|&|,/g) || []).length >= 3;
 const wantsMore = (t) => manyAsked(t) || /\bexplain|\bdetails?\b|\bdifference\b|step by step|tell me more|full ah|vi(l|zh)akk|விளக்|விவர|வித்தியாச/i.test(t || '');
 const longDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 /* The fixed rules come first and what changes comes last: the AI service then reuses the first part, which is faster and saves the free limit. */
-const SYSTEM = (cat, lead, lang, focus = [], text = '') => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date), kf = factsLine(lead.facts), long = wantsMore(text), known = hints(text, lang), today = istDate(), d = (s, n) => tameData(s, n);
+const SYSTEM = (cat, lead, lang, focus = [], text = '', facts = '') => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date), kf = factsLine(lead.facts), long = wantsMore(text), known = facts || hints(text, lang), today = istDate(), d = (s, n) => tameData(s, n);
   return `You are "Vivaha AI", a warm friend inside the Vivaha wedding app (weddings in Tamil Nadu). Vivaha covers decoration, flowers, photography, food, makeup, music, rituals, invitations and guest care, all equally. Your job is to EDUCATE, like a friend who has planned many weddings. Never push anyone to buy.
 
 HOW TO REPLY
@@ -161,6 +161,25 @@ const callChat = async (env, system, history, lang) => {
   throw new Error('chat failed ' + last);
 };
 
+/* Tamil and Tanglish: the big model understands them but writes them badly. So a small model with its own daily limit only
+   says which written answers fit (know.js) and what facts they gave. If it is slow or down, the big model answers as before. */
+const PICKER = 'openai/gpt-oss-20b';
+const FACTS = FORMAT.json_schema.schema.properties.facts;
+const PICK = { type: 'json_schema', json_schema: { name: 'topic', strict: true, schema: shape({ topics: L, feeling: { type: 'string', enum: ['none', 'sad', 'angry', 'worried'] }, safety: { type: 'string', enum: ['none', ...KINDS] }, facts: FACTS }) } };
+const pickTopic = async (env, history, lang) => {
+  if (lang === 'en' || env.MOCK_AI || providerOf(env.GROK_API) !== 'groq') return null;
+  const system = `You sort messages sent to an Indian wedding app. The customer writes Tamil or Tanglish. Do not answer them. Today is ${istDate()}.
+topics: the ids whose written answer would directly and fully answer the LAST message. Usually one, two if they clearly ask two things. Empty if nothing fits well, if they ask you to repeat or sum up, or if they only tell you a detail.
+feeling: how they feel. safety: only if that danger is really meant now. facts: only what the customer said in the last message, dates as YYYY-MM-DD, otherwise empty.
+TOPICS
+${MENU}`;
+  try {
+    const r = await fetch(PROVIDERS.groq.url, { signal: AbortSignal.timeout(5000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model: PICKER, messages: [{ role: 'system', content: system }, { role: 'user', content: history.slice(-3).map(m => (m.role === 'couple' ? 'Customer: ' : 'Vivaha: ') + clip(m.text, 300)).join('\n') }], max_tokens: 700, reasoning_effort: 'low', response_format: PICK }) });
+    if (!r.ok) { console.log('picker', r.status); return null; }
+    const o = parse((await r.json()).choices?.[0]?.message?.content, null); console.log('picker', o?.topics, o?.feeling); return o;
+  } catch (e) { console.log('picker', e.name); return null; }
+};
+
 const callWorkersAI = async (env, system, history) => {
   const messages = toMessages(system, history);
   for (const model of ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fp8']) {
@@ -187,14 +206,17 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
 const shown = (out, cat) => ({ ...out, services: out.services.filter(id => (cat?.services || []).some(s => s.id === id && !s.hidden)) });
 const answer = async (env, cat, lead, lang, text, history) => {
   const safe = safety(text, lang) || ritualAnswer(text, lang); if (safe) return safe;
-  const written = ready(text, lang, history.filter(m => m.role !== 'couple').at(-1)?.text); if (written) return shown(written, cat);
-  const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text);
+  const last = history.filter(m => m.role !== 'couple').at(-1)?.text, said = history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text;
+  const written = ready(text, lang, last); if (written) return shown(written, cat);
+  const p = await pickTopic(env, history, lang); if (p && KINDS.includes(p.safety)) return safeAnswer(p.safety, lang);
+  const fits = p && chosen(p.topics, p.feeling, lang, last); if (fits) return { ...shown(fits, cat), facts: cleanFacts(p.facts, istDate(), said) };
+  const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), system = SYSTEM(cat, lead, lang, focus, text, p ? factsFor(p.topics, lang) : '');
   let out; try { out = readJSON(await askAI(env, system, history, lang)); } catch (e) { const s = spare(text, lang); if (!s) throw e; console.log('written answer instead', s.ready); return shown(s, cat); }
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) { const s = spare(text, lang); if (s) return shown(s, cat); throw new Error('wrong language'); } // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text);
+  return tidy(out, cat, lang, text, said);
 };
 
 /* ---------- leads ---------- */

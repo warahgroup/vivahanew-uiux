@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safety, ritualAnswer, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
-import { topics, ready, hints, spare } from '../worker/know.js';
+import { chosen, topics, ready, hints, spare } from '../worker/know.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { makeApp } from './ai/env.mjs';
 
@@ -55,6 +55,14 @@ test('written answers are safe, in the right language and used only for plain qu
   assert.match(hints('will the DJ play till late night', 'en'), /10 at night/); assert.equal(spare('hmm', 'ta'), null);
 });
 
+test('a topic picked by the small model becomes our own words', () => {
+  const a = chosen(['elders'], 'worried', 'ta'); assert.ok(a.reply.startsWith('பயப்பட வேண்டாம்')); assert.ok(!wrongLang(a.reply, 'ta'));
+  assert.equal(chosen(['elders'], 'none', 'ta', a.reply), null); // said already: the AI answers
+  assert.equal(chosen(['made-up'], 'none', 'ta'), null); assert.equal(chosen([], 'none', 'ta'), null); assert.equal(chosen(['rain', 'loan', 'trust'], 'none', 'ta'), null);
+  assert.equal(chosen(['person'], 'none', 'tanglish').intent, 'person');
+  assert.equal(new Set(topics.map(k => k.id)).size, topics.length); assert.ok(topics.every(k => k.about));
+});
+
 test('chips are clean', () => {
   assert.deepEqual(cleanChips(['photo-0 candid shots', 'live counters', 'Live counters', '₹5000 stage', 'ஸ்டேஜ்'], 'en'), ['Candid shots', 'Live counters']);
 });
@@ -95,7 +103,7 @@ test('wrong language is noticed', () => {
 test('the whole chat, with a pretend AI', async (t) => {
   const real = globalThis.fetch; t.after(() => { globalThis.fetch = real; });
   let sent = [], next = []; const ai = (o) => new Response(JSON.stringify({ choices: [{ message: { content: typeof o === 'string' ? o : JSON.stringify(o) } }] }));
-  globalThis.fetch = async (_, opt) => { sent.push(JSON.parse(opt.body)); const n = next.shift(); if (n instanceof Error) throw n; if (n instanceof Response) return n; return ai(n); };
+  let pick = { topics: [] }; globalThis.fetch = async (_, opt) => { if (/"name":"topic"/.test(opt.body)) { if (!pick) throw new Error('picker down'); return ai(pick); } sent.push(JSON.parse(opt.body)); const n = next.shift(); if (n instanceof Error) throw n; if (n instanceof Response) return n; return ai(n); };
   const app = await makeApp({ GROK_API: 'gsk_test' }), ask = (text, lead = 'couple-1') => app.call('/chat', { lead, text });
 
   next = [{ reply: 'Candid photos feel natural. They cost ₹60,000.', services: ['photo-0'], chips: ['food-2 dosa counter'], intent: 'cost', facts: { wedding_date: '2027-02-02', likes: ['candid'] } }];
@@ -103,6 +111,9 @@ test('the whole chat, with a pretend AI', async (t) => {
   assert.match(sent.at(-1).messages[0].content, /TODAY is \w+day/);
 
   const n0 = sent.length; next = [new Response('{}', { status: 429 })]; a = await ask('romba nalla idea sollunga'); assert.equal(a.error, 'ai'); assert.equal(sent.length, n0 + 1); // no small model for Tanglish
+  pick = { topics: ['elders'], feeling: 'worried', safety: 'none', facts: { guests: '300' } }; const n1 = sent.length; a = await ask('enga paatti ku mutti vali, 300 per varuvaanga, enna panradhu', 'couple-2');
+  assert.match(a.reply, /^Bayapada vendaam.*ramp/); assert.equal(sent.length, n1); assert.equal((await app.lead('couple-2')).guests, '300'); // our words, their facts, no big model
+  pick = null; next = [{ reply: 'Unga paatti ku munnadi chair podunga.', chips: [] }]; a = await ask('paatti ku vera enna pannalam', 'couple-2'); assert.match(a.reply, /munnadi chair/); pick = { topics: [] };
   const before = sent.length; a = await ask('I want to end my life'); assert.equal(sent.length, before); assert.match(a.reply, /14416/); assert.deepEqual(a.chips, []);
 
   next = [new DOMException('slow', 'TimeoutError'), { reply: 'Backup answer here.', chips: [] }]; a = await ask('which food is nice'); assert.equal(a.reply, 'Backup answer here.');
