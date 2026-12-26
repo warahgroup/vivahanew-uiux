@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
-import { addRequest, cleanRequest, fitReply, fullNames, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
+import { addRequest, cleanRequest, fairAnswer, fitReply, fullNames, ownTeam, photoWish, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -149,6 +149,18 @@ test('the AI is told only about the vendors in the talk', () => {
   assert.match(b(['decor']), /decor-1: Sivam, Sri Lakshmi, Ram Decoration/); assert.doesNotMatch(b(['decor']), /Studio 9|₹/);
   assert.doesNotMatch(b(['decor'], true), /^(decor-\S+ ?)+:.*Sivam/m); assert.doesNotMatch(b(['guests']), /Sivam|decor-/);
   assert.deepEqual(vendorFocus(V.defaultVendors, [], 'கல்யாணத்துக்கு போட்டோ எடுக்கணும்'), ['photo']); assert.deepEqual(vendorFocus(V.defaultVendors, [], 'is Studio 9 good?'), ['photo']);
+});
+
+test('no side is taken, and photography always goes on the request', () => {
+  const L = V.defaultVendors, fair = (t, l = 'en') => fairAnswer(L, t, l);
+  for (const t of ['Is Sivam better or Ram?', 'Sri Lakshmi vs 10K Decors']) assert.match(fair(t), /^Both do good work/);
+  assert.match(fair('Which caterer is the best?'), /all cook well.*Vivaha team/); assert.match(fair('which DJ is best'), /don’t pick/); assert.match(fair('nalla caterer yaaru?', 'tanglish'), /Ellarume nalla/);
+  for (const t of ['Is Ram Decoration good?', 'What is the best menu for a sangeet?', 'best photographer', 'Which entrance arch looks better?', 'Should I hire a caterer?', 'I will go with Ram Decoration']) assert.equal(fair(t), '', t);
+  assert.equal(photoWish(L, 'கல்யாணத்துக்கு போட்டோ எடுக்க யார் இருக்காங்க?', [], ['photo']).vendor, 'Studio 9'); assert.equal(photoWish(L, 'I need drone shots', ['photo-1'], ['photo']).service, 'photo-1');
+  for (const [t, f, s] of [['Do I really need a drone?', 'photo', []], ['What is candid photography?', 'photo', []], ['I need a caterer', 'food', []], ['need live streaming', 'photo', ['photo-5']]]) assert.equal(photoWish(L, t, s, [f]), null, t);
+  assert.match(whoAnswer(L, 'Haldi backdrop ku yaaru nalla pannuvaanga?', 'decor-14', 'tanglish'), /^10K Decors idha/); assert.equal(whoAnswer(L, 'haldi backdrop evlo?', 'decor-14', 'tanglish'), '');
+  assert.match(ownTeam('Sivam Events & Decoration handles stages.', 'who does stages', 'en'), /^Sivam Events & Decoration \(our own team\) handles/);
+  assert.equal(fitReply('Studio 9 அல்லது Arun Photography-ஐத் தேர்வு செய்யலாம்.', { vendor: 'Studio 9' }, 'ta'), 'ஆம், Studio 9 அதைச் செய்வார்கள். உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்க்கிறேன்.');
 });
 
 test('vendors and requests through the whole server', async (t) => {

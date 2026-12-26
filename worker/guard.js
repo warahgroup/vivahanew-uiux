@@ -81,6 +81,8 @@ const FALLBACK = {
   unclear: ['Sorry, could you say that another way? 🌸', 'Sorry, konjam clear ah sollunga? 🌸', 'மன்னிக்கவும், கொஞ்சம் வேறு மாதிரி சொல்லுங்க? 🌸']
 };
 const say = (k, lang) => FALLBACK[k][lang === 'ta' ? 2 : lang === 'tanglish' ? 1 : 0];
+/* the whole answer was prices, so only the fixed line is left */
+export const isPriceLine = (t) => FALLBACK.price.includes(t);
 export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCard = false, hide = null } = {}) => {
   const parts = plain(t).split(/(?<=[.!?])\s+/).filter(Boolean), gone = parts.filter(p => badSentence(p, hide));
   const keep = parts.filter(p => !badSentence(p, hide) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 600 : 260;
