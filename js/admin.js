@@ -100,7 +100,7 @@ const drawThread = () => {
     if (a === 'send') sendAdmin(l);
     if (a === 'back') $('.inbox').classList.remove('open');
     if (a === 'wa') { if (LIVE) { if (l.phone) window.open(waLink(l.phone, 'Hi ' + l.name.split(' ')[0] + ' 🌸'), '_blank'); else notify('No number yet', 'They share it when they book a meeting'); } else notify('Opening WhatsApp…', 'Prototype: nothing is sent'); }
-    if (a === 'quote' && LIVE) { $('#tin').value = 'Here’s your quote ✨ ' + (l.plan.length ? l.plan.map(x => x[0] + ' ' + x[1]).join(', ') : '') + '. Exact price after we see your hall. Shall we confirm?'; $('#tin').focus(); return; }
+    if (a === 'quote' && LIVE) { $('#tin').value = 'Here’s your quote ✨ ' + ((l.requests || []).length ? l.requests.map(r => r.name + (r.vendor ? ' by ' + r.vendor : '') + ' ₹____').join(', ') : l.plan.length ? l.plan.map(x => x[0] + ' ' + x[1]).join(', ') : '') + '. Exact price after we see your hall. Shall we confirm?'; $('#tin').focus(); return; }
     if (a === 'quote') { l.chat.push(['ev', 'Quote sent · ' + (l.plan.length ? l.plan.length + ' items' : 'your plan') + ' · ₹1,45,000']); drawThread(); notify('Quote sent to ' + l.name, 'You’ll know when they open it'); setTimeout(() => { l.chat.push(['ev', l.name.split(' ')[0] + ' opened your quote']); if (sel === l.id && cur === 'inbox') drawThread(); notify('₹ ' + l.name + ' opened your quote', 'just now'); }, 4000); }
     if (a === 'meet') bookFor(l);
     if (a === 'prof') $('#prof').classList.add('show'); /* narrow screens: the profile (plan, phone, Book meeting) slides in */
@@ -114,6 +114,7 @@ const drawProf = () => { const l = leads.find(x => x.id === sel), p = $('#prof')
   p.innerHTML = `<button class="iconb profx" data-a="close" aria-label="Close details">${ic('close')}</button><div style="text-align:center"><span class="av" style="background:${COL[l.status]};width:64px;height:64px;font-size:30px;margin:0 auto 6px">${ini(l.name)}</span><b style="font-family:var(--serif);font-size:22px;color:var(--head)">${l.name}</b><div><span class="pill p-${l.status}">${l.tag}</span></div></div>
   <h5>Lead profile</h5>${[['Date', l.date], ['Mahal', l.hall], ['Guests', l.guests], ['Budget', l.budget], ['Decides', l.decides], ['Source', l.source]].map(([a, b]) => `<div class="kv"><span>${a}</span><b style="font-weight:500">${b}</b></div>`).join('')}
   <h5>Saved plan</h5>${l.plan.length ? l.plan.map(([a, b]) => `<div class="pl"><span>${a}</span><b>${b}</b></div>`).join('') : '<small style="color:var(--mute)">Nothing saved yet</small>'}
+  ${(l.requests || []).length ? `<h5>Quotation request</h5>${l.requests.map(r => { const v = V.vendors.find(x => x.name === r.vendor), ph = v && v.phone ? v.phone.split(/[\/,]/)[0].trim() : ''; return `<div class="rqa"><b>${esc(r.name)}</b><span>${r.vendor ? esc(r.vendor) + (r.outside ? ' · not our vendor' : '') : 'No vendor chosen'}</span>${r.wants ? `<small>${esc(r.wants)}</small>` : ''}${ph ? `<a href="tel:${esc(ph.replace(/[^\d+]/g, ''))}">Call ${esc(ph)}</a>` : v ? '<small>Vendor phone missing</small>' : ''}</div>`; }).join('')}` : ''}
   ${l.facts ? `<h5>Key facts (never forgotten)</h5><div class="memo">${esc(l.facts)}</div>` : ''}<h5>Memory ✿</h5><div class="memo">${l.memory}</div>
   <div class="pacts"><button class="btn ghost" data-a="task">+ Task</button><button class="btn ghost" data-a="rem">+ Reminder</button><button class="btn red" data-a="meet">Book meeting</button></div>`;
   p.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'close' || a === 'meet') p.classList.remove('show'); if ((a === 'task' || a === 'rem') && LIVE) { const due = new Date(Date.now() + 864e5); due.setHours(10, 0, 0, 0); A2.call('/reminders', { method: 'POST', body: { lead: l.id, title: (a === 'task' ? 'Follow up with ' : 'Call ') + l.name, due_at: due.toISOString() } }).then(() => { loadReminders(); notify('✓ Reminder added', 'Tomorrow 10 AM · ' + l.name, () => show('tasks')); }); return; }
@@ -219,7 +220,7 @@ R.cat = () => {
   const p = $('[data-p=cat]');
   p.innerHTML = `<div class="cathead"><div><b class="ct">Catalogue and vendor</b><small>Everything couples read in Learn and chat. ${LIVE ? 'Changes go live for couples right away.' : 'Changes save in this browser right away.'}</small></div>
   <div class="catbtns"><button class="btn sm ghost" id="cexp">${ic('arrow')} Export JSON</button><label class="btn sm ghost" style="cursor:pointer">${ic('plus')} Import JSON<input type="file" accept="application/json,.json" id="cimp" hidden></label><button class="btn sm ghost" id="crst">Reset</button><a class="btn sm" href="index.html#learn" target="_blank" rel="noopener">${ic('share')} See couple view</a></div></div>
-  <div class="ctabs" id="ctabs">${[['svc', 'Services'], ['fn', 'Functions'], ['grp', 'Groups'], ['ven', 'Vendor'], ['hall', 'Mahals']].map(([k, l]) => `<button data-ct="${k}">${l}<i></i></button>`).join('')}</div>
+  <div class="ctabs" id="ctabs">${[['svc', 'Services'], ['fn', 'Functions'], ['grp', 'Groups'], ['vds', 'Vendors'], ['ven', 'My business'], ['hall', 'Mahals']].map(([k, l]) => `<button data-ct="${k}">${l}<i></i></button>`).join('')}</div>
   <div id="cbody"></div>`;
   $('#ctabs').onclick = e => { const b = e.target.closest('[data-ct]'); if (b) { CT.tab = b.dataset.ct; CT.q = ''; drawCat(); } };
   $('#cexp').onclick = () => { const blob = new Blob([JSON.stringify(V.exportData(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vivaha-catalogue.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); notify('✓ Exported', 'vivaha-catalogue.json downloaded'); };
@@ -231,7 +232,7 @@ const confirmBox = (t, s, ok, fn) => { const m = $('#modal'), b = $('#mbox'); b.
 
 const drawCat = () => {
   const host = $('#cbody'); if (!host) return;
-  $$('#ctabs button').forEach(b => { b.classList.toggle('on', b.dataset.ct === CT.tab); if (b.dataset.ct === CT.tab) b.parentElement.scrollLeft = b.offsetLeft - 20; b.querySelector('i').textContent = { svc: V.allServices.length, fn: V.allFunctions.length, grp: V.groups.length, ven: '', hall: V.halls.length }[b.dataset.ct]; });
+  $$('#ctabs button').forEach(b => { b.classList.toggle('on', b.dataset.ct === CT.tab); if (b.dataset.ct === CT.tab) b.parentElement.scrollLeft = b.offsetLeft - 20; b.querySelector('i').textContent = { svc: V.allServices.length, fn: V.allFunctions.length, grp: V.groups.length, vds: V.vendors.length, ven: '', hall: V.halls.length }[b.dataset.ct]; });
   const q = CT.q.toLowerCase();
   if (CT.tab === 'svc') {
     const l = V.allServices.filter(s => (CT.g === 'all' || s.group === CT.g) && (!q || (s.name + s.blurb).toLowerCase().includes(q)));
@@ -243,6 +244,12 @@ const drawCat = () => {
     <div class="catg">${l.map((f, i) => `<button class="ci${f.hidden ? ' off' : ''}" style="--i:${i}" data-fid="${f.id}"><div class="pic2">${scene(f, 'func')}${f.tag ? `<span class="badge">${esc(f.tag)}</span>` : ''}${f.hidden ? '<span class="badge hid">Hidden</span>' : ''}</div><div class="cb"><b>${esc(f.name)}</b><small>${esc(f.sub)} · ${(f.decor || []).length} services</small></div></button>`).join('') || '<p class="empty">Nothing matches.</p>'}</div>`;
   } else if (CT.tab === 'grp') {
     host.innerHTML = `<p class="chint">Groups sort the services in Learn. Every group is shown to couples the same way.</p>${V.groups.map((g, i) => `<div class="grow" data-gi="${i}">${fld('Group name', inp('name', g.name))}<span data-gs hidden class="${g.ours ? 'on' : ''}"></span>${fld('Good to know (shown on every service in this group)', area('good', g.good, 2))}<small class="gcount">${V.allServices.filter(s => s.group === g.id).length} services</small></div>`).join('')}<div class="savebar"><button class="btn red" id="gsave">Save groups</button></div>`;
+  } else if (CT.tab === 'vds') {
+    const gOf = v => [...new Set((v.services || []).map(id => (V.allServices.find(s => s.id === id) || {}).group).filter(Boolean))], gn = id => (V.groups.find(g => g.id === id) || {}).name || '';
+    const l = V.vendors.filter(v => (CT.g === 'all' || gOf(v).includes(CT.g)) && (!q || (v.name + ' ' + v.place + ' ' + v.note).toLowerCase().includes(q))), noPh = V.vendors.filter(v => !v.outside && !v.phone).length;
+    host.innerHTML = `<p class="chint">Tap a vendor to add their phone number and photos. Couples see the name, the note and the photos. Phone numbers stay here with you.${noPh ? ` <b>${noPh} still need a phone number.</b>` : ''}</p>
+    <div class="ctool"><input id="cq" placeholder="Search ${V.vendors.length} vendors…" value="${esc(CT.q)}"><select id="cg"><option value="all">All groups</option>${V.groups.map(g => `<option value="${g.id}"${CT.g === g.id ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select><button class="btn sm red" id="cadd">${ic('plus')} New vendor</button></div>
+    <div class="vlist">${l.map(v => `<button class="vli${v.hidden ? ' off' : ''}" data-vid="${esc(v.id)}">${vface(v)}<span class="vlt"><b>${esc(v.name)}</b><small>${v.outside ? 'Other decorator, not our vendor' : esc(gOf(v).map(gn).join(', ') || 'No service chosen')}</small><small class="${v.phone ? '' : 'miss'}">${v.phone ? esc(v.phone) : v.outside ? 'No phone' : 'Phone missing'} · ${(v.photos || []).length ? v.photos.length + ' photo' + (v.photos.length > 1 ? 's' : '') : 'no photos yet'}${v.hidden ? ' · hidden' : ''}</small></span></button>`).join('') || '<p class="empty">No vendor here yet. Tap New vendor to add one.</p>'}</div>`;
   } else if (CT.tab === 'ven') {
     const v = V.vendor, D = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     host.innerHTML = `<div class="vgrid" id="vform">
@@ -265,8 +272,8 @@ const drawCat = () => {
   }
   const cq = $('#cq'); if (cq) { cq.oninput = e => { CT.q = e.target.value; const pos = e.target.selectionStart; drawCat(); const n = $('#cq'); n.focus(); n.setSelectionRange(pos, pos); }; }
   const cg = $('#cg'); if (cg) cg.onchange = e => { CT.g = e.target.value; drawCat(); };
-  const ca = $('#cadd'); if (ca) ca.onclick = () => CT.tab === 'svc' ? editSvc(null) : editFn(null);
-  host.onclick = e => { const s = e.target.closest('[data-sid]'); if (s) editSvc(V.allServices.find(x => x.id === s.dataset.sid)); const f = e.target.closest('[data-fid]'); if (f) editFn(V.allFunctions.find(x => x.id === f.dataset.fid)); };
+  const ca = $('#cadd'); if (ca) ca.onclick = () => CT.tab === 'svc' ? editSvc(null) : CT.tab === 'vds' ? editVendor(null) : editFn(null);
+  host.onclick = e => { const s = e.target.closest('[data-sid]'); if (s) editSvc(V.allServices.find(x => x.id === s.dataset.sid)); const vd = e.target.closest('[data-vid]'); if (vd) editVendor(V.vendors.find(x => x.id === vd.dataset.vid)); const f = e.target.closest('[data-fid]'); if (f) editFn(V.allFunctions.find(x => x.id === f.dataset.fid)); };
   if (CT.tab === 'grp') {
     $$('[data-gs]').forEach(t => t.onclick = () => t.classList.toggle('on'));
     $('#gsave').onclick = () => { $$('.grow').forEach(r => { const g = V.groups[+r.dataset.gi]; g.name = $('[data-k=name]', r).value.trim() || g.name; g.good = $('[data-k=good]', r).value.trim(); g.ours = $('[data-gs]', r).classList.contains('on'); }); persist('Groups saved'); };
@@ -275,18 +282,18 @@ const drawCat = () => {
 
 /* shared editor shell: big modal, photo slot, show toggle, save/delete */
 const editor = (title, item, kind, body, onSave, onDelete) => {
-  const m = $('#modal'), b = $('#mbox'); let photos = (item.photos || []).slice();
+  const m = $('#modal'), b = $('#mbox'), max = kind === 'vendor' ? 8 : 4; let photos = (item.photos || []).slice();
   b.className = 'mbox form ed';
   /* up to 4 sample photos: the first is the main picture, all 4 show as samples in the chat */
-  const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : scene(item, kind)}</div><div class="edslots"><small>Sample photos, up to 4. The first one is the main picture. Couples see all of them under “See sample images”.</small><div class="slots">${[0, 1, 2, 3].map(i => photos[i] ? `<div class="slot"><img src="${photos[i]}" alt=""><button type="button" data-rmp="${i}" aria-label="Remove">×</button></div>` : i === photos.length ? `<label class="slot add">${ic('photo')}<span>Add photo</span><input type="file" accept="image/*" data-up="${i}" hidden></label>` : `<div class="slot empty"></div>`).join('')}</div></div>`;
+  const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : kind === 'vendor' ? '<p class="nopic">No photos yet. Couples see the vendor’s first letters until you add one.</p>' : scene(item, kind)}</div><div class="edslots"><small>${kind === 'vendor' ? 'Photos of their work, up to 8. The first one is the main picture.' : 'Sample photos, up to 4. The first one is the main picture. Couples see all of them under “See sample images”.'}</small><div class="slots">${Array.from({ length: max }, (_, i) => i).map(i => photos[i] ? `<div class="slot"><img src="${photos[i]}" alt=""><button type="button" data-rmp="${i}" aria-label="Remove">×</button></div>` : i === photos.length ? `<label class="slot add">${ic('photo')}<span>Add photo</span><input type="file" accept="image/*" data-up="${i}" hidden></label>` : `<div class="slot empty"></div>`).join('')}</div></div>`;
   b.innerHTML = `<div class="edh"><h3>${title}</h3><button class="iconbtn" data-x>${ic('close')}</button></div><div class="edb"><div data-pic>${pic()}</div>${body}<label class="swl"><span class="tog${item.hidden ? '' : ' on'}" data-show></span>Show to couples</label></div><div class="edf">${onDelete ? `<button class="btn ghost" data-del>Delete</button>` : ''}<span style="flex:1"></span><button class="btn ghost" data-x>Cancel</button><button class="btn red" data-ok>Save</button></div>`;
   m.classList.add('on'); b.scrollTop = 0;
-  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { const sl = e.target.closest('.slot'); if (sl) sl.innerHTML = '<span>Uploading…</span>'; const url = LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0]); photos[Math.min(+e.target.dataset.up || 0, photos.length)] = url; photos = photos.filter(Boolean).slice(0, 4); $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
+  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { const sl = e.target.closest('.slot'); if (sl) sl.innerHTML = '<span>Uploading…</span>'; const url = LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0]); photos[Math.min(+e.target.dataset.up || 0, photos.length)] = url; photos = photos.filter(Boolean).slice(0, max); $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
   b.onclick = e => {
     if (e.target.closest('[data-x]')) { m.classList.remove('on'); return; }
     if (e.target.closest('[data-show]')) e.target.closest('[data-show]').classList.toggle('on');
     const rp = e.target.closest('[data-rmp]'); if (rp) { photos.splice(+rp.dataset.rmp, 1); $('[data-pic]', b).innerHTML = pic(); }
-    if (e.target.closest('[data-del]')) { m.classList.remove('on'); confirmBox('Delete “' + item.name + '”?', 'It disappears from Learn and chat. You can import a backup to bring it back.', 'Delete', onDelete); }
+    if (e.target.closest('[data-del]')) { m.classList.remove('on'); confirmBox('Delete “' + item.name + '”?', kind === 'vendor' ? 'Couples will no longer see them.' : 'It disappears from Learn and chat. You can import a backup to bring it back.', 'Delete', onDelete); }
     if (e.target.closest('[data-ok]')) { const o = {}; $$('[data-k]', b).forEach(x => o[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value.trim()); o.hidden = !$('[data-show]', b).classList.contains('on'); o.photos = photos; if (onSave(o) !== false) m.classList.remove('on'); }
   };
 };
@@ -307,6 +314,32 @@ const editSvc = (s) => {
     if (isNew) V.allServices.push(s);
     persist((isNew ? 'Added ' : 'Saved ') + s.name);
   }, isNew ? null : () => { V.allServices.splice(V.allServices.indexOf(s), 1); V.allFunctions.forEach(f => f.decor = (f.decor || []).filter(id => id !== s.id)); persist('Deleted ' + s.name); });
+};
+
+/* ---------- vendors: who does each service. Saved one at a time, apart from the catalogue ---------- */
+const vface = (v) => `<span class="vface">${v.photos && v.photos[0] ? `<img src="${esc(v.photos[0])}" alt="">` : esc(v.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).slice(0, 2).map((x, i, all) => /^\d/.test(all[0]) ? (i ? '' : x) : x[0]).join('').toUpperCase())}</span>`;
+const V_KEYS = ['name', 'phone', 'place', 'note', 'price', 'tag', 'services', 'photos', 'hidden'];
+const saveVendor = async (v, gone) => {
+  try {
+    if (LIVE) await A2.call('/vendors/' + v.id, gone ? { method: 'DELETE' } : { method: 'PUT', body: Object.fromEntries(V_KEYS.map(k => [k, v[k]])) });
+    else { const s = V.savedVendors(); if (gone) delete s[v.id]; else s[v.id] = Object.fromEntries(V_KEYS.map(k => [k, v[k]])); localStorage.setItem(V.VSTORE, JSON.stringify(s)); }
+  } catch (e) { notify('Could not save ' + esc(v.name), LIVE ? esc(e.message) : 'Browser storage is full. Remove a photo and try again.'); return; }
+  const i = V.vendors.findIndex(x => x.id === v.id); if (gone) V.vendors.splice(i, 1); else if (i < 0) V.vendors.push(v); else V.vendors[i] = v;
+  notify('✓ ' + (gone ? 'Deleted ' : 'Saved ') + esc(v.name), 'Couples see it now.'); if (cur === 'cat') drawCat();
+};
+const loadVendors = async () => { V.vendors = (await A2.call('/vendors')).vendors; if (cur === 'cat' && CT.tab === 'vds' && !$('#modal').classList.contains('on')) drawCat(); };
+const editVendor = (v) => {
+  const isNew = !v, base = v || { id: 'v-' + Date.now().toString(36), name: '', phone: '', place: '', note: '', price: '', tag: '', services: [], photos: [], hidden: false }, has = new Set(base.services);
+  const custom = isNew || !V.defaultVendors.some(x => x.id === base.id);
+  const body = `<div class="two">${fld('Name', inp('name', base.name, 'Like “Studio 9”'))}${fld('Phone (only you see this)', inp('phone', base.phone, 'Two numbers: put / between them', 'tel'))}</div>
+  <div class="two">${fld('Place', inp('place', base.place, 'Like “Thanjavur”'))}${fld('Small label', inp('tag', base.tag, 'Like “Top pick”. Can be empty'))}</div>
+  ${fld('About them (couples and Vivaha AI read this)', area('note', base.note, 2, 'What they are good at'))}
+  ${fld('Starting price (shown on the card)', inp('price', base.price, 'Empty = price by quotation'), 'Vivaha AI never writes prices in the chat')}
+  <div class="fld"><span>What they do</span>${V.groups.map(g => { const l = V.allServices.filter(s => s.group === g.id), n = l.filter(s => has.has(s.id)).length; return `<details class="vsg"${n ? ' open' : ''}><summary>${esc(g.name)}${n ? ` · ${n}` : ''}</summary><div class="dpick">${l.map(s => `<label class="dp"><input type="checkbox" data-vs="${s.id}"${has.has(s.id) ? ' checked' : ''}>${esc(s.name)}</label>`).join('')}</div></details>`; }).join('')}</div>`;
+  editor(isNew ? 'New vendor' : 'Edit vendor', base, 'vendor', body, o => {
+    if (!o.name) { notify('Name needed', 'Give the vendor a name'); return false; }
+    saveVendor({ ...base, ...o, services: $$('#mbox [data-vs]').filter(x => x.checked).map(x => x.dataset.vs) });
+  }, custom && !isNew ? () => saveVendor(base, true) : null);
 };
 
 const editFn = (f) => {
@@ -359,7 +392,7 @@ const ago = (iso) => { const s = (Date.now() - Date.parse(iso)) / 1000; return s
 const TAG = { new: 'New', warm: 'Warm', hot: 'Hot', needs: 'Needs you', booked: 'Booked', won: 'Won', lost: 'Lost' };
 const istDay = (ms) => new Date(ms + 330 * 6e4).toISOString().slice(0, 10); // India date of a moment
 const perDay = () => { const out = []; for (let k = 6; k >= 0; k--) { const ms = Date.now() - k * 864e5, iso = istDay(ms); out.push([new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }), leads.filter(l => l.created && istDay(Date.parse(l.created)) === iso).length]); } return out; };
-const mapLead = (l, old) => ({ id: l.id, name: l.name || 'Couple ' + l.id.slice(-4).toUpperCase(), last: l.last_text || 'Saved ideas', status: l.status, tag: TAG[l.status] || l.status, time: ago(l.updated_at), date: l.wedding_date || (l.profile && l.profile.month ? 'Around ' + l.profile.month : 'Not set'), hall: l.hall || 'Not set', guests: l.guests || '–', budget: l.budget || '–', decides: (l.profile && l.profile.decides) || '–', source: (l.profile && l.profile.source) || 'Vivaha app', plan: ((l.plan && l.plan.items) || []).map(i => [i.name, V.fmtPrice(+(+i.lo).toFixed(1), +(+i.hi).toFixed(1))]), memory: l.memory || 'Nothing remembered yet', facts: (() => { const f = l.facts || {}; return [f.likes && f.likes.length && 'Loves: ' + f.likes.join(', '), f.avoid && f.avoid.length && 'Doesn’t want: ' + f.avoid.join(', '), f.functions && f.functions.length && 'Functions: ' + f.functions.join(', '), f.decides && 'Decides: ' + f.decides].filter(Boolean).join(' · '); })(), unread: l.unread, ai: !!l.ai, phone: l.phone, created: l.created_at, chat: old ? old.chat : [], _loaded: old ? old._loaded && old.updated === l.updated_at : false, updated: l.updated_at });
+const mapLead = (l, old) => ({ id: l.id, name: l.name || 'Couple ' + l.id.slice(-4).toUpperCase(), last: l.last_text || 'Saved ideas', status: l.status, tag: TAG[l.status] || l.status, time: ago(l.updated_at), date: l.wedding_date || (l.profile && l.profile.month ? 'Around ' + l.profile.month : 'Not set'), hall: l.hall || 'Not set', guests: l.guests || '–', budget: l.budget || '–', decides: (l.profile && l.profile.decides) || '–', source: (l.profile && l.profile.source) || 'Vivaha app', plan: ((l.plan && l.plan.items) || []).map(i => [i.name, V.fmtPrice(+(+i.lo).toFixed(1), +(+i.hi).toFixed(1))]), memory: l.memory || 'Nothing remembered yet', requests: l.requests || [], facts: (() => { const f = l.facts || {}; return [f.likes && f.likes.length && 'Loves: ' + f.likes.join(', '), f.avoid && f.avoid.length && 'Doesn’t want: ' + f.avoid.join(', '), f.functions && f.functions.length && 'Functions: ' + f.functions.join(', '), f.decides && 'Decides: ' + f.decides].filter(Boolean).join(' · '); })(), unread: l.unread, ai: !!l.ai, phone: l.phone, created: l.created_at, chat: old ? old.chat : [], _loaded: old ? old._loaded && old.updated === l.updated_at : false, updated: l.updated_at });
 const ROLE = { couple: 'c', ai: 'a', team: 'y', event: 'ev' };
 const loadThread = async (l) => { const d = await A2.call('/leads/' + l.id); l.chat = d.messages.map(m => [ROLE[m.role] || 'ev', m.text, m.data && m.data.rating]); l.ai = !!d.lead.ai; };
 let firstLoad = true;
@@ -418,7 +451,7 @@ const goLive = async () => {
   const sub = document.querySelector('.brand small'); if (sub) sub.textContent = 'Owner admin · live';
   try { await API.admin('/check'); } catch (e) { await askKey(!!API.key); }
   if (!API.serverCatalogue) { await A2.call('/catalogue', { method: 'PUT', body: V.exportData() }).catch(() => {}); API.serverCatalogue = true; }
-  await Promise.all([loadLeads(), loadMeetings(), loadReminders(), loadWhispers()]).catch(e => notify('Could not load', e.message));
+  await Promise.all([loadLeads(), loadMeetings(), loadReminders(), loadWhispers(), loadVendors()]).catch(e => notify('Could not load', e.message));
   if (!V.whispers.length) { $$('[data-v=whis]').forEach(x => x.style.display = 'none'); if (cur === 'whis') show('brief'); } // couples can't ask anonymously right now
   if (cur) R[cur]();
   if (window.Notification && Notification.permission === 'default') setTimeout(() => notify('Turn on alerts?', 'Tap here to get a pop-up for every new booking or request, even when this tab is in the background.', () => Notification.requestPermission()), 2500);

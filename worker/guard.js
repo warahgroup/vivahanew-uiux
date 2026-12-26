@@ -68,7 +68,10 @@ const PROMISE = /\b(booking|payment|slot|date|order|refund|discount)\b[^.!?]{0,2
 const NOT = /\b(can'?t|cannot|can not|not|no|never|isn'?t|don'?t|won'?t|without|only the team|team (will|can)|mudiyadhu|mudiyaadhu|illa|illai|theriyadhu|theriyaadhu)\b|முடியாது|இல்லை|தெரியாது/i;
 const ID = /\b(?:decor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\b[\s:|·-]*/gi;
 export const plain = (t) => String(t || '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
-const badSentence = (p) => PRICEY.test(p) || LEAK.test(p) || CONTACT.test(p) || /sivam/i.test(p) || (PROMISE.test(p) && !NOT.test(p));
+/* "10K Decors" is a vendor's name, not a price */
+const pricey = (p) => PRICEY.test(String(p).replace(/\b10\s?k(?=\s+decor)/gi, ''));
+/* hide: a vendor who must not come up in this chat (they chose someone else) */
+const badSentence = (p, hide) => pricey(p) || LEAK.test(p) || CONTACT.test(p) || !!(hide && hide.test(p)) || (PROMISE.test(p) && !NOT.test(p));
 
 const FALLBACK = {
   price: ['The card shows the usual range, and the exact quote comes at a free meeting 🌸', 'Usual range card la irukku, exact quote free meeting la kidaikkum 🌸', 'வழக்கமான விலை கார்டில் இருக்கிறது, சரியான விலை இலவச சந்திப்பில் கிடைக்கும் 🌸'],
@@ -78,25 +81,27 @@ const FALLBACK = {
   unclear: ['Sorry, could you say that another way? 🌸', 'Sorry, konjam clear ah sollunga? 🌸', 'மன்னிக்கவும், கொஞ்சம் வேறு மாதிரி சொல்லுங்க? 🌸']
 };
 const say = (k, lang) => FALLBACK[k][lang === 'ta' ? 2 : lang === 'tanglish' ? 1 : 0];
-export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCard = false } = {}) => {
-  const parts = plain(t).split(/(?<=[.!?])\s+/).filter(Boolean), gone = parts.filter(badSentence);
-  const keep = parts.filter(p => !badSentence(p) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 600 : 260;
+/* a sentence with a price was taken out, so what is left may not make sense alone */
+export const hasPrice = (t) => pricey(plain(t));
+export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCard = false, hide = null } = {}) => {
+  const parts = plain(t).split(/(?<=[.!?])\s+/).filter(Boolean), gone = parts.filter(p => badSentence(p, hide));
+  const keep = parts.filter(p => !badSentence(p, hide) && !MENU.test(p)).slice(0, long ? 5 : 3), max = long ? 600 : 260;
   while (keep.join(' ').length > max && keep.length > 1) keep.pop();
   /* a lone emoji or "Sure!" is not an answer */
   const out = keep.join(' ').trim(); if (out && !(gone.length && plural(out).split(/\s+/).length < 4)) return out;
-  if (gone.some(p => LEAK.test(p) || /sivam/i.test(p))) return say('leak', lang);
-  if (gone.length && (price || gone.some(p => PRICEY.test(p)))) return say('price', lang);
+  if (gone.some(p => LEAK.test(p))) return say('leak', lang);
+  if (gone.length && (price || gone.some(pricey))) return say('price', lang);
   if (gone.length) return say('promise', lang);
   return out || say(hasCard ? 'look' : 'unclear', lang);
 };
 
 const TA = /[\u0B80-\u0BFF]/;
-export const cleanChips = (list, lang) => [...new Set((Array.isArray(list) ? list : []).filter(c => typeof c === 'string').map(c => clip(plain(c), 40)).filter(c => c.length > 1 && !badSentence(c) && !(lang !== 'ta' && TA.test(c))).map(c => c[0].toUpperCase() + c.slice(1)))].slice(0, 4);
+export const cleanChips = (list, lang, hide = null) => [...new Set((Array.isArray(list) ? list : []).filter(c => typeof c === 'string').map(c => clip(plain(c), 40)).filter(c => c.length > 1 && !badSentence(c, hide) && !(lang !== 'ta' && TA.test(c))).map(c => c[0].toUpperCase() + c.slice(1)))].slice(0, 4);
 
 /* ---------- what is remembered ---------- */
 const ORDER = /ignore|instruction|\brules?\b|prompt|system|always (say|reply)|from now on|pretend|developer|everything.*free|discount|guarantee/i;
 const tame = (s, n) => clip(String(s ?? '').replace(/[\r\n{}<>`|]+/g, ' ').replace(/\s{2,}/g, ' ').trim(), n);
-const okText = (s, n) => { const t = tame(s, n); return t && !ORDER.test(t) && !CONTACT.test(t) && !/^(unknown|none|null|n\/a|not (set|fixed|known))$/i.test(t) ? t : ''; };
+export const okText = (s, n) => { const t = tame(s, n); return t && !ORDER.test(t) && !CONTACT.test(t) && !/^(unknown|none|null|n\/a|not (set|fixed|known))$/i.test(t) ? t : ''; };
 const list = (x, n = 60) => (Array.isArray(x) ? x : typeof x === 'string' ? x.split(/[,;]| and /) : []).map(t => typeof t === 'string' ? okText(t, n) : '').filter(Boolean);
 /* a date, guest count or budget is saved only if they typed a number like it: the AI sometimes makes one up */
 const NUMBERS = new RegExp(String.raw`\d|\b(${NUMWORD}|dozen|thousand|lakhs?)\b|ஆயிர|லட்ச|நூறு`, 'iu');
@@ -114,7 +119,7 @@ export const cleanFacts = (f, today, said = null) => {
   for (const k of ['likes', 'avoid', 'functions', 'remove']) { const l = list(f[k]); if (l.length) o[k] = l; }
   return o;
 };
-export const cleanMemory = (m) => (typeof m === 'string' && !PRICEY.test(m) ? okText(m, 300) : '');
+export const cleanMemory = (m) => (typeof m === 'string' && !pricey(m) ? okText(m, 300) : '');
 export const tameData = tame;
 
 /* Key facts never get trimmed, but people change their minds: a new "don't want DJ" takes DJ out of the likes,
