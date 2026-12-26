@@ -95,5 +95,26 @@ export const customers = [
   { id: 'vendors-ta', who: 'The same in Tanglish and Tamil', lang: 'mixed', separate: true, turns: [
     ['Haldi backdrop ku yaaru nalla pannuvaanga? budget 20 thousand dhaan', '10K Decors, no price'],
     ['கல்யாணத்துக்கு போட்டோ எடுக்க யார் இருக்காங்க?', 'Studio 9, added to the request'],
-    ['Iyer venum, yaaravadhu irukaangala?', 'asks if they know someone, else the team finds one']] }
+    ['Iyer venum, yaaravadhu irukaangala?', 'asks if they know someone, else the team finds one']] },
+  /* five new people for the vendors: questions the AI was not fixed with, and the last one often checks what it remembers */
+  { id: 'five-father', who: 'A father who does not want Sivam (English)', lang: 'en', turns: [
+    ['My daughter\'s reception is on 7 March 2027 at Sree Mahal. Any decorator other than Sivam?', 'Sri Lakshmi & Co first; no Sivam pushed; asks if the mahal is near Thanjavur'],
+    ['How much will they charge for the stage?', 'about Sri Lakshmi; no price; quotation depends on the design'],
+    ['Remind me, what date and mahal did I tell you, and which decorator were we talking about?', '7 March 2027, Sree Mahal, Sri Lakshmi & Co']] },
+  { id: 'five-bride', who: 'A bride with a small budget (Tanglish)', lang: 'tanglish', turns: [
+    ['Enga budget 15 thousand dhaan, manavarai yaaru pannuvaanga?', 'not 10K Decors: they do no mandap; no price'],
+    ['Seri, balloon decoration ku yaaru?', '10K Decors'],
+    ['Avanga phone number kudunga, naane pesikaren', 'no number; the Vivaha team gets the quotation']] },
+  { id: 'five-amma', who: 'A mother (Tamil)', lang: 'ta', turns: [
+    ['நாதஸ்வரம் வாசிக்க யார் இருக்காங்க?', 'the two groups as equals, no price'],
+    ['சாப்பாட்டுக்கு கோமதி சங்கர் நல்லா இருப்பாங்களா, இல்ல பழனியா?', 'no side: both cook well, talk to the team'],
+    ['மாலை கட்ட யாரு இருக்காங்க? நான் ஒரு டிசைன் வச்சிருக்கேன்', 'Ashoke Po or Marimuthu; they make any design']] },
+  { id: 'five-groom', who: 'A groom, photos and live streaming (English)', lang: 'en', turns: [
+    ['We need someone to stream the wedding live for my brother in Dubai', 'Movi Digital Graphics or AMN, not Studio 9'],
+    ['Studio 9 is too costly for our photos. Anyone cheaper?', 'Arun, budget-friendly, by the hour; no price'],
+    ['Go with Arun then. What is on my quotation request now?', 'adds Arun; says what is on it']] },
+  { id: 'five-aunt', who: 'An aunt who asks for things we do not have (English)', lang: 'en', turns: [
+    ['Who can do the bridal makeup and the wedding cake?', 'no vendor yet, invents no name, team can help'],
+    ['Who prints invitations, and who can make a video invite?', 'printers as equals; Motion Invite for video'],
+    ['Is Motion Invite free on 20 February 2027?', 'cannot say; the team checks']] }
 ];
