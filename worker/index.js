@@ -3,8 +3,8 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam } from './vendors.js';
-import { safety, safeAnswer, KINDS, cleanReply, isPriceLine, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
+import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere } from './vendors.js';
+import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const bad = (msg, status = 400) => J({ error: msg }, status);
@@ -119,7 +119,7 @@ ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [] } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '' } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.services = [].concat(out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
@@ -135,9 +135,11 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
   const raw = out.reply;
   out.reply = fair || cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length, hide });
-  if (isPriceLine(out.reply) && !isPriceLine(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
+  if (hasPrice(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
   if (!fair) out.reply = ownTeam(fullNames(fitReply(out.reply, out.request, lang)), text, lang);
-  out.facts = cleanFacts(out.facts, istDate(), said); out.memory = cleanMemory(out.memory);
+  out.facts = cleanFacts(out.facts, istDate(), said);
+  if (canAsk && !fair) out.reply = askWhere(out.reply, text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: lead.hall || out.facts.hall, before });
+  out.memory = cleanMemory(out.memory);
   return out;
 };
 
@@ -205,7 +207,7 @@ const answer = async (env, cat, lead, lang, text, history) => {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3 });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, before: history.map(m => m.text).join(' ') });
 };
 
 /* ---------- leads ---------- */

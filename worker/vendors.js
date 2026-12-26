@@ -133,6 +133,18 @@ export const whoAnswer = (list, text, service, lang, noOwn) => {
   if (!WHO.test(text) || !/^(decor|flowers)-/.test(service || '')) return '';
   const v = V.vendorsFor(service, { noOwn, from: list }).list[0]; return v ? L3(DOES, lang)(v.name) : '';
 };
+/* who does a decoration: the date and mahal are asked for, and whether the mahal is near Thanjavur; each only once */
+const WHERE = {
+  both: { en: 'What is your wedding date and mahal?', tanglish: 'Unga kalyana date um mahal um sollunga?', ta: 'உங்கள் கல்யாணத் தேதியும் மஹாலும் என்ன?' },
+  date: { en: 'What is your wedding date?', tanglish: 'Unga kalyana date enna?', ta: 'உங்கள் கல்யாணத் தேதி என்ன?' },
+  hall: { en: 'Which mahal is it at?', tanglish: 'Endha mahal la nadakkudhu?', ta: 'எந்த மஹாலில் நடக்கிறது?' },
+  near: { en: 'Is your mahal in or near Thanjavur?', tanglish: 'Unga mahal Thanjavur la ya, illa pakkathula ya?', ta: 'உங்கள் மஹால் தஞ்சாவூரிலா, அல்லது அருகிலா?' }
+};
+export const askWhere = (reply, text, service, lang, { date, hall, before = '' }) => {
+  if (!WHO.test(text) || !/^decor-/.test(service || '') || reply.includes('?')) return reply;
+  const k = !date && !hall ? 'both' : !date ? 'date' : !hall ? 'hall' : /thanja|tanjore|தஞ்சா/i.test(hall + ' ' + before) ? '' : 'near';
+  return !k || Object.values(WHERE[k]).some(q => before.includes(q)) ? reply : `${reply} ${L3(WHERE[k], lang)}`;
+};
 /* the couple is told that Sivam Events & Decoration is our own team when it is suggested to them */
 const OWN = { en: 'our own team', tanglish: 'namma sondha team', ta: 'எங்கள் சொந்தக் குழு' };
 export const ownTeam = (reply, text, lang) => /sivam|சிவம்/i.test(text) || /own team|sondha team|சொந்த/i.test(reply) ? reply : reply.replace('Sivam Events & Decoration', `Sivam Events & Decoration (${L3(OWN, lang)})`);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
-import { addRequest, cleanRequest, fairAnswer, fitReply, fullNames, ownTeam, photoWish, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
+import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, ownTeam, photoWish, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -159,6 +159,9 @@ test('no side is taken, and photography always goes on the request', () => {
   assert.equal(photoWish(L, 'கல்யாணத்துக்கு போட்டோ எடுக்க யார் இருக்காங்க?', [], ['photo']).vendor, 'Studio 9'); assert.equal(photoWish(L, 'I need drone shots', ['photo-1'], ['photo']).service, 'photo-1');
   for (const [t, f, s] of [['Do I really need a drone?', 'photo', []], ['What is candid photography?', 'photo', []], ['I need a caterer', 'food', []], ['need live streaming', 'photo', ['photo-5']]]) assert.equal(photoWish(L, t, s, [f]), null, t);
   assert.match(whoAnswer(L, 'Haldi backdrop ku yaaru nalla pannuvaanga?', 'decor-14', 'tanglish'), /^10K Decors idha/); assert.equal(whoAnswer(L, 'haldi backdrop evlo?', 'decor-14', 'tanglish'), '');
+  const w = (o, t = 'who does the stage?', s = 'decor-0') => askWhere('Ram.', t, s, 'en', o);
+  assert.equal(w({}), 'Ram. What is your wedding date and mahal?'); assert.equal(w({ date: '2027-02-14', hall: 'Raja Mahal' }), 'Ram. Is your mahal in or near Thanjavur?');
+  assert.equal(w({ before: 'What is your wedding date and mahal?' }), 'Ram.'); assert.equal(w({ date: 'x', hall: 'Raja Mahal, Thanjavur' }), 'Ram.'); assert.equal(w({}, 'show me a stage'), 'Ram.'); assert.equal(w({}, 'who does food', 'food-0'), 'Ram.');
   assert.match(ownTeam('Sivam Events & Decoration handles stages.', 'who does stages', 'en'), /^Sivam Events & Decoration \(our own team\) handles/);
   assert.equal(fitReply('Studio 9 அல்லது Arun Photography-ஐத் தேர்வு செய்யலாம்.', { vendor: 'Studio 9' }, 'ta'), 'ஆம், Studio 9 அதைச் செய்வார்கள். உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்க்கிறேன்.');
 });
@@ -183,6 +186,9 @@ test('vendors and requests through the whole server', async (t) => {
 
   next = { reply: 'I’ve added it to your quotation request.', services: ['photo-0'], request: { service: 'photo-0', vendor: '', wants: 'x' } };
   const w = await app.call('/chat', { whisper: true, text: 'I want candid photography' }); assert.doesNotMatch(w.reply, /added/); // anonymous: nothing is kept
+
+  next = { reply: 'Haldi backdrop 10,000 la irundhu start aagum. Innum options venumna 10K Decors um try pannunga.', services: ['decor-14'], request: { service: '', vendor: '', wants: '' } };
+  assert.match((await ask('Haldi backdrop ku yaaru nalla pannuvaanga? budget 20 thousand dhaan', 'couple-10')).reply, /^10K Decors idha nalla pannuvaanga.*date um mahal um sollunga\?$/);
 
   const v = { name: 'Ram Decoration', phone: '9000000001', services: ['decor-0'], photos: ['https://res.cloudinary.com/x/a.jpg', 'javascript:alert(1)'] };
   assert.equal((await app.call('/admin/vendors/ram', v, 'PUT')).status, 401); assert.equal((await admin('/vendors/ram', v, 'PUT')).ok, true); assert.equal((await admin('/vendors/new-one', { name: 'New Makeup', phone: '9000000002', services: ['beauty-0'] }, 'PUT')).ok, true);
