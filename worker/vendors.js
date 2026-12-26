@@ -123,7 +123,7 @@ export const fairAnswer = (list, text, lang, focus = []) => {
   const g = MAKERS.findIndex(r => r.test(text)); return g < 0 ? '' : L3(g ? FAIR.all : FAIR.food, lang);
 };
 /* any photography they ask for goes on the request, also when the AI forgets to fill it in */
-const WANTS = /\b(need|want|looking for|book|arrange|get me|who (can|will|does|is|should))\b|\b(venum|vendum|venu|yaaru|yaar|yaru|yaaravadhu)\b|வேண்டும்|வேணும்|யார்|எடுக்கணும்|எடுக்க வேண்ட/i;
+const WANTS = /\b(need|want|looking for|book|arrange|get me|who (can|will|does|is|should))\b|\b(venum|vendum|venu|yaaru|yaar|yaru|yaaravadhu)\b|வேண்டும்|வேணும்|யார|எடுக்கணும்|எடுக்க வேண்ட/i;
 const NOT_YET = /\b(do (i|we) (really )?need|don'?t (need|want)|no need|not now|vendaam|venaam|what is|how many|why)\b|வேண்டாம்|தேவையா/i;
 export const photoWish = (list, text, services, focus) => {
   if (focus[0] !== 'photo' || !WANTS.test(text) || NOT_YET.test(text)) return null;
@@ -133,7 +133,7 @@ export const photoWish = (list, text, services, focus) => {
   return first?.id === 'studio9' ? { service: id, vendor: first.name, wants: clip(text, 160) } : null;
 };
 /* a reply that was all prices still says who does it */
-const WHO = /\bwho\b|\b(yaaru|yaar|yaru|yaaravadhu)\b|யார்/i;
+const WHO = /\bwho\b|\b(yaaru|yaar|yaru|yaaravadhu)\b|யார/i;
 const DOES = { en: (n) => `${n} can do this well. The card shows the usual range, and the exact price comes with your quotation 🌸`, tanglish: (n) => `${n} idha nalla pannuvaanga. Usual range card la irukku, exact price quotation la varum 🌸`, ta: (n) => `${n} இதை நன்றாகச் செய்வார்கள். வழக்கமான விலை கார்டில் இருக்கிறது, சரியான விலை கொட்டேஷனில் வரும் 🌸` };
 export const whoAnswer = (list, text, service, lang, noOwn) => {
   if (!WHO.test(text) || !/^(decor|flowers)-/.test(service || '')) return '';
@@ -152,6 +152,21 @@ export const askWhere = (reply, text, service, lang, { date, hall, before = '' }
   const k = !date && !hall ? 'both' : !date ? 'date' : !hall ? 'hall' : /thanja|tanjore|தஞ்சா/i.test(hall + ' ' + before) ? '' : 'near';
   return !k || Object.values(WHERE[k]).some(q => before.includes(q)) ? reply : `${reply} ${L3(WHERE[k], lang)}`;
 };
+/* the AI mixes up some Tamil words (a garland became a ceiling drape), so "who does this?" is checked against the word itself */
+const WORDS = [
+  ['flowers-0', /மாலை(?!\s*(நேர|மணி|விருந்து|வேளை))|\b(maalai|garland)/i], ['flowers-2', /பூச்செண்டு|பொக்கே|\bbouquet/i], ['decor-1', /மணவறை|\bmanavarai/i], ['decor-0', /மேடை|\bmedai\b/i],
+  ['decor-9', /தோரண|\bthoranam/i], ['decor-10', /வாழை ?மர|\bvaazhai? ?maram/i], ['decor-13', /ஊஞ்சல்|\boonjal/i], ['decor-14', /ஹல்தி|\bhaldi backdrop/i], ['decor-22', /பலூன்|\bballoon/i],
+  ['music-0', /நாதஸ்வர|நாதசுவர|\bnadh?as(w|v)aram/i], ['music-2', /டிஜே|\bdj\b/i], ['invites-0', /பத்திரிகை|அழைப்பிதழ்|\bpathirikk?ai/i]
+];
+const DO = { tanglish: (n, own) => `${n} idha pannuvaanga.${own ? ' Unga design ah kaaminga, adhe maadhiri pannuvaanga.' : ''} Vivaha team price anuppuvaanga 🌸`, ta: (n, own) => `${n} இதைச் செய்வார்கள்.${own ? ' உங்கள் டிசைனைக் காட்டுங்கள், அதே மாதிரி செய்வார்கள்.' : ''} விலையை Vivaha குழு அனுப்பும் 🌸` };
+export const rightService = (list, text, services, lang, noOwn) => {
+  if (!DO[lang] || !WHO.test(text)) return null;
+  const hits = WORDS.filter(([, r]) => r.test(text)); if (hits.length !== 1 || services.includes(hits[0][0])) return null;
+  const id = hits[0][0], names = V.vendorsFor(id, { noOwn, from: list }).list.slice(0, id.startsWith('decor') ? 1 : 2).map(v => v.name);
+  return names.length ? { service: id, reply: DO[lang](names.join(lang === 'ta' ? ' அல்லது ' : ' illa '), id.startsWith('flowers')) } : null;
+};
+/* the AI sometimes writes "flowers-0" for a service: put its name there, not a hole */
+export const nameIds = (t, services) => String(t || '').replace(/(?<![\p{L}])(d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-(\d+)\b(?!\s*[:|·])(\s*\(([^)]*)\))?/giu, (m, g, n, _, inside) => inside || services.find(s => s.id === `${g.toLowerCase().replace('é', 'e')}-${n}`)?.name.replace(/\s*\(.*/, '') || m);
 /* who does something nobody on the list does yet: said plainly, before any tip */
 const NONE = { en: 'I can’t name anyone for this yet, but the Vivaha team can help you find someone.', tanglish: 'Idhuku ippo naan yaaraiyum solla mudiyadhu, Vivaha team oruthara kandupidikka help pannuvaanga.', ta: 'இதற்கு இப்போது யாரையும் சொல்ல முடியாது, ஒருவரைக் கண்டுபிடிக்க Vivaha குழு உதவும்.' };
 export const nobodyYet = (reply, list, text, service, lang) => {

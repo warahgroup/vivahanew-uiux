@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
-import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, nobodyYet, ownTeam, photoWish, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
+import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -173,6 +173,9 @@ test('what the five customers found', () => {
   assert.equal(fitReply('Number app la illa. Naan request set panniten.', null, 'tanglish'), 'Number app la illa.');
   assert.match(fairAnswer(L, 'சாப்பாட்டுக்கு கோமதி சங்கர் நல்லா இருப்பாங்களா, இல்ல பழனியா?', 'ta', ['food']), /எல்லோருமே/); assert.equal(fairAnswer(L, 'தோசை நல்லா இருக்குமா இல்ல பூரியா?', 'ta', ['food']), '');
   assert.equal(photoWish(L, 'Who prints invitations, and who can make a video invite?', [], ['photo']), null); assert.equal(photoWish(L, 'I want a photo booth', ['decor-22'], ['photo']), null);
+  const q = 'மாலை கட்ட யாரு இருக்காங்க? நான் ஒரு டிசைன் வச்சிருக்கேன்', r = rightService(L, q, ['decor-6'], 'ta', false);
+  assert.equal(r.service, 'flowers-0'); assert.match(r.reply, /^Ashoke Po அல்லது Marimuthu.*டிசைனைக்/); assert.equal(rightService(L, q, ['flowers-0'], 'ta', false), null); assert.equal(rightService(L, 'மாலை நேரம் யார் வருவாங்க?', [], 'ta', false), null);
+  assert.equal(nameIds('For makeup, try beauty-0; for lights décor-7 (Lighting).', services), `For makeup, try ${services.find(x => x.id === 'beauty-0').name.replace(/\s*\(.*/, '')}; for lights Lighting.`);
   const none = (s, r = 'A soft HD look is popular. The card shows options.') => nobodyYet(r, L, 'Who can do the bridal makeup?', s, 'en');
   assert.match(none('beauty-0'), /^I can’t name anyone.*HD look is popular\.$/); assert.doesNotMatch(none('decor-0'), /can’t name/); assert.doesNotMatch(none('rituals-0'), /can’t name/);
   assert.match(askWhere('Sri Lakshmi & Co.', 'Any decorator other than Sivam?', 'decor-0', 'en', { date: '2027-03-07', hall: 'Sree Mahal' }), /near Thanjavur/);

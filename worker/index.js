@@ -3,7 +3,7 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet } from './vendors.js';
+import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
 import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -127,12 +127,15 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   /* Sivam stays out once they chose another decorator (unless they bring it up), and for services the Vivaha team arranges itself */
   const own = list.filter(v => v.own).map(v => v.name.split(' ')[0]), arranged = out.services.length > 0 && out.services.every(id => globalThis.V.vendorsFor(id, { from: list }).arranged);
   const hide = own.length && (noOwn || arranged) && !new RegExp(own.join('|'), 'i').test(text) ? new RegExp(own.join('|') + '|சிவம்', 'i') : null;
-  const fair = fairAnswer(list, text, lang, focus); if (fair) out.request = null; // comparing is not choosing
+  const fair = fairAnswer(list, text, lang, focus);
+  const right = fair ? null : rightService(list, text, out.services, lang, noOwn); if (right && ids.has(right.service)) { out.services = [right.service]; out.functions = []; out.reply = right.reply; }
+  if (fair) out.request = null; // comparing is not choosing
   else if (!out.request?.service && !out.request?.vendor) out.request = photoWish(list, text, out.services, focus) || out.request;
   out.request = canAsk ? cleanRequest(out.request, { list, services: cat?.services || [], fallback: out.services[0], said }) : null;
   if (out.request) { const [, changed, next] = addRequest(asked, out.request); out.request = { ...next, same: !changed }; }
   out.chips = cleanChips(out.chips, lang, hide);
   for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
+  out.reply = nameIds(out.reply, cat?.services || []);
   const raw = out.reply;
   out.reply = fair || cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length, hide });
   if (hasPrice(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
