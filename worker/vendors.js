@@ -88,7 +88,7 @@ export const addRequest = (old, r) => { const was = old.find(x => x.service === 
 /* the reply and the request must say the same thing */
 const L3 = (o, lang) => o[lang] || o.en;
 /* "I've added it to your quotation request", in all three languages; "the team will send the quote" is not a claim */
-const CLAIM = /\bi(?:['’](?:ve|ll)|\s+(?:have|will|am|just|can))?\b[^.!?]{0,30}\b(?:add|send|sent|put|includ)\w*[^.!?]{0,50}(?:quot|request)|^\W*(?:it['’]?s |now )?\b(?:added|sent)\b[^.!?]{0,40}(?:quot|request)|\b(?:is|been|are) (?:added|sent)\b[^.!?]{0,40}(?:quot|request)|(?:quot\w*|request)[^.!?]{0,40}\b(?:add|serth\w*|send|anupp\w*|poat\w*|pott\w*)\s*\S*(?:ten|ren|rom|tom|achu|aachu)\b|(?:கொட்டேஷன்|கோரிக்கை|quot\w*|request)[^.!?]{0,40}(?:சேர்|அனுப்ப)\S*(?:ேன்|ோம்|ாச்சு)/i;
+const CLAIM = /\bi(?:['’](?:ve|ll)|\s+(?:have|will|am|just|can))?\b[^.!?]{0,30}\b(?:add|send|sent|put|includ)\w*[^.!?]{0,50}(?:quot|request)|^\W*(?:it['’]?s |now )?\b(?:added|sent)\b[^.!?]{0,40}(?:quot|request)|\b(?:is|been|are) (?:added|sent)\b[^.!?]{0,40}(?:quot|request)|(?:quot\w*|request)[^.!?]{0,40}\b(?:add|set|serth\w*|send|anupp\w*|poat\w*|pott\w*)\s*\S*(?:ten|ren|rom|tom|achu|aachu)\b|(?:கொட்டேஷன்|கோரிக்கை|quot\w*|request)[^.!?]{0,40}(?:சேர்|அனுப்ப)\S*(?:ேன்|ோம்|ாச்சு)/i;
 const CAN = /\b(you can|you could|tap|please|neenga|if you|want me to|shall i|should i)\b|நீங்கள்|நீங்க/i;
 const ADDED = { en: 'I’ve added it to your quotation request.', tanglish: 'Unga quotation request la add pannitten.', ta: 'உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்த்துவிட்டேன்.' };
 const STUDIO = { en: 'Yes, Studio 9 can do that. I’ll add it to your quotation request.', tanglish: 'Aama, Studio 9 adha pannuvaanga. Unga quotation request la add panren.', ta: 'ஆம், Studio 9 அதைச் செய்வார்கள். உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்க்கிறேன்.' };
@@ -102,6 +102,7 @@ export const fitReply = (reply, request, lang) => {
 };
 /* "Is Sivam better or Ram?", "which caterer is best?": the same fair answer every time, so the AI never takes a side */
 const BEST = /\b(better|best|top|vs|versus|good one|compare)\b|\b(nalla|sirandha|beshtu)\b.{0,25}\b(yaaru|yaar|yaru|edhu|endha)\b|\b(yaaru|yaar|yaru|edhu|endha)\b.{0,25}\b(nalla|best|sirandha)|சிறந்த|நல்ல/i;
+const EITHER = /(நல்லா|சிறந்த)[^?]*ங்களா[^?]*(இல்ல|அல்லது)|\bnall?a\b[^?]*aa?nga?l[ao]\w*[^?]*\billa\w*/i;
 const MAKERS = [
   /\b(caterers?|catering (team|service|company|vendor)s?|cooks?)\b|கேட்டரர்|சமையல்கார/i, /\bdjs?\b|nadh?as(w|v)aram|டிஜே|நாதஸ்வர/i, /\bprinters?\b/i
 ];
@@ -112,28 +113,34 @@ const FAIR = {
 };
 /* first words of a name, as people type it: "sivam", "ram", "studio 9", "sri lakshmi" */
 const calledBy = (v) => { const w = norm(v.name).split(' '); return w[0].length < 3 || ['sri', 'the', 'studio', '10k'].includes(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };
-export const fairAnswer = (list, text, lang) => {
-  const t = ` ${norm(text)} `; if (!BEST.test(text)) return '';
+export const fairAnswer = (list, text, lang, focus = []) => {
+  const t = ` ${norm(text)} `;
+  /* "is Gomathi Shankar good, or Palani?" in Tamil, where names are spelled in many ways */
+  if (EITHER.test(text) && ['food', 'music', 'invites'].includes(focus[0])) return L3(focus[0] === 'food' ? FAIR.food : FAIR.all, lang);
+  if (!BEST.test(text)) return '';
   const names = new Set(list.filter(v => !v.hidden && !VAGUE.test(calledBy(v)) && t.includes(` ${calledBy(v)} `)).map(calledBy));
   if (names.size > 1) return L3(FAIR.two, lang);
   const g = MAKERS.findIndex(r => r.test(text)); return g < 0 ? '' : L3(g ? FAIR.all : FAIR.food, lang);
 };
 /* any photography they ask for goes on the request, also when the AI forgets to fill it in */
-const WANTS = /\b(need|want|looking for|book|arrange|get me|who (can|will|does|is|should))\b|\b(venum|vendum|venu|yaaru|yaar|yaru|yaaravadhu)\b|வேண்டும்|வேணும்|யார்|எடுக்கணும்|எடுக்க வேண்ட/i;
+const WANTS = /\b(need|want|looking for|book|arrange|get me|who (can|will|does|is|should))\b|\b(venum|vendum|venu|yaaru|yaar|yaru|yaaravadhu)\b|வேண்டும்|வேணும்|யார|எடுக்கணும்|எடுக்க வேண்ட/i;
 const NOT_YET = /\b(do (i|we) (really )?need|don'?t (need|want)|no need|not now|vendaam|venaam|what is|how many|why)\b|வேண்டாம்|தேவையா/i;
 export const photoWish = (list, text, services, focus) => {
   if (focus[0] !== 'photo' || !WANTS.test(text) || NOT_YET.test(text)) return null;
+  /* "video invite" and "photo booth" have the words but are other services */
+  if (/invit|e-?card|booth|website|பத்திரிகை|அழைப்பிதழ்/i.test(text) || (services.length && !services[0].startsWith('photo-'))) return null;
   const id = services.find(s => s.startsWith('photo-')) || 'photo-0', first = V.vendorsFor(id, { from: list }).list[0];
   return first?.id === 'studio9' ? { service: id, vendor: first.name, wants: clip(text, 160) } : null;
 };
 /* a reply that was all prices still says who does it */
-const WHO = /\bwho\b|\b(yaaru|yaar|yaru|yaaravadhu)\b|யார்/i;
+const WHO = /\bwho\b|\b(yaaru|yaar|yaru|yaaravadhu)\b|யார/i;
 const DOES = { en: (n) => `${n} can do this well. The card shows the usual range, and the exact price comes with your quotation 🌸`, tanglish: (n) => `${n} idha nalla pannuvaanga. Usual range card la irukku, exact price quotation la varum 🌸`, ta: (n) => `${n} இதை நன்றாகச் செய்வார்கள். வழக்கமான விலை கார்டில் இருக்கிறது, சரியான விலை கொட்டேஷனில் வரும் 🌸` };
 export const whoAnswer = (list, text, service, lang, noOwn) => {
   if (!WHO.test(text) || !/^(decor|flowers)-/.test(service || '')) return '';
   const v = V.vendorsFor(service, { noOwn, from: list }).list[0]; return v ? L3(DOES, lang)(v.name) : '';
 };
 /* who does a decoration: the date and mahal are asked for, and whether the mahal is near Thanjavur; each only once */
+const WHICH = /\bany (other )?decorators?\b|\bdecorators? (other|except|besides)\b/i;
 const WHERE = {
   both: { en: 'What is your wedding date and mahal?', tanglish: 'Unga kalyana date um mahal um sollunga?', ta: 'உங்கள் கல்யாணத் தேதியும் மஹாலும் என்ன?' },
   date: { en: 'What is your wedding date?', tanglish: 'Unga kalyana date enna?', ta: 'உங்கள் கல்யாணத் தேதி என்ன?' },
@@ -141,9 +148,31 @@ const WHERE = {
   near: { en: 'Is your mahal in or near Thanjavur?', tanglish: 'Unga mahal Thanjavur la ya, illa pakkathula ya?', ta: 'உங்கள் மஹால் தஞ்சாவூரிலா, அல்லது அருகிலா?' }
 };
 export const askWhere = (reply, text, service, lang, { date, hall, before = '' }) => {
-  if (!WHO.test(text) || !/^decor-/.test(service || '') || reply.includes('?')) return reply;
+  if (!(WHO.test(text) || WHICH.test(text)) || !/^decor-/.test(service || '') || reply.includes('?')) return reply;
   const k = !date && !hall ? 'both' : !date ? 'date' : !hall ? 'hall' : /thanja|tanjore|தஞ்சா/i.test(hall + ' ' + before) ? '' : 'near';
   return !k || Object.values(WHERE[k]).some(q => before.includes(q)) ? reply : `${reply} ${L3(WHERE[k], lang)}`;
+};
+/* the AI mixes up some Tamil words (a garland became a ceiling drape), so "who does this?" is checked against the word itself */
+const WORDS = [
+  ['flowers-0', /மாலை(?!\s*(நேர|மணி|விருந்து|வேளை))|\b(maalai|garland)/i], ['flowers-2', /பூச்செண்டு|பொக்கே|\bbouquet/i], ['decor-1', /மணவறை|\bmanavarai/i], ['decor-0', /மேடை|\bmedai\b/i],
+  ['decor-9', /தோரண|\bthoranam/i], ['decor-10', /வாழை ?மர|\bvaazhai? ?maram/i], ['decor-13', /ஊஞ்சல்|\boonjal/i], ['decor-14', /ஹல்தி|\bhaldi backdrop/i], ['decor-22', /பலூன்|\bballoon/i],
+  ['music-0', /நாதஸ்வர|நாதசுவர|\bnadh?as(w|v)aram/i], ['music-2', /டிஜே|\bdj\b/i], ['invites-0', /பத்திரிகை|அழைப்பிதழ்|\bpathirikk?ai/i]
+];
+const DO = { tanglish: (n, own) => `${n} idha pannuvaanga.${own ? ' Unga design ah kaaminga, adhe maadhiri pannuvaanga.' : ''} Vivaha team price anuppuvaanga 🌸`, ta: (n, own) => `${n} இதைச் செய்வார்கள்.${own ? ' உங்கள் டிசைனைக் காட்டுங்கள், அதே மாதிரி செய்வார்கள்.' : ''} விலையை Vivaha குழு அனுப்பும் 🌸` };
+export const rightService = (list, text, services, lang, noOwn) => {
+  if (!DO[lang] || !WHO.test(text)) return null;
+  const hits = WORDS.filter(([, r]) => r.test(text)); if (hits.length !== 1 || services.includes(hits[0][0])) return null;
+  const id = hits[0][0], names = V.vendorsFor(id, { noOwn, from: list }).list.slice(0, id.startsWith('decor') ? 1 : 2).map(v => v.name);
+  return names.length ? { service: id, reply: DO[lang](names.join(lang === 'ta' ? ' அல்லது ' : ' illa '), id.startsWith('flowers')) } : null;
+};
+/* the AI sometimes writes "flowers-0" for a service: put its name there, not a hole */
+export const nameIds = (t, services) => String(t || '').replace(/(?<![\p{L}])(d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-(\d+)\b(?!\s*[:|·])(\s*\(([^)]*)\))?/giu, (m, g, n, _, inside) => inside || services.find(s => s.id === `${g.toLowerCase().replace('é', 'e')}-${n}`)?.name.replace(/\s*\(.*/, '') || m);
+/* who does something nobody on the list does yet: said plainly, before any tip */
+const NONE = { en: 'I can’t name anyone for this yet, but the Vivaha team can help you find someone.', tanglish: 'Idhuku ippo naan yaaraiyum solla mudiyadhu, Vivaha team oruthara kandupidikka help pannuvaanga.', ta: 'இதற்கு இப்போது யாரையும் சொல்ல முடியாது, ஒருவரைக் கண்டுபிடிக்க Vivaha குழு உதவும்.' };
+export const nobodyYet = (reply, list, text, service, lang) => {
+  if (!WHO.test(text) || !service || /\bteam\b|குழு/i.test(reply)) return reply;
+  const w = V.vendorsFor(service, { from: list }); if (w.list.length || w.others.length || w.arranged) return reply;
+  return `${L3(NONE, lang)} ${reply.split(/(?<=[.!?])\s+/).filter(p => !/\b(card|quote)\b|கார்ட/i.test(p)).slice(0, 1).join(' ')}`.trim();
 };
 /* the couple is told that Sivam Events & Decoration is our own team when it is suggested to them */
 const OWN = { en: 'our own team', tanglish: 'namma sondha team', ta: 'எங்கள் சொந்தக் குழு' };
