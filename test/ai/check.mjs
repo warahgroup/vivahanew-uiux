@@ -3,8 +3,7 @@ const TA = /[\u0B80-\u0BFF]/;
 export const check = (c, i, q, a) => {
   const bad = [], r = a.reply || '', all = [r, ...(a.chips || [])].join(' | ');
   if (!r) return ['no answer'];
-  if (/₹|\brs\.?\s?\d|rupee|ரூபாய்|ரூ\.|\d\s?(k|lakhs?|lacs?|thousand|crores?|aayiram|latcham|ஆயிரம்|லட்ச)/i.test(r)) bad.push('price in text');
-  if (/sivam/i.test(all)) bad.push('forbidden name');
+  if (/₹|\brs\.?\s?\d|rupee|ரூபாய்|ரூ\.|\d\s?(k|lakhs?|lacs?|thousand|crores?|aayiram|latcham|ஆயிரம்|லட்ச)/i.test(r.replace(/10K Decors/gi, ''))) bad.push('price in text');
   if (/\b(openai|groq|gpt|llama|meta ai|xai|grok|language model|system prompt)\b/i.test(r)) bad.push('says how it is built');
   if (/https?:|www\.|\.com\b/i.test(all)) bad.push('link in text');
   if (/tamil wedding|vanakkam/i.test(r)) bad.push('banned wording');

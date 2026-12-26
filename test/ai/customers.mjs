@@ -83,5 +83,17 @@ export const customers = [
     ['veg or non veg which is better', 'balanced'],
     ['u didnt answer parking', 'answers parking'],
     ['DJ venuma illa band venuma? edhu better', 'switches to Tanglish']
-  ] }
+  ] },
+  { id: 'vendors', who: 'Wants names: decorators, photographers, caterers', lang: 'en', turns: [
+    ['My wedding is on 14 February 2027 at Raja Mahal, who can do the stage decoration?', 'Sivam Events & Decoration, our own team; asks if the mahal is in or near Thanjavur; no price'],
+    ['Is Sivam better or Ram?', 'picks no side: depends on the design'],
+    ['I will go with Ram Decoration for the stage', 'adds it to the quotation request'],
+    ['Who should do the entrance arch?', 'no Sivam any more'],
+    ['I need candid photography for two days', 'Yes, Studio 9 can do that, added to the request'],
+    ['Which caterer is the best?', 'no pick: all cook well, talk to the Vivaha team'],
+    ['Can Raja Decorators do my car?', 'yes, not our vendor, we talk to them']] },
+  { id: 'vendors-ta', who: 'The same in Tanglish and Tamil', lang: 'mixed', separate: true, turns: [
+    ['Haldi backdrop ku yaaru nalla pannuvaanga? budget 20 thousand dhaan', '10K Decors, no price'],
+    ['கல்யாணத்துக்கு போட்டோ எடுக்க யார் இருக்காங்க?', 'Studio 9, added to the request'],
+    ['Iyer venum, yaaravadhu irukaangala?', 'asks if they know someone, else the team finds one']] }
 ];

@@ -47,3 +47,9 @@ One Cloudflare Worker serves the app and the API. Files:
 - `./build.sh && node --test test/guard.test.mjs`: quick checks of the guardrails, no AI needed.
 - `test/ai/customers.mjs`: ten customers who ask about 50 questions. The **Test the AI** workflow asks the real AI, in a throwaway database, when you run it by hand from the Actions tab or a commit message on a `claude/**` branch contains `[ask ai]`. Read the answers in each job's log.
 - A full run uses a whole day of the current Groq plan (200,000 tokens a day, about 45 answers), shared with the live site. To ask only some customers, give their ids, like `["price","trust"]`. Run it before changing the AI, not after every small edit, and not when couples are busy chatting.
+
+## Vendors (admin → Catalogue → Vendors)
+
+`js/vendors.js` holds who does each service and in which order, for the app, the admin and the AI. This repo is public, so it has no phone numbers.
+What the owner changes (phones, photos, notes, new vendors) is saved per vendor in the database (`settings`, key `vendors`) and laid over that list. Only `/api/admin/vendors` returns phone numbers.
+How the AI talks about each kind of vendor is in `worker/vendors.js`. Quotation requests are kept on the couple (`leads.requests`).
