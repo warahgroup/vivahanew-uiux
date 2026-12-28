@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
+import { tamilChips } from '../worker/chips.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -164,6 +165,14 @@ test('no side is taken, and photography always goes on the request', () => {
   assert.equal(w({ before: 'What is your wedding date and mahal?' }), 'Ram.'); assert.equal(w({ date: 'x', hall: 'Raja Mahal, Thanjavur' }), 'Ram.'); assert.equal(w({}, 'show me a stage'), 'Ram.'); assert.equal(w({}, 'who does food', 'food-0'), 'Ram.');
   assert.match(ownTeam('Sivam Events & Decoration handles stages.', 'who does stages', 'en'), /^Sivam Events & Decoration \(our own team\) handles/);
   assert.equal(fitReply('Studio 9 அல்லது Arun Photography-ஐத் தேர்வு செய்யலாம்.', { vendor: 'Studio 9' }, 'ta'), 'ஆம், Studio 9 அதைச் செய்வார்கள். உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்க்கிறேன்.');
+});
+
+test('Tamil buttons are the hand-written ones', () => {
+  const all = new Set(); for (let t = 0; t < 40; t++) tamilChips(services, '', '', t).forEach(c => all.add(c)); assert.equal(all.size, 18); // every service id exists and each gets its turn
+  for (const c of all) { assert.equal(detectLang(c), 'ta', c); assert.equal(safety(c, 'ta'), null, c); assert.deepEqual(cleanChips([c], 'ta'), [c]); assert.ok(c.length <= 40); assert.equal(photoWish(V.defaultVendors, c, [], ['photo']), null, c); assert.equal(fairAnswer(V.defaultVendors, c, 'ta', ['food']), '', c); }
+  const a = tamilChips(services, 'flowers-0', '', 1); assert.equal(a.length, 4); assert.ok(a.includes('பூச்செண்டு எப்படி தேர்வு செய்வது?')); assert.ok(!a.includes('எந்த மாலை நல்லா இருக்கும்?'));
+  assert.ok(!tamilChips(services, '', a.join(' '), 1).some(c => a.includes(c))); assert.notDeepEqual(tamilChips(services, '', '', 1), tamilChips(services, '', '', 2));
+  assert.deepEqual(tamilChips([], ''), []);
 });
 
 test('what the five customers found', () => {
