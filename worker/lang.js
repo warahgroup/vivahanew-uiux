@@ -5,10 +5,12 @@ const STRONG = /\b(enna|epdi|eppadi|evlo|venum|irukku|iruku|illa|panna|romba|nal
 
 /* verb endings that only Tamil has: panniten, sollunga, vaanganum, kidaikuma, paakalam */
 const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama|vendaam|vendam|enaku|enakku|kitta|appo|sonna\w*|adhanaala|raathiri|kidaik\w*|podal\w*|nethu|innum|veetla|veetu|kaaranga|anupp\w*|solreenga|panreenga|rendu|irukkaa?|ennala|yaaravadhu|koopid\w*|solli|mudiyala|adhuku|idhula)\b/i;
+/* the little words after a noun: "beach ah hills ah", "boss ku", "december la" */
+const PARTICLE = /(?<=[a-z]{2,} )(ku|ah|la|nu|oda|um|dhaan|than|na)\b|\b\w+(anuma|alama|laama|avathu|avadhu|radhu|kradhu|gradhu)\b/gi;
 export const detectLang = (t = '') => {
   if (/[஀-௿]/.test(t)) return 'ta';
   const hits = (String(t).match(TANGLISH) || []).length;
-  if (STRONG.test(t) || VERB.test(t) || hits >= 2) return 'tanglish';
+  if (STRONG.test(t) || VERB.test(t) || hits >= 2 || (String(t).match(PARTICLE) || []).length >= 2) return 'tanglish';
   return 'en';
 };
 
@@ -33,7 +35,7 @@ Good: "மஹால் புக் பண்றதுக்கு முன்�
 /* true when a reply is clearly not in the language they used */
 export const wrongLang = (reply, lang) => {
   const t = String(reply || ''), ta = (t.match(/[\u0B80-\u0BFF]/g) || []).length; if (t.length < 25) return false;
-  if (/[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF]/.test(t)) return true; // a stray Chinese, Japanese, Korean or Russian letter
+  if (/[\u0900-\u0B7F\u0C00-\u0DFF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF]/.test(t)) return true; // a stray letter from Hindi, Kannada, Chinese, Russian and so on
   if (lang === 'ta') return ta < 8;
   if (ta) return true;
   if (lang !== 'tanglish') return false;

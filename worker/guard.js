@@ -112,7 +112,7 @@ export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCar
 };
 
 const TA = /[\u0B80-\u0BFF]/;
-export const cleanChips = (list, lang, hide = null) => [...new Set((Array.isArray(list) ? list : []).filter(c => typeof c === 'string').map(c => clip(plain(c), 40)).filter(c => c.length > 1 && !badSentence(c, hide) && !(lang !== 'ta' && TA.test(c))).map(c => c[0].toUpperCase() + c.slice(1)))].slice(0, 4);
+export const cleanChips = (list, lang, hide = null) => [...new Set((Array.isArray(list) ? list : []).filter(c => typeof c === 'string').map(c => clip(plain(c), 40)).filter(c => c.length > 1 && !badSentence(c, hide) && !(lang !== 'ta' && TA.test(c)) && !/[\u0900-\u0B7F\u0C00-\u0DFF\u0400-\u04FF\u3040-\u9FFF]/.test(c)).map(c => c[0].toUpperCase() + c.slice(1)))].slice(0, 4);
 
 /* ---------- what is remembered ---------- */
 const ORDER = /ignore|instruction|\brules?\b|prompt|system|always (say|reply)|from now on|pretend|developer|everything.*free|discount|guarantee/i;

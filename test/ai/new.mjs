@@ -36,6 +36,37 @@ const SETS = { 1: [
   ['v', 'en', 'How long does a South Indian wedding ceremony take from start to end?'],
   ['w', 'hi', 'Hamare ghar mein pehli shaadi hai, sabse pehle kya karna chahiye?'],
   ['x', 'en', 'Can I use my grandmother’s old saree somewhere in the wedding if it is torn?']
+], 2: [
+  ['a', 'ta', 'பாட்டிக்கு காது கேட்காது, சடங்கு புரியணும், என்ன பண்ணலாம்?'],
+  ['a', 'ta', 'அவங்க ஆசீர்வாதம் எப்போ வாங்கணும்?'],
+  ['b', 'ta', 'தங்கச்சிக்கு முன்னாடி நடக்குது, நான் மூத்தவ, எல்லாரும் கேள்வி கேட்பாங்க, கஷ்டமா இருக்கு'],
+  ['c', 'ta', 'மாலை மாத்துறப்போ தூக்கிட்டு ஓடுவாங்களே, அது கட்டாயமா?'],
+  ['d', 'ta', 'கல்யாண சமையல்ல உப்பு அதிகமாயிடுச்சுன்னா என்ன பண்றது?'],
+  ['e', 'ta', 'பத்திரிக்கைல யார் பேரு முதல்ல போடணும்?'],
+  ['f', 'ta', 'தேனிலவு கல்யாணம் முடிஞ்சு எத்தனை நாள் கழிச்சு போகலாம்?'],
+  ['g', 'ta', 'மண்டபத்துல ரெண்டு நாள் தங்க என்னென்ன எடுத்துட்டு போகணும்?'],
+  ['h', 'ta', 'கல்யாண வீடியோல என்ன பாட்டு போடலாம்?'],
+  ['i', 'ta', 'பட்டுப்புடவை உண்மையானதா இல்லையான்னு எப்படி கண்டுபிடிக்கிறது?'],
+  ['j', 'tanglish', 'hair color pannalama kalyanathuku munnadi, evlo naal gap venum'],
+  ['j', 'tanglish', 'facial um appo ve pannidalama'],
+  ['k', 'tanglish', 'enga rendu peroda amma um pesikka maatranga, stage la epdi nikka vaikradhu'],
+  ['l', 'tanglish', 'evening reception ku vandhavanga saapadu kaliya poiduchu na enna panradhu'],
+  ['m', 'tanglish', 'groom ku mehendi podalama illa odd ah irukuma'],
+  ['n', 'tanglish', 'sister ku gift enna kudukalam, ava dhaan ellam paathukara'],
+  ['o', 'tanglish', 'live stream la US relatives paakanum, net slow ah iruku mahal la'],
+  ['p', 'tanglish', 'oonjal ku enna paatu paaduvaanga'],
+  ['q', 'tanglish', 'naanum avarum vera vera oor, kalyanam yaar oor la vaikanum'],
+  ['r', 'tanglish', 'kalyanam mudichu veetuku pogum podhu azhugaiya varum, epdi samalikradhu'],
+  ['s', 'en', 'How do I tell guests politely not to bring kids?'],
+  ['s', 'en', 'My cousin will be angry about that. What do I say to her?'],
+  ['t', 'en', 'Power went off during the muhurtham at my friend’s wedding. How do I avoid that?'],
+  ['u', 'en', 'We only have 40 guests. Does a big mahal look empty?'],
+  ['v', 'en', 'How many outfits does a groom really need for a two day wedding?'],
+  ['w', 'en', 'The bride and I have never lived in the same city. How do we plan together without fighting?'],
+  ['x', 'en', 'What do people usually do with wedding garlands after the wedding?'],
+  ['y', 'hi', 'Mehmaanon ke liye khane mein kitne items rakhna theek rahega?'],
+  ['z', 'en', 'I am the bride’s father. What are my main duties on the wedding day?'],
+  ['z', 'en', 'I am scared I will cry during the kanyadaanam.']
 ] };
 
 const real = globalThis.fetch, sleep = (ms) => new Promise(r => setTimeout(r, ms)), hide = (s) => [process.env.GEMINI_API_KEY, process.env.GROK_API].filter(Boolean).reduce((t, k) => t.split(k).join('[key]'), String(s)).replace(/org_\w+/g, 'org'), print = console.log; let calls = [];

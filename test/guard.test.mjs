@@ -86,8 +86,8 @@ test('people can change their mind', () => {
 });
 
 test('the language they write in is noticed', () => {
-  for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'full refund kidaikuma', 'date paakalam']) assert.equal(detectLang(t), 'tanglish', t);
-  for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal']) assert.equal(detectLang(t), 'en', t);
+  for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'full refund kidaikuma', 'date paakalam', 'photo shoot ku beach ah hills ah? december la', 'boss ku thaniya ethavathu seiyanuma']) assert.equal(detectLang(t), 'tanglish', t);
+  for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal', 'ah nice, than you', 'Hamare ghar mein pehli shaadi hai']) assert.equal(detectLang(t), 'en', t);
   assert.equal(detectLang('விலை எவ்வளவு'), 'ta');
 });
 
