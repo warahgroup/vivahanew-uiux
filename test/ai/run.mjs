@@ -20,7 +20,7 @@ globalThis.fetch = async (url, opt) => {
   return r;
 };
 
-const app = await makeApp({ GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined, NO_PICK: process.env.NO_PICK || undefined, CF_TOKEN: process.env.CF_TOKEN || undefined, CF_ACCOUNT: process.env.CF_ACCOUNT }), log = []; let problems = 0, total = 0;
+const app = await makeApp({ GEMINI_API_KEY: process.env.GEMINI_API_KEY || undefined, GROK_API: process.env.GROK_API, AI_MODEL: process.env.AI_MODEL || undefined, CF_TOKEN: process.env.CF_TOKEN || undefined, CF_ACCOUNT: process.env.CF_ACCOUNT }), log = []; let problems = 0, total = 0;
 for (const c of customers.filter(c => !only.length || only.some(o => c.id === o || c.id.startsWith(o + '-')))) {
   console.log(`\n=== ${c.id}: ${c.who}`);
   let lead = 'test-' + c.id;

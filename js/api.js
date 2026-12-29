@@ -20,6 +20,7 @@
     if (!/^https?:$/.test(location.protocol) || /github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('demo')) return false;
     try { const h = await A.call('/health'); A.live = !!h.ok; A.ai = h.ai; } catch (e) { return false; }
     try { const c = await A.call('/catalogue'); A.serverCatalogue = !!(c && !c.empty && c.version === 1); if (A.serverCatalogue) V.useData(c); } catch (e) {}
+    try { const d = await A.call('/vendors'); if (Array.isArray(d.vendors)) V.vendors = d.vendors; } catch (e) {}
     document.dispatchEvent(new CustomEvent('vivaha:live'));
     return A.live;
   })();

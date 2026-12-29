@@ -11,10 +11,7 @@ on:
         description: 'Which customers, one job per item (h1 to h20 are the hard ones, the first ten have names like price)'
         default: '["h1 h2 h3 h4 h5","h6 h7 h8 h9 h10","h11 h12 h13 h14 h15","h16 h17 h18 h19 h20"]'
       model:
-        description: "Ask this model first (empty = the usual one)"
-        default: ""
-      nopick:
-        description: "1 = let the AI write everything, without our written answers"
+        description: "Ask this backup model first (empty = the usual one)"
         default: ""
   push:
     branches: ["claude/**"]
@@ -39,51 +36,22 @@ jobs:
       - run: ./build.sh
       - run: node --test test/guard.test.mjs
 
-  probe: # a quick look at Cloudflare's models; uses only Cloudflare's free daily allowance
-    if: contains(github.event.head_commit.message, '[probe]')
+  new: # questions the AI has never seen, with Gemini first and Groq behind it
+    if: contains(github.event.head_commit.message, '[new questions')
+    needs: guardrails
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      - run: node test/ai/probe.mjs
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  gemini: # does the Gemini key work? two tiny calls
-    if: contains(github.event.head_commit.message, '[gemini]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@v6
-      - run: node test/ai/gemini-check.mjs
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
-  compare: # the live site's code with different AI models behind it
-    if: contains(github.event.head_commit.message, '[compare]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        arm: ["gemini-3.8-flash", "gemini-3.5-flash-lite", "current"]
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/checkout@v6
-        with:
-          ref: main
-          path: live
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: cd live && ./build.sh
-      - run: node test/ai/compare.mjs
+      - run: ./build.sh
+      - run: node test/ai/new.mjs
         env:
-          LIVE: live
-          ARM: ${{ matrix.arm }}
+          SET: ${{ contains(github.event.head_commit.message, '[new questions 2]') && '2' || '1' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROK_API: ${{ matrix.arm == 'current' && secrets.GROK_API || '' }}
+          GROK_API: ${{ secrets.GROK_API }}
 
   ask:
     needs: guardrails
@@ -103,10 +71,10 @@ jobs:
       - run: ./build.sh
       - name: Ask the questions
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROK_API: ${{ secrets.GROK_API }}
           CUSTOMER: ${{ matrix.customer }}
           AI_MODEL: ${{ inputs.model }}
-          NO_PICK: ${{ inputs.nopick }}
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # only to ask Cloudflare's AI, as the live site does
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node test/ai/run.mjs $CUSTOMER # may hold several ids

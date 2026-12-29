@@ -297,3 +297,21 @@ a.btn{text-decoration:none}
 /* 👎 is the thumb turned over */
 .mact .down .ico{transform:rotate(180deg)}
 @media (hover:none){[data-tip]:hover:after{display:none}}
+
+/* who does it: vendors in the chat and on a service page */
+.vd{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.vd:first-child,.vnote+.vd{border-top:0}
+.vph{width:44px;height:44px;flex:none;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--soft);color:var(--goldt);font-size:15px;font-weight:500;letter-spacing:.5px}
+.vph img,.vphs img{width:100%;height:100%;object-fit:cover;display:block}
+.vt{min-width:0}.vs{grid-column:2/-1;grid-row:2}.vd>.btn{grid-column:3;grid-row:1}.vt b{display:block;font-size:16px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.vt em{display:inline-block;font-style:normal;font-size:13.5px;color:var(--goldt)}
+.vs small{display:block;font-size:14.5px;line-height:1.45;color:var(--mute)}.vs small.vpr{color:var(--ink)}
+.vd>.btn{white-space:nowrap;min-height:44px}
+.vphs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}.vphs a{width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden}
+.vnote{font-size:14.5px;line-height:1.5;color:var(--mute);margin:4px 0}
+.vmore{border-top:1px solid var(--line)}.vmore summary{min-height:44px;padding:12px 0;font-size:15px;color:var(--red);cursor:pointer}[data-theme=dark] .vmore summary{color:#ffb0bd}
+.varr{display:flex;gap:10px;padding:4px 0}.varr .ico{color:var(--goldt);flex:none;margin-top:3px}.varr p{font-size:15px;line-height:1.5;margin:0 0 10px}.varr .btn{min-height:44px}
+.swho{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;margin-bottom:14px}.swho h5{font-size:17px;font-weight:500;margin-bottom:4px}
+.rq{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.rq span{flex:1;min-width:0}.rq b{display:block;font-weight:500;font-size:16px}.rq small{font-size:14.5px;color:var(--mute);overflow-wrap:anywhere}
+.rq button{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--mute)}
+.reqcard .btn{margin-top:8px;min-height:44px}
