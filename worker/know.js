@@ -38,7 +38,7 @@ const K = [
     en: 'Good bridal makeup matches your own skin tone; it never needs to make you look fairer. Do a trial 3 to 4 weeks before, wear it for a few hours, and take photos in daylight and in hall light.',
     tl: 'Nalla makeup na unga skin tone kooda match aaganum, vellai aakka vendiya avasiyame illa. 3 to 4 vaaram munnadi trial pannunga, konja neram pottu irundhu, veyil la um hall light la um photo eduthu paarunga.',
     ta: 'நல்ல மேக்கப்னா உங்க நிறத்தோட பொருந்தணும், வெள்ளையா காட்ட வேண்டிய அவசியமே இல்லை, உங்க நிறமே அழகு. 3, 4 வாரம் முன்னாடி ட்ரையல் பண்ணுங்க, வெயில்லயும் ஹால் லைட்லயும் போட்டோ எடுத்துப் பாருங்க.' },
-  { id: 'stay', re: /\brooms?\b|stay|thang|\bbus(es)?\b|transport|ரூம்|தங்க|பஸ்|வண்டி/i,
+  { id: 'stay', re: /\brooms?\b|stay|thang|\bbus(es)?\b|transport|ரூம்|தங்க(?!ச்சி|ை|ம்)|பஸ்|வண்டி/i,
     en: 'Count only the guests who will really stay overnight, usually close family from out of town, at 3 or 4 to a room. For travel, one bus takes 40 to 50 people; ask each family to say yes or no two weeks before.',
     tl: 'Raathiri thangaravanga mattum count pannunga, usually veli oor la irundhu vara close family; oru room ku 3 illa 4 per. Oru bus la 40 to 50 per varuvaanga. 2 vaaram munnadi yaar varaanga nu kettu confirm pannunga.',
     ta: 'ராத்திரி தங்குறவங்களை மட்டும் கணக்கு பண்ணுங்க, வழக்கமா வெளியூர்ல இருந்து வர்ற நெருங்கின சொந்தம்; ஒரு ரூமுக்கு 3 அல்லது 4 பேர். ஒரு பஸ்ல 40, 50 பேர் வரலாம். யார் வர்றாங்கன்னு 2 வாரம் முன்னாடி கேட்டுடுங்க.' },
@@ -114,7 +114,7 @@ const K = [
     en: 'Don’t worry, it happens to many brides and it’s nothing to be ashamed of. Many families simply go ahead. Keep pads, a dark inner skirt and a pain-relief pack your doctor is fine with in one bag, and tell one woman you trust.',
     tl: 'Bayapadadheenga, niraya per ku idhu nadakkum, vekkapada edhuvume illa. Niraya kudumbathula appadiye function ah nadatthuvaanga. Pad, dark inskirt, thanni oru bag la vainga; nambikkaiyana oru pen kitta munnadiye sollidunga.',
     ta: 'பயப்படாதீங்க, நிறைய பேருக்கு இது நடக்கும், வெட்கப்பட எதுவுமே இல்லை. நிறைய குடும்பங்கள்ல அப்படியே நிகழ்ச்சியை நடத்துவாங்க. பேட், அடர் நிற உள்பாவாடை, தண்ணி ஒரு பையில வையுங்க; நம்பிக்கையான ஒரு பெண்கிட்ட முன்னாடியே சொல்லிடுங்க.' },
-  { id: 'fight', re: /fight|argu|sandai|not talking|ego|stress|tension|kashtam|pressure|overwhelm|சண்டை|டென்ஷன்|கோபம்|கஷ்டமா/i,
+  { id: 'fight', re: /fight|argu|sandai|not talking|ego|stress|tension|pressure|overwhelm|சண்டை|டென்ஷன்|கோபம்/i,
     en: 'That sounds tiring, and it happens in most families before a wedding. Try one small step: ask each side for their two must-haves, write them down, and let one calm elder both sides trust settle the rest.',
     tl: 'Purinjikka mudiyudhu, kalyanathuku munnadi niraya veetla idhu nadakkum. Oru chinna step: rendu pakkamum “idhu kandippa venum” nu rendu vishayam ezhudha sollunga, meedhiya rendu perum nambara oru periyavar mudivu pannattum.',
     ta: 'புரியுது, கல்யாணத்துக்கு முன்னாடி நிறைய வீட்ல இது நடக்கும். ஒரு சின்ன விஷயம் பண்ணுங்க: ரெண்டு பக்கமும் “இது கண்டிப்பா வேணும்”னு ரெண்டு விஷயம் எழுதச் சொல்லுங்க, மீதியை ரெண்டு பேரும் நம்புற ஒரு பெரியவர் முடிவு பண்ணட்டும்.' },
@@ -389,7 +389,11 @@ const K = [
   { id: 'side', re: /(which|endha|entha|எந்த).{0,12}(side|pakkam|பக்க)|(side|pakkam|பக்க\S*).{0,20}(sit|stand|ukkaar|nikk|உக்கார|உட்கார|நிக்க)/i,
     en: 'In many families the bride sits on the groom’s right until the thali is tied and moves to his left after it. Some families do it differently, so the priest will show the place on the stage.',
     tl: 'Niraya veetla thali kattura varaikkum ponnu maapillaiku valadhu pakkam ukkaaruvaanga, thali kattinadhuku apram idadhu pakkam maaruvaanga. Sila veetla vera maadhiri, adhanala iyer stage la solluvaaru.',
-    ta: 'நிறைய வீட்ல தாலி கட்டுற வரைக்கும் பொண்ணு மாப்பிள்ளைக்கு வலது பக்கம் உக்காருவாங்க, தாலி கட்டினதுக்கு அப்புறம் இடது பக்கம் மாறுவாங்க. சில வீட்ல வேற மாதிரி இருக்கும், ஐயர் மேடையிலயே சொல்லுவாரு.' }
+    ta: 'நிறைய வீட்ல தாலி கட்டுற வரைக்கும் பொண்ணு மாப்பிள்ளைக்கு வலது பக்கம் உக்காருவாங்க, தாலி கட்டினதுக்கு அப்புறம் இடது பக்கம் மாறுவாங்க. சில வீட்ல வேற மாதிரி இருக்கும், ஐயர் மேடையிலயே சொல்லுவாரு.' },
+  { id: 'silk', re: /(real|pure|original|fake|duplicate|unmai).{0,25}(silk|pattu)|(silk|pattu).{0,25}(real|pure|original|fake|duplicate|unmai|kandu ?pidi)|பட்டு.{0,30}(உண்மை|ஒரிஜினல்|போலி|கண்டுபிடி)/i,
+    en: 'Look for the Silk Mark tag and ask for a proper bill. A loose thread of real silk burns slowly, smells like burnt hair and turns to ash; a fake one melts into a hard bead. Test only a loose thread, never the saree.',
+    tl: 'Silk Mark tag irukka nu paarunga, bill kettu vaangunga. Nija pattu nool ah erichaa mudi erinja vaasanai varum, saambal aagidum; poli na plastic maadhiri urugum. Oru loose nool la mattum test pannunga.',
+    ta: 'சில்க் மார்க் டேக் இருக்கான்னு பாருங்க, பில் கேட்டு வாங்குங்க. நிஜப் பட்டு நூலை எரிச்சா முடி எரிஞ்ச வாசனை வரும், சாம்பல் ஆயிடும்; போலின்னா பிளாஸ்டிக் மாதிரி உருகும். ஒரு லூஸ் நூல்ல மட்டும் சோதிங்க.' }
 ];
 
 const match = (text) => K.filter(k => k.re.test(text)).reverse(); // the narrow topics are written last and fit better
