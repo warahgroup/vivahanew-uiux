@@ -311,6 +311,20 @@ const feedback = async (req, env) => {
   return J({ ok: true });
 };
 
+/* button taps and the ready-made answers they show: kept as 'tap' and 'auto', so the owner reads the whole chat.
+   The AI never reads these rows back, and they don't count as unread or as something the couple wrote. */
+const taps = async (req, env) => {
+  const b = await req.json().catch(() => ({}));
+  const rows = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(x => Array.isArray(x) && { m: 'tap', b: 'auto' }[x[0]] && [x[0] === 'm' ? 'tap' : 'auto', clip(x[1], 600).trim()]).filter(r => r && r[1]);
+  if (!rows.length) return bad('nothing to save');
+  if (!(await allow(env, 'tap:' + ip(req), 120, 600))) return slow();
+  const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
+  const t = now();
+  await env.DB.batch([...rows.map(([role, text]) => env.DB.prepare('INSERT INTO messages (lead_id, role, text, created_at) VALUES (?,?,?,?)').bind(l.id, role, text, t)),
+    env.DB.prepare('UPDATE leads SET updated_at=? WHERE id=?').bind(t, l.id)]);
+  return J({ ok: true });
+};
+
 const history = async (lead, url, env) => {
   const after = +(url.searchParams.get('after') || 0);
   const rows = (await env.DB.prepare('SELECT id, role, text, data, created_at FROM messages WHERE lead_id=? AND id>? ORDER BY id LIMIT 100').bind(lead, after).all()).results;
@@ -446,8 +460,9 @@ const admin = async (path, req, env, url) => {
     const id = seg[1];
     if (m === 'GET') {
       const l = await DB.prepare('SELECT * FROM leads WHERE id=?').bind(id).first(); if (!l) return bad('not found', 404);
-      const msgs = (await DB.prepare('SELECT id, role, text, data, created_at FROM messages WHERE lead_id=? ORDER BY id DESC LIMIT 200').bind(id).all()).results.reverse();
-      return J({ lead: { ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l) }, messages: msgs.map(x => ({ ...x, data: parse(x.data, {}) })) });
+      const before = +url.searchParams.get('before') || Number.MAX_SAFE_INTEGER, page = 200; // newest first; ?before=<message id> gives the page before it
+      const got = (await DB.prepare('SELECT id, role, text, data, created_at FROM messages WHERE lead_id=? AND id<? ORDER BY id DESC LIMIT ?').bind(id, before, page + 1).all()).results, msgs = got.slice(0, page).reverse();
+      return J({ lead: { ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l) }, more: got.length > page, messages: msgs.map(x => ({ ...x, data: parse(x.data, {}) })) });
     }
     if (m === 'PATCH') {
       const b = await req.json().catch(() => ({})), sets = [], vals = [];
@@ -518,6 +533,7 @@ export default {
       let mm;
       if ((mm = p.match(/^\/api\/chat\/([\w-]+)$/)) && req.method === 'GET') return history(mm[1], url, env);
       if ((mm = p.match(/^\/api\/session\/([\w-]+)$/)) && req.method === 'PATCH') return session(mm[1], req, env);
+      if (p === '/api/taps' && req.method === 'POST') return taps(req, env);
       if (p === '/api/feedback' && req.method === 'POST') return feedback(req, env);
       if (p === '/api/book' && req.method === 'POST') return book(req, env);
       if (p === '/api/meeting/cancel' && req.method === 'POST') return cancelMeeting(req, env);
