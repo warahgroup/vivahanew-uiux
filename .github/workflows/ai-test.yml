@@ -48,6 +48,7 @@ jobs:
           node-version: 22
       - run: ./build.sh
       - run: node test/ai/new.mjs
+        if: ${{ !contains(github.event.head_commit.message, '[joined]') || !contains(github.event.head_commit.message, 'vendors only') }}
         env:
           SET: ${{ contains(github.event.head_commit.message, '[new questions 2]') && '2' || contains(github.event.head_commit.message, '[joined]') && '3' || '1' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

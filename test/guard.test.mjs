@@ -170,6 +170,12 @@ test('the reply never says something was added when it was not', () => {
   assert.match(fitReply('Ram has many designs.', { vendor: 'Ram Decoration' }, 'en'), /added it to your quotation request/); assert.equal(fitReply('Nice.', { same: true }, 'en'), 'Nice.');
 });
 
+test('Studio 9 is not named for live streaming', () => {
+  const r = fitReply('Yes, Studio 9 can do that. I’ll add it to your quotation request. Family far away can watch.', { service: 'photo-5', vendor: '' }, 'en');
+  assert.match(r, /^Movi Digital Graphics or AMN.* can do that\. Family far away can watch\. I’ve added it/); assert.doesNotMatch(r, /Studio 9/);
+  assert.match(fitReply('Candid catches real smiles.', { service: 'photo-0', vendor: 'Studio 9' }, 'en'), /^Yes, Studio 9/);
+});
+
 test('the AI is told only about the vendors in the talk', () => {
   const b = (f, no) => vendorBrief(V.defaultVendors, services, f, no);
   assert.match(b(['decor']), /decor-1: Sivam, Sri Lakshmi, Ram Decoration/); assert.doesNotMatch(b(['decor']), /Studio 9|₹/);
