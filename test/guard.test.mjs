@@ -5,7 +5,7 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
-import { askMahal, hallNamed, mahalBrief, placed } from '../worker/mahals.js';
+import { askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -184,10 +184,14 @@ test('the Thanjavur mahals: found by name, asked when alike, nothing made up', (
   assert.equal(hallNamed('our wedding is at Raj Mahal', H), 'Raj Mahal');
   assert.equal(ask('Wedding at Raj Mahal'), 'Lovely. Is that Raj Mahal at Maharnonbu Chavadi, Thanjavur?'); assert.match(ask('Wedding at Maharaja Mahal'), /Which one is it: .*Nanjikottai.*Kumbakonam/); assert.match(ask('Maharaja Mahal la kalyanam', {}, 'tanglish'), /Idhula edhu/);
   assert.match(ask('Wedding at Sree Mahal', { hall: 'Sree Mahal' }), /in or near Thanjavur\?/); assert.equal(ask('Wedding at Raj Mahal', { before: 'Is that Raj Mahal at Maharnonbu Chavadi, Thanjavur?' }), 'Lovely.'); assert.equal(ask('I like roses', { hall: 'Raj Mahal' }), 'Lovely.');
-  assert.match(mahalBrief(H, 'PK Mahal A/C'), /PK Mahal A\/C: Medical College Rd, Thanjavur.*; AC\. /); assert.match(mahalBrief(H, 'Victory Mahal'), /not confirmed/); assert.match(mahalBrief(H, 'Sree Mahal'), /not on our list/); assert.ok(mahalBrief(H, 'Lakshmi Hall').length < 900);
+  assert.match(mahalBrief(H, 'PK Mahal A/C'), /PK Mahal A\/C: Medical College Rd, Thanjavur.*; AC: yes; capacity: not confirmed/); assert.match(mahalBrief(H, 'Victory Mahal'), /not confirmed/); assert.match(mahalBrief(H, 'Sree Mahal'), /not on our list/); assert.ok(mahalBrief(H, 'Lakshmi Hall').length < 900);
   assert.match(mahalBrief(H, '', 'The Kumbakonam one. How many guests?', 'Our wedding is at Maharaja Mahal'), /Maharaja Mahal \(Kumbakonam\).*400 guests \(reported\)/);
   assert.match(mahalBrief(H, 'Maharaja Mahal (Kumbakonam)', 'Engagement is at Sree Devi Mahal, is it big?'), /"Sree Devi mahal" is not on our list/); assert.match(ask('Engagement is at Sree Devi Mahal', { before: 'Which one is it: Maharaja Mahal (Thanjavur)?' }), /in or near Thanjavur\?/);
   for (const t of ['which mahal is good?', 'I need a big mahal', 'how do I choose a mahal']) assert.doesNotMatch(mahalBrief(H, '', t), /not on our list/, t);
+  const n = (r, t, o = {}) => trueCount(r, t, 'en', { halls: H, ...o });
+  assert.equal(n('Victory Mahal can hold around 350 guests. AC is not confirmed.', 'Reception at Victory Mahal, AC?'), 'How many guests it holds is not confirmed on our list, so please ask the mahal. AC is not confirmed.');
+  for (const [r, t, o] of [['About 1200 guests, reported.', 'how big is Raj Mahal?'], ['For your 350 guests, ask the mahal.', 'Victory Mahal, is it big?', { guests: '350' }], ['See you on 14 February 2027 with your guests.', 'at Victory Mahal'], ['For 300 guests, plan 4 counters.', 'how many food counters?', { hall: 'Victory Mahal' }]]) assert.equal(n(r, t, o), r);
+  assert.equal(nameIds('A simple entrance arch (decor-2) is nice.', services), 'A simple entrance arch is nice.');
   assert.match(placed(H, 'Raj Mahal'), /Thanjavur/); assert.equal(placed(H, 'Sree Mahal'), 'Sree Mahal');
   const old = { name: 'Sri Lakshmi Mahal', area: 'Anna Nagar', cap: '600 guests' }, mine = { name: 'My Own Mahal', area: 'Vallam' };
   assert.equal(V.mergeHalls([old]).length, 60); assert.equal(V.mergeHalls([old, mine]).length, 61); assert.deepEqual(V.mergeHalls([mine]), [mine]); assert.deepEqual(V.mergeHalls([]), []);

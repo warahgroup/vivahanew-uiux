@@ -17,7 +17,7 @@ const TOWN = /kumbakon\w*|thanja\w*|tanjore|pattuk\w*|peravur\w*|orathan\w*|amma
 /* which mahal the talk is about: named now, or "the Kumbakonam one" after naming it, or the one saved before */
 export const hallMeant = (text, halls, hall = '', said = '') => { const now = hallNamed(text, halls) || unlisted(text); if (now) return now;
   const was = hallNamed(said, halls), town = String(text || '').match(TOWN); return was && town ? `${was} ${town[0]}` : hall && V.findHalls(hall, halls).length !== 1 && was ? was : hall || was; };
-const about = (h) => [`${h.name}: ${V.hallPlace(h)}`, h.landmark && `landmark ${h.landmark}`, h.ac && (h.ac === 'AC' || h.ac === 'Non-AC' ? h.ac : `reported as ${h.ac}`), h.cap && `capacity ${h.cap}`, h.stage, h.note].filter(Boolean).join('; ');
+const about = (h) => [`${h.name}: ${V.hallPlace(h)}`, h.landmark && `landmark ${h.landmark}`, `AC: ${h.ac === 'AC' ? 'yes' : h.ac === 'Non-AC' ? 'no, it is a Non-AC hall' : h.ac || 'not confirmed'}`, `capacity: ${h.cap || 'not confirmed, give no number'}`, h.stage, h.note].filter(Boolean).join('; ');
 
 /* for the AI's instructions: short, so the list doesn't use up the free limit */
 export const mahalBrief = (halls = [], hall = '', text = '', said = '') => {
@@ -26,6 +26,14 @@ export const mahalBrief = (halls = [], hall = '', text = '', said = '') => {
   return `MAHALS: the app has a list of ${halls.length} mahals in and near Thanjavur. ${now}Say only what is written here; if the AC, guest count, parking or stage is not written, say it is not confirmed and the mahal can tell them. Guest counts are "reported", not sure. Never say a mahal is free on a date.`;
 };
 const bare = (h) => h.name.replace(/\s*\(.*\)/, '');
+const NOCAP = { en: 'How many guests it holds is not confirmed on our list, so please ask the mahal.', tanglish: 'Evlo per ukkaralaam nu enga list la confirm aagala, mahal la kelunga.', ta: 'எத்தனை பேர் அமரலாம் என்பது எங்கள் பட்டியலில் உறுதியாகவில்லை, மஹாலில் கேளுங்கள்.' };
+/* a guest count for a mahal must come from the list or from the couple: the AI sometimes makes one up */
+export const trueCount = (reply, text, lang, { halls = [], hall = '', said = '', guests = '' }) => {
+  const name = hallMeant(text, halls, hall, said); if (!name || !/mahal|hall|mandap|capacity|hold|seat|guest|per\b|மஹால்|பேர்/i.test(text)) return reply;
+  const known = [...V.findHalls(name, halls).map(h => h.cap), text, said, guests].join(' ').match(/\d+/g) || [];
+  const bad = (p) => /guest|people|persons?|seat|capacity|\bper\b|peru\b|பேர்|விருந்தினர்/i.test(p) && (p.replace(/\b20\d\d\b/g, '').match(/\d[\d,]{1,5}/g) || []).some(n => +n.replace(/,/g, '') >= 50 && !known.includes(n.replace(/,/g, '')));
+  const parts = reply.split(/(?<=[.!?])\s+/); return parts.some(bad) ? [L3(NOCAP, lang), ...parts.filter(p => !bad(p))].join(' ') : reply;
+};
 const ASK = {
   one: { en: (h) => `Is that ${bare(h)} at ${V.hallPlace(h)}?`, tanglish: (h) => `${V.hallPlace(h)} la irukkura ${bare(h)} dhaane?`, ta: (h) => `${V.hallPlace(h)} பகுதியில் உள்ள ${bare(h)} தானே?` },
   many: { en: (l) => `Which one is it: ${l}?`, tanglish: (l) => `Idhula edhu: ${l}?`, ta: (l) => `இதில் எது: ${l}?` }
