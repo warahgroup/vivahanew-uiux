@@ -3,7 +3,7 @@ import '../js/mahals.js';
 
 const V = globalThis.V;
 const L3 = (o, lang) => o[lang] || o.en;
-const HALL = /\b(mahal|mahaal|hall|mandapam|mandabam|maligai|palace|residency|gardens)\b/i;
+const HALL = /\b(mahal|mahaal|hall|mandapam|mandabam|maligai|palace|residency|gardens)\b|மஹால|மகால|மண்டப/i;
 /* "at Raj Mahal", "Raj Mahal la": up to three words before the word mahal, longest first */
 export const hallNamed = (text, halls) => { const w = String(text || '').split(/[\s,.;:!?]+/).filter(Boolean), at = w.findIndex(x => HALL.test(x)); if (at < 1) return '';
   let from = Math.max(0, at - 4); while (from < at && /^(at|is|our|the|in|my|this|a|for|wedding|kalyanam|and|of|reception|engagement|marriage)$/i.test(w[from])) from++;
@@ -46,12 +46,16 @@ const OUTSIDE = /\b(chennai|madurai|trichy|tiruchi\w*|tiruchirappalli|coimbatore
 const YES = /^\W*(yes|yeah|yep|ya|yea|correct|right|aama?a?|irukku|ஆமா|ஆம்|இருக்கு)(?!\p{L})/iu, NO = /^\W*(no|nope|not|illa|illai|vera|இல்ல|வேற)/i;
 const SORRY = { en: 'Sorry, Vivaha looks after weddings only in Thanjavur district, so our team can’t take this one. I’m still happy to answer any wedding question here 🌸', tanglish: 'Sorry, Vivaha ippo Thanjavur district la mattum dhaan kalyanam pannuraanga, adhanala enga team idha eduka mudiyadhu. Aana endha kalyana kelvi na um inga kelunga 🌸', ta: 'மன்னிக்கவும், Vivaha இப்போது தஞ்சாவூர் மாவட்டத்தில் மட்டுமே கல்யாணங்களைச் செய்கிறது, அதனால் எங்கள் குழுவால் இதை எடுக்க முடியாது. ஆனால் எந்தக் கல்யாணக் கேள்வியையும் இங்கே கேளுங்கள் 🌸' };
 const ADDING = { en: (n) => `Thank you, I’ll add ${n} to our mahal list.`, tanglish: (n) => `Nandri, ${n} ah enga mahal list la add pannikaren.`, ta: (n) => `நன்றி, ${n} பெயரை எங்கள் மஹால் பட்டியலில் சேர்த்துக்கொள்கிறேன்.` };
-/* { sorry }, { add, reply } or null. last = our last message, prev = their message before this one */
+/* a mahal typed on the first screen that we don't have: asked once */
+export const askDistrict = (hall, halls, before, lang) => hall && !V.findHalls(hall, halls).length && !INSIDE.test(hall) && !Object.values(NEAR).some(q => before.includes(q)) ? L3(NEAR, lang) : '';
+const LOVELY = { en: 'Lovely 🌸', tanglish: 'Super 🌸', ta: 'அருமை 🌸' };
+/* { sorry }, { add, reply }, { ask } or null. last = our last message, prev = their message before this one */
 export const newMahal = (text, lang, { halls = [], hall = '', last = '', prev = '' }) => {
   const asked = Object.values(NEAR).some(q => last.includes(q)), now = hallNamed(text, halls) ? '' : unlisted(text), inside = INSIDE.test(text), outside = !inside && OUTSIDE.test(text);
   if (outside && (asked || now)) return { sorry: L3(SORRY, lang) };
   if (asked && !now && NO.test(text) && !inside) return { sorry: L3(SORRY, lang) };
   const old = hallNamed(prev, halls) ? '' : unlisted(prev), known = now || (asked ? old || (hall && !V.findHalls(hall, halls).length ? hall : '') : '');
+  if (now && !asked && !inside && !text.includes('?') && text.trim().split(/\s+/).length <= 9) return { ask: `${L3(LOVELY, lang)} ${L3(NEAR, lang)}`, name: now.replace(/(^|\s)\p{Ll}/gu, c => c.toUpperCase()) };
   if (!known || V.findHalls(known, halls).length || !(inside || (asked && YES.test(text)))) return null;
   const name = known.replace(/\s+/g, ' ').trim().replace(/(^|\s)\p{Ll}/gu, c => c.toUpperCase()); return { add: name, reply: L3(ADDING, lang)(name), only: !now }; };
 /* the couple just named their mahal: check it once. Picked from the list = the full name, so nothing to check */
