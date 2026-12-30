@@ -4,6 +4,7 @@
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
+import { mahalBrief, askMahal, placed } from './mahals.js';
 import { tamilChips } from './chips.js';
 import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
@@ -30,7 +31,7 @@ const allow = async (env, key, limit, windowS) => { if (await blocked(env, key, 
 let defaultCat = null; // built from js/data.js by build.sh; used until the owner saves the catalogue
 const getCatalogue = async (env, fallback = true) => {
   const r = await env.DB.prepare("SELECT value, updated_at FROM settings WHERE key='catalogue'").first();
-  if (r) return { ...parse(r.value, {}), updatedAt: r.updated_at };
+  if (r) { const c = parse(r.value, {}); return { ...c, halls: globalThis.V.mergeHalls(c.halls), vendor: globalThis.V.fixPlace({ ...c.vendor }), updatedAt: r.updated_at }; }
   if (!fallback) return null;
   if (!defaultCat) { try { const res = await env.ASSETS.fetch('https://assets.local/catalogue.default.json'); if (res.ok) defaultCat = await res.json(); } catch (e) { console.log('default catalogue', e.message); } }
   return defaultCat;
@@ -58,7 +59,6 @@ const catalogueBrief = (c, focus = []) => {
   const more = full.map(s => `${s.id} | ${s.name} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.blurb}`).join('\n');
   const fn = (c.functions || []).filter(f => !f.hidden).map(f => `${f.id} | ${f.name} (${f.sub}) | ${f.when} | ${f.desc}`).join('\n');
   return `APP: Vivaha. City: ${v.city || ''}. Serves: ${v.area || ''}. Meetings: ${(v.meetDays || []).join(', ')} at ${(v.meetSlots || []).join(', ')}; places: ${(v.meetPlaces || []).join(', ')}. 
-MAHALS WE KNOW: ${(c.halls || []).map(h => `${h.name} (${h.area}, ${h.cap}, ${h.stage}; ${h.note})`).join('; ')}
 SERVICES (id then name, by group):\n${names}
 FUNCTIONS (id | name | when | what):\n${fn}${more ? `\nMORE ON WHAT THEY ARE ASKING (id | name | usual price, never write it | what):\n${more}` : ''}`;
 };
@@ -107,6 +107,8 @@ Return ONLY JSON: {"safety": string, "reply": string, "services": [ids], "functi
 
 ${catalogueBrief(cat, focus)}
 
+${mahalBrief(cat?.halls, lead.hall, text)}
+
 ${vendors}
 
 TODAY is ${longDate(today)} (${today}), India time.
@@ -143,7 +145,8 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   if (!fair) out.reply = ownTeam(fullNames(fitReply(out.reply, out.request, lang)), text, lang);
   out.facts = cleanFacts(out.facts, istDate(), said);
   if (!fair) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
-  if (canAsk && !fair) out.reply = askWhere(out.reply, text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: lead.hall || out.facts.hall, before });
+  const halls = cat?.halls || [], hall = out.facts.hall || lead.hall || '';
+  if (canAsk && !fair) out.reply = askWhere(askMahal(out.reply, text, lang, { halls, hall, before }), text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: placed(halls, hall), before });
   out.memory = cleanMemory(out.memory);
   return out;
 };

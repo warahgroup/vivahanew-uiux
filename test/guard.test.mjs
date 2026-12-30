@@ -5,6 +5,7 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
+import { askMahal, hallNamed, mahalBrief, placed } from '../worker/mahals.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -173,6 +174,27 @@ test('Tamil buttons are the hand-written ones', () => {
   const a = tamilChips(services, 'flowers-0', '', 1); assert.equal(a.length, 4); assert.ok(a.includes('பூச்செண்டு எப்படி தேர்வு செய்வது?')); assert.ok(!a.includes('எந்த மாலை நல்லா இருக்கும்?'));
   assert.ok(!tamilChips(services, '', a.join(' '), 1).some(c => a.includes(c))); assert.notDeepEqual(tamilChips(services, '', '', 1), tamilChips(services, '', '', 2));
   assert.deepEqual(tamilChips([], ''), []);
+});
+
+test('the Thanjavur mahals: found by name, asked when alike, nothing made up', () => {
+  const H = V.mahals, names = (q) => V.findHalls(q, H).map(h => h.name), ask = (t, o = {}, l = 'en') => askMahal('Lovely.', t, l, { halls: H, ...o });
+  assert.equal(H.length, 60); assert.equal(new Set(H.map(h => h.name)).size, 60); assert.doesNotMatch(JSON.stringify(H), /Unknown|Not confirmed|\d{8}/);
+  assert.equal(names('Maharaja Mahal').length, 2); assert.deepEqual(names('maharaja mahal kumbakonam'), ['Maharaja Mahal (Kumbakonam)']); assert.equal(names('lakshmi hall').length, 3); assert.equal(names('PLA').length, 2);
+  assert.deepEqual(names('Kaveri mandapam'), ['Kavery Kalyana Mandapam']); assert.deepEqual(names('Minakshi mahal'), ['Sri Meenakshi Mahal A/C']); for (const q of ['Sree Mahal', 'mahal', 'hotel', '', 'Thanjavur']) assert.deepEqual(names(q), [], q);
+  assert.equal(hallNamed('our wedding is at Raj Mahal', H), 'Raj Mahal');
+  assert.equal(ask('Wedding at Raj Mahal'), 'Lovely. Is that Raj Mahal at Maharnonbu Chavadi, Thanjavur?'); assert.match(ask('Wedding at Maharaja Mahal'), /Which one is it: .*Nanjikottai.*Kumbakonam/); assert.match(ask('Maharaja Mahal la kalyanam', {}, 'tanglish'), /Idhula edhu/);
+  assert.match(ask('Wedding at Sree Mahal', { hall: 'Sree Mahal' }), /in or near Thanjavur\?/); assert.equal(ask('Wedding at Raj Mahal', { before: 'Is that Raj Mahal at Maharnonbu Chavadi, Thanjavur?' }), 'Lovely.'); assert.equal(ask('I like roses', { hall: 'Raj Mahal' }), 'Lovely.');
+  assert.match(mahalBrief(H, 'PK Mahal A/C'), /PK Mahal A\/C: Medical College Rd, Thanjavur.*; AC\. /); assert.match(mahalBrief(H, 'Victory Mahal'), /not confirmed/); assert.match(mahalBrief(H, 'Sree Mahal'), /not on our list/); assert.ok(mahalBrief(H, 'Lakshmi Hall').length < 900);
+  assert.match(placed(H, 'Raj Mahal'), /Thanjavur/); assert.equal(placed(H, 'Sree Mahal'), 'Sree Mahal');
+  const old = { name: 'Sri Lakshmi Mahal', area: 'Anna Nagar', cap: '600 guests' }, mine = { name: 'My Own Mahal', area: 'Vallam' };
+  assert.equal(V.mergeHalls([old]).length, 60); assert.equal(V.mergeHalls([old, mine]).length, 61); assert.deepEqual(V.mergeHalls([mine]), [mine]); assert.deepEqual(V.mergeHalls([]), []);
+});
+
+test('the live saved catalogue gets the new mahals and keeps its photos', async () => {
+  const app = await makeApp({ GROK_API: 'gsk_test' }), cat = JSON.parse(readFileSync(new URL('../dist/catalogue.default.json', import.meta.url), 'utf8'));
+  cat.halls = [{ name: 'Meenakshi Grand', area: 'Bypass Road' }]; cat.vendor = { ...cat.vendor, address: 'Our studio, Madurai', city: 'Madurai', area: 'Madurai and nearby towns' }; cat.services[0].photos = ['https://res.cloudinary.com/x/a.jpg'];
+  await app.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('catalogue', ?, 'x')").bind(JSON.stringify(cat)).run();
+  const got = JSON.stringify(await app.call('/catalogue')); assert.doesNotMatch(got, /Madurai|Meenakshi Grand/); assert.match(got, /Gracy Mahal/); assert.match(got, /cloudinary\.com\/x\/a\.jpg/);
 });
 
 test('what the five customers found', () => {
