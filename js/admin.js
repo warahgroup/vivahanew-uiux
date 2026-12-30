@@ -71,33 +71,40 @@ R.brief = () => {
 
 /* ---------- inbox ---------- */
 let sel = 'priya', filt = 'All';
-const openLead = (id) => { sel = id; show('inbox'); $('.inbox')?.classList.add('open'); };
+const openLead = (id) => { sel = id; show('inbox'); $('.inbox')?.classList.add('open'); drawThread(true); };
 R.inbox = () => {
   const p = $('[data-p=inbox]');
   if (!p.dataset.init) {
     p.dataset.init = 1;
     p.innerHTML = `<div class="inbox"><div class="ilist"><div class="ifilters">${['All', 'Hot', 'Needs you', 'Booked', 'New'].map(f => `<button class="chip${f === filt ? ' on' : ''}" data-f="${f}">${f}</button>`).join('')}</div><div id="lrows"></div></div><div class="thread" id="thread"></div><aside class="prof" id="prof"></aside></div>`;
     p.querySelector('.ifilters').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filt = b.dataset.f; $$('.ifilters .chip').forEach(c => c.classList.toggle('on', c === b)); drawRows(); };
-    $('#lrows').onclick = e => { const r = e.target.closest('.lrow'); if (r) { sel = r.dataset.id; drawRows(); drawThread(); drawProf(); p.querySelector('.inbox').classList.add('open'); } };
+    $('#lrows').onclick = e => { const r = e.target.closest('.lrow'); if (r) { sel = r.dataset.id; p.querySelector('.inbox').classList.add('open'); drawRows(); drawThread(true); drawProf(); } };
   }
   drawRows(); drawThread(); drawProf();
 };
 const fmatch = l => filt === 'All' || (filt === 'Hot' && l.status === 'hot') || (filt === 'Needs you' && l.status === 'needs') || (filt === 'Booked' && l.status === 'booked') || (filt === 'New' && l.status === 'new');
 const drawRows = (flash) => { const lr = $('#lrows'); if (!lr) return; lr.innerHTML = leads.filter(fmatch).map(l => `<button class="lrow${l.id === sel ? ' on' : ''}${flash === l.id ? ' flash' : ''}" data-id="${l.id}"><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><span class="lt"><b>${l.name}<small>${l.time}</small></b><p>${esc(l.last)}</p><span class="pill p-${l.status}">${l.tag}</span></span>${l.unread && l.id !== sel ? `<span class="un">${l.unread}</span>` : ''}</button>`).join(''); };
-const bubble = ([t, x, r]) => t === 'c' ? `<div class="msg c">${esc(x)}</div>` : t === 'a' ? `<div class="msg a"><span class="who">Vivaha AI${r === -1 ? ' · 👎 not helpful' : r === 1 ? ' · 👍 helpful' : ''}</span>${esc(x)}</div>` : t === 'y' ? `<div class="msg y"><span class="who">You · Vivaha team</span>${esc(x)}</div>` : t === 'sg' ? `<div class="sugg">✦ ${esc(x)} <button class="btn sm" data-act="meet">Offer meeting</button></div>` : `<div class="event">${esc(x)}</div>`;
-const drawThread = () => {
-  const l = leads.find(x => x.id === sel), t = $('#thread'); if (!t) return; if (!l) { t.innerHTML = `<div class="empty" style="margin:auto">${LIVE ? 'No chats yet. When people write to Vivaha AI, they appear here.' : ''}</div>`; return; } if (LIVE && !l._loaded) { l._loaded = true; loadThread(l).then(() => { if (sel === l.id) drawThread(); }); } if (LIVE && l.unread) A2.patch(l.id, { read: true }); l.unread = 0; updCounts();
-  t.innerHTML = `<div class="thead"><button class="iconb" data-act="back" style="display:none">${ic('back')}</button><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><b>${l.name}</b>${l.ai ? '<button class="btn sm red" data-act="take">Take over chat</button>' : ''}<button class="btn sm ghost" data-act="wa">WhatsApp</button><button class="btn sm ghost" data-act="quote">Send quote</button><button class="btn sm ghost profbtn" data-act="prof">Details</button></div>
+const bubble = ([t, x, r]) => t === 'tap' ? `<div class="msg c"><span class="who">Tapped a button</span>${esc(x)}</div>` : t === 'auto' ? `<div class="msg a"><span class="who">Vivaha · ready-made answer</span>${esc(x)}</div>` : t === 'c' ? `<div class="msg c">${esc(x)}</div>` : t === 'a' ? `<div class="msg a"><span class="who">Vivaha AI${r === -1 ? ' · 👎 not helpful' : r === 1 ? ' · 👍 helpful' : ''}</span>${esc(x)}</div>` : t === 'y' ? `<div class="msg y"><span class="who">You · Vivaha team</span>${esc(x)}</div>` : t === 'sg' ? `<div class="sugg">✦ ${esc(x)} <button class="btn sm" data-act="meet">Offer meeting</button></div>` : `<div class="event">${esc(x)}</div>`;
+/* jump: go to the newest message. Otherwise a refresh keeps the place you are reading and the reply you are typing. */
+const drawThread = (jump) => {
+  const l = leads.find(x => x.id === sel), t = $('#thread'); if (!t) return; if (!l) { t.innerHTML = `<div class="empty" style="margin:auto">${LIVE ? 'No chats yet. When people write to Vivaha AI, they appear here.' : ''}</div>`; return; } if (LIVE && !l._loaded && !l.err) openThread(l); if (LIVE && l.unread) A2.patch(l.id, { read: true }); l.unread = 0; updCounts();
+  const same = t.dataset.lead === l.id, om = $('#tmsgs'), oi = $('#tin'), was = same && om ? { top: om.scrollTop, h: om.scrollHeight, end: om.scrollHeight - om.scrollTop - om.clientHeight < 60, v: oi.value, f: document.activeElement === oi, a: oi.selectionStart, b: oi.selectionEnd } : null;
+  const top = !LIVE ? '' : !l.got ? `<div class="tmore">${l.err ? 'This chat did not load.<br><button class="btn sm ghost" data-act="retry">Try again</button>' : 'Loading the chat…'}</div>` : l.more ? `<div class="tmore"><button class="btn sm ghost" data-act="older"${l.fetching ? ' disabled' : ''}>${l.fetching ? 'Loading…' : 'Show older messages'}</button></div>` : '';
+  const html = `<div class="thead"><button class="iconb" data-act="back" style="display:none">${ic('back')}</button><span class="av" style="background:${COL[l.status]}">${ini(l.name)}</span><b>${l.name}</b>${l.ai ? '<button class="btn sm red" data-act="take">Take over chat</button>' : ''}<button class="btn sm ghost" data-act="wa">WhatsApp</button><button class="btn sm ghost" data-act="quote">Send quote</button><button class="btn sm ghost profbtn" data-act="prof">Details</button></div>
   ${l.ai ? '' : `<div class="banner">You’re live in ${l.name.split(' ')[0]}’s chat as “Vivaha team”. The AI is paused.<button data-act="back2ai">Hand back to AI</button></div>`}
-  <div class="tmsgs" id="tmsgs">${l.chat.map(bubble).join('')}</div>
+  <div class="tmsgs" id="tmsgs">${top}${l.chat.map(bubble).join('')}</div>
   <div class="saved">${['Happy to help! 🌸', 'We have real samples at the studio this Saturday.', 'Shall I book you a slot?', 'Our quote is on its way ✨'].map(s => `<button class="chip" data-saved>${s}</button>`).join('')}</div>
   <div class="tcomp"><input id="tin" placeholder="${l.ai ? 'Reply as the Vivaha team, or let the AI continue…' : 'Type as the Vivaha team…'}"><button class="send" data-act="send">${ic('send')}</button></div>`;
+  const drawn = !same || t._html !== html; if (drawn) { t.innerHTML = html; t._html = html; t.dataset.lead = l.id; }
   if (matchMedia('(max-width:760px)').matches) t.querySelector('[data-act=back]').style.display = 'grid';
-  const m = $('#tmsgs'); m.scrollTop = m.scrollHeight;
+  const m = $('#tmsgs'); if (drawn && was) { const i = $('#tin'); i.value = was.v; if (was.f) { i.focus({ preventScroll: true }); i.setSelectionRange(was.a, was.b); } }
+  if (jump === true || !was || was.end) m.scrollTop = m.scrollHeight; else if (drawn) m.scrollTop = jump === 'older' ? was.top + m.scrollHeight - was.h : was.top;
   t.onclick = e => { const a = e.target.closest('[data-act]')?.dataset.act; const s = e.target.closest('[data-saved]'); if (s) { $('#tin').value = s.textContent; $('#tin').focus(); }
     if (a === 'take') { if (LIVE) A2.patch(l.id, { ai: false }); l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); drawThread(); notify('You’re live in ' + l.name + '’s chat', 'The couple sees “Vivaha team”'); }
     if (a === 'back2ai') { if (LIVE) A2.patch(l.id, { ai: true }); l.ai = true; l.chat.push(['ev', 'Handed back to AI']); drawThread(); }
     if (a === 'send') sendAdmin(l);
+    if (a === 'retry') { l.err = false; drawThread(); }
+    if (a === 'older') loadOlder(l);
     if (a === 'back') $('.inbox').classList.remove('open');
     if (a === 'wa') { if (LIVE) { if (l.phone) window.open(waLink(l.phone, 'Hi ' + l.name.split(' ')[0] + ' 🌸'), '_blank'); else notify('No number yet', 'They share it when they book a meeting'); } else notify('Opening WhatsApp…', 'Prototype: nothing is sent'); }
     if (a === 'quote' && LIVE) { $('#tin').value = 'Here’s your quote ✨ ' + ((l.requests || []).length ? l.requests.map(r => r.name + (r.vendor ? ' by ' + r.vendor : '') + ' ₹____').join(', ') : l.plan.length ? l.plan.map(x => x[0] + ' ' + x[1]).join(', ') : '') + '. Exact price after we see your hall. Shall we confirm?'; $('#tin').focus(); return; }
@@ -108,7 +115,7 @@ const drawThread = () => {
   $('#tin').onkeydown = e => { if (e.key === 'Enter') sendAdmin(l); };
 };
 const sendAdmin = (l) => { const i = $('#tin'), v = i.value.trim(); if (!v) return;
-  if (LIVE) { i.value = ''; l.ai = false; l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(); drawRows(); A2.call('/leads/' + l.id + '/reply', { method: 'POST', body: { text: v } }).catch(e => notify('Not sent', e.message)); return; } if (l.ai) { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); } l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(); drawRows();
+  if (LIVE) { i.value = ''; l.ai = false; l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(true); drawRows(); A2.call('/leads/' + l.id + '/reply', { method: 'POST', body: { text: v } }).catch(e => notify('Not sent', e.message)); return; } if (l.ai) { l.ai = false; l.chat.push(['ev', 'You took over the chat · AI paused']); } l.chat.push(['y', v]); l.last = 'You: ' + v; drawThread(true); drawRows();
   setTimeout(() => { const rep = ['Oh that’s great! 😍', 'Yes Saturday works for us', 'Thank you so much 🙏', 'Can Amma also come?', 'Super, see you then!'][Math.floor(Math.random() * 5)]; l.chat.push(['c', rep]); l.last = rep; if (sel === l.id && cur === 'inbox') drawThread(); drawRows(l.id); }, 1800); };
 const drawProf = () => { const l = leads.find(x => x.id === sel), p = $('#prof'); if (!p || !l) return;
   p.innerHTML = `<button class="iconb profx" data-a="close" aria-label="Close details">${ic('close')}</button><div style="text-align:center"><span class="av" style="background:${COL[l.status]};width:64px;height:64px;font-size:30px;margin:0 auto 6px">${ini(l.name)}</span><b style="font-family:var(--serif);font-size:22px;color:var(--head)">${l.name}</b><div><span class="pill p-${l.status}">${l.tag}</span></div></div>
@@ -393,9 +400,19 @@ const ago = (iso) => { const s = (Date.now() - Date.parse(iso)) / 1000; return s
 const TAG = { new: 'New', warm: 'Warm', hot: 'Hot', needs: 'Needs you', booked: 'Booked', won: 'Won', lost: 'Lost' };
 const istDay = (ms) => new Date(ms + 330 * 6e4).toISOString().slice(0, 10); // India date of a moment
 const perDay = () => { const out = []; for (let k = 6; k >= 0; k--) { const ms = Date.now() - k * 864e5, iso = istDay(ms); out.push([new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }), leads.filter(l => l.created && istDay(Date.parse(l.created)) === iso).length]); } return out; };
-const mapLead = (l, old) => ({ id: l.id, name: l.name || 'Couple ' + l.id.slice(-4).toUpperCase(), last: l.last_text || 'Saved ideas', status: l.status, tag: TAG[l.status] || l.status, time: ago(l.updated_at), date: l.wedding_date || (l.profile && l.profile.month ? 'Around ' + l.profile.month : 'Not set'), hall: l.hall || 'Not set', guests: l.guests || '–', budget: l.budget || '–', decides: (l.profile && l.profile.decides) || '–', source: (l.profile && l.profile.source) || 'Vivaha app', plan: ((l.plan && l.plan.items) || []).map(i => [i.name, V.fmtPrice(+(+i.lo).toFixed(1), +(+i.hi).toFixed(1))]), memory: l.memory || 'Nothing remembered yet', requests: l.requests || [], facts: (() => { const f = l.facts || {}; return [f.likes && f.likes.length && 'Loves: ' + f.likes.join(', '), f.avoid && f.avoid.length && 'Doesn’t want: ' + f.avoid.join(', '), f.functions && f.functions.length && 'Functions: ' + f.functions.join(', '), f.decides && 'Decides: ' + f.decides].filter(Boolean).join(' · '); })(), unread: l.unread, ai: !!l.ai, phone: l.phone, created: l.created_at, chat: old ? old.chat : [], _loaded: old ? old._loaded && old.updated === l.updated_at : false, updated: l.updated_at });
-const ROLE = { couple: 'c', ai: 'a', team: 'y', event: 'ev' };
-const loadThread = async (l) => { const d = await A2.call('/leads/' + l.id); l.chat = d.messages.map(m => [ROLE[m.role] || 'ev', m.text, m.data && m.data.rating]); l.ai = !!d.lead.ai; };
+const mapLead = (l, old) => ({ id: l.id, name: l.name || 'Couple ' + l.id.slice(-4).toUpperCase(), last: l.last_text || 'Saved ideas', status: l.status, tag: TAG[l.status] || l.status, time: ago(l.updated_at), date: l.wedding_date || (l.profile && l.profile.month ? 'Around ' + l.profile.month : 'Not set'), hall: l.hall || 'Not set', guests: l.guests || '–', budget: l.budget || '–', decides: (l.profile && l.profile.decides) || '–', source: (l.profile && l.profile.source) || 'Vivaha app', plan: ((l.plan && l.plan.items) || []).map(i => [i.name, V.fmtPrice(+(+i.lo).toFixed(1), +(+i.hi).toFixed(1))]), memory: l.memory || 'Nothing remembered yet', requests: l.requests || [], facts: (() => { const f = l.facts || {}; return [f.likes && f.likes.length && 'Loves: ' + f.likes.join(', '), f.avoid && f.avoid.length && 'Doesn’t want: ' + f.avoid.join(', '), f.functions && f.functions.length && 'Functions: ' + f.functions.join(', '), f.decides && 'Decides: ' + f.decides].filter(Boolean).join(' · '); })(), unread: l.unread, ai: !!l.ai, phone: l.phone, created: l.created_at, chat: old ? old.chat : [], all: old ? old.all : [], got: old ? old.got : false, more: old ? old.more : false, fetching: old ? old.fetching : false, _loaded: old ? old._loaded && old.updated === l.updated_at : false, updated: l.updated_at });
+const ROLE = { couple: 'c', ai: 'a', team: 'y', event: 'ev', tap: 'tap', auto: 'auto' };
+const toChat = (list) => list.map(m => [ROLE[m.role] || 'ev', m.text, m.data && m.data.rating]);
+const lead = (l) => leads.find(x => x.id === l.id) || l; // the list refresh swaps lead objects while a chat is on its way
+const loadThread = async (l) => { const d = await A2.call('/leads/' + l.id), c = lead(l), n = d.messages, was = c.all || [];
+  const old = n.length && was.length && was[was.length - 1].id >= n[0].id ? was.filter(m => m.id < n[0].id) : []; // older pages already opened stay, unless there would be a gap
+  if (!old.length) c.more = !!d.more;
+  c.all = old.concat(n); c.chat = toChat(c.all); c.got = true; c.err = false; c.ai = !!d.lead.ai; };
+const openThread = (l) => { l._loaded = true; return loadThread(l).catch(() => { const c = lead(l); c._loaded = false; c.err = !c.got; }).then(() => { if (sel === l.id && cur === 'inbox') drawThread(); }); };
+const loadOlder = async (l) => { if (l.fetching) return; const from = l.all[0].id; l.fetching = true; drawThread();
+  try { const d = await A2.call(`/leads/${l.id}?before=${from}`), c = lead(l); if (c.all[0].id === from) { c.all = d.messages.concat(c.all); c.chat = toChat(d.messages).concat(c.chat); c.more = !!d.more; } }
+  catch (e) { notify('Could not load older messages', 'Please tap the button again'); }
+  lead(l).fetching = false; if (sel === l.id) drawThread('older'); };
 let firstLoad = true;
 /* a soft two-note chime for a new booking or a real-person request (browsers allow sound after the first tap on the page) */
 let AC = null; addEventListener('pointerdown', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} }, { once: true });
@@ -411,7 +428,7 @@ const loadLeads = async () => {
   firstLoad = false;
   leads.splice(0, leads.length, ...next);
   if (!leads.find(l => l.id === sel)) sel = leads[0] ? leads[0].id : null;
-  const open = leads.find(l => l.id === sel); if (open && cur === 'inbox' && !open._loaded) { open._loaded = true; await loadThread(open); }
+  const open = leads.find(l => l.id === sel); if (open && cur === 'inbox' && !open._loaded) await openThread(open);
   updCounts(true); if (cur === 'inbox') { drawRows(); drawThread(); drawProf(); } else if (cur === 'brief' || cur === 'leads' || cur === 'alerts') R[cur]();
 };
 const loadMeetings = async () => { const d = cleanAll(await A2.call('/meetings')), CD = calDays(0, 400); meetings.splice(0, meetings.length, ...d.meetings.filter(m => m.status === 'booked').map(m => ({ id: m.id, d: CD.findIndex(x => x.iso === m.day), h: hourOf(m.time), len: 1, who: m.who, kind: /video/i.test(m.place) ? 'video' : /studio/i.test(m.place) ? 'studio' : 'site', place: m.place, time: m.time, lead: m.lead_id, day: m.day })).filter(m => m.d >= 0)); if (cur === 'cal' || cur === 'brief') R[cur](); };

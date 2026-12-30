@@ -48,7 +48,11 @@ const TX = { // English, Tanglish, Tamil
 };
 const tx = (k, v = {}) => (TX[k][S.lang === 'ta' ? 2 : S.lang === 'tanglish' ? 1 : 0] || TX[k][0]).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
 const LOG = 'vivaha-log';
-const logMsg = (r, html) => { if (S.story || S.onboard) return; try { const t = document.createElement('div'); t.innerHTML = html; const text = t.textContent.trim(); if (!text) return; const a = JSON.parse(localStorage.getItem(LOG) || '[]'); a.push([r, text.slice(0, 600)]); localStorage.setItem(LOG, JSON.stringify(a.slice(-14))); } catch (e) {} };
+const logMsg = (r, html) => { if (S.story || S.onboard) return; try { const t = document.createElement('div'); t.innerHTML = html; const text = t.textContent.trim(); if (!text) return; const a = JSON.parse(localStorage.getItem(LOG) || '[]'); a.push([r, text.slice(0, 600)]); localStorage.setItem(LOG, JSON.stringify(a.slice(-14))); noteTap(r, text); } catch (e) {} };
+/* button taps answered on the phone itself are sent too, so the team sees the whole chat. Questions to the AI are saved by /chat; anonymous ones never are. */
+const TAP = { on: false, list: [], timer: null };
+const noteTap = (r, text) => { if (S.whisper || !window.API || !API.live) return; if (r === 'm') TAP.on = true; if (!TAP.on || r === 't') return; TAP.list.push([r, text.slice(0, 600)]); TAP.list = TAP.list.slice(-20); clearTimeout(TAP.timer); TAP.timer = setTimeout(sendTaps, 1500); };
+const sendTaps = async () => { clearTimeout(TAP.timer); const items = TAP.list; if (!items.length) return; TAP.list = []; try { await API.call('/taps', { method: 'POST', body: { lead: LV.lead, items }, keepalive: true }); } catch (e) { if (e.status !== 429) TAP.list = items.concat(TAP.list).slice(-20); } };
 const BUDGETS = [['Under ₹3L', 300000], ['₹3L to ₹6L', 600000], ['₹6L to ₹10L', 1000000], ['₹10L to ₹20L', 2000000], ['₹20L+', 3000000]];
 const parseBudget = (t) => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(l|lakh|lakhs|lac|k|thousand|cr|crore)?/i); if (!m) return 0; const n = +m[1], u = (m[2] || '').toLowerCase(); return Math.round(u.startsWith('l') ? n * 1e5 : u.startsWith('c') ? n * 1e7 : u.startsWith('k') || u === 'thousand' ? n * 1e3 : n < 1000 ? n * 1e5 : n); };
 
@@ -821,7 +825,7 @@ const planJSON = () => JSON.stringify({ items: [...S.items].map(([id, v]) => { c
 const syncPlan = () => { if (!isLive()) return; const p = planJSON(); if (p === LV.planSent) return; LV.planSent = p; API.call('/session/' + LV.lead, { method: 'PATCH', body: { plan: JSON.parse(p) }, keepalive: true }).catch(() => { LV.planSent = ''; }); };
 setInterval(() => { if (!document.hidden) syncPlan(); }, 4000);
 /* while the app is hidden (they switched to WhatsApp etc.) nothing runs in the background; it catches up on return */
-document.addEventListener('visibilitychange', () => { syncPlan(); if (!document.hidden && LV.poll) pollTeam(); });
+document.addEventListener('visibilitychange', () => { syncPlan(); if (document.hidden) sendTaps(); if (!document.hidden && LV.poll) pollTeam(); });
 /* team replies: remember the last one shown on this device, so anything sent while they were away shows on return */
 const SEEN = 'vivaha-seen';
 const teamMsg = (text) => { const html = esc(text).replace(/\n/g, '<br>'); logMsg('t', html); add(el(`<div class="msg team"><span class="who">Vivaha team · a real person</span>${html}</div>`)); if (tab !== 0) { toast('The Vivaha team replied', ['Read', () => go(0)]); $$('#tabs [data-t="0"], #snav [data-t="0"]').forEach(b => { if (!b.querySelector('.newmsg')) b.append(el('<i class="newmsg" aria-label="New reply"></i>')); }); } };
@@ -837,9 +841,12 @@ const pollTeam = async () => { if (LV.busy || !LV.shown) return; LV.busy = true;
 const startPoll = () => { if (LV.poll || !window.API) return; LV.poll = 1; API.ready.then(on => { if (!on) return; pollTeam(); LV.poll = setInterval(() => { if (!document.hidden) pollTeam(); }, 7000); }); };
 const fnCards = (list) => { const w = add(el(`<div class="hscroll">${list.map((f, i) => `<div class="scard" style="--i:${i}" data-f="${f.id}"><div class="pic">${scene(f, 'func')}</div><div class="txt"><b>${esc(f.name)}</b><small>${esc(f.sub)}</small><div class="acts"><button>Read more</button></div></div></div>`).join('')}</div>`)); w.onclick = e => { const c = e.target.closest('[data-f]'); if (c) openFunc(V.functions.find(f => f.id === c.dataset.f)); }; };
 const liveAsk = async (t, retry = false, askAI = false) => {
+  TAP.on = false; if (TAP.list.length && TAP.list[TAP.list.length - 1][0] === 'm') TAP.list.pop(); // /chat saves this question itself
+  const early = TAP.list.length ? Promise.race([sendTaps(), new Promise(ok => setTimeout(ok, 1200))]) : null; // earlier taps go first, so the order stays right
   CTX = /price|cost|evlo|how much|rate|budget/i.test(t) ? 'cost' : /book|meet/i.test(t) ? 'book' : /photo|video|drone|album/i.test(t) ? 'photo' : /food|cater|sapadu|menu|cake/i.test(t) ? 'food' : /makeup|hair|saree|mehendi artist|beauty/i.test(t) ? 'beauty' : /music|nadaswaram|band|dj|dance/i.test(t) ? 'music' : /priest|vadhyar|ritual|homam|pooja/i.test(t) ? 'rituals' : /invit|gift|card/i.test(t) ? 'invites' : /guest|room|transport|car|parking/i.test(t) ? 'guests' : /garland|maalai|jasmine|flower/i.test(t) ? 'flowers' : /haldi|mehendi/i.test(t) ? 'haldi' : /decor|stage|mandap|entrance/i.test(t) ? 'decor' : 'general';
   const set = LOADS[CTX] || LOADS.general, tl = add(el(`<div class="typing">${ldr}<div class="lt"><b class="tw">Vivaha AI is typing…</b><span>${pick(set)}</span><div class="bar"></div></div></div>`));
   const swap = setInterval(() => { const sp = tl.querySelector('span'); if (sp) sp.textContent = pick(set.concat(LOADS.general)); }, 2200);
+  if (early) await early;
   let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true } : { lead: LV.lead, text: t, retry, askAI } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
   clearInterval(swap); tl.remove();
   if (d.waiting) { startPoll(); if (d.lang) S.lang = d.lang; if (LV.told) { ev('Sent to the Vivaha team ✓'); } else { LV.told = 1; await bot(tx('team'), { ms: 300 }); } chips([[tx('ask'), () => liveAsk(t, true, true)], [tx('wait'), async () => {}]]); return; }
@@ -870,7 +877,7 @@ const missed = async (t, why, retried) => {
     LV.queued = t; return;
   }
   if (why === 'slow') { await bot(tx('slow'), { ms: 200 }); chips([[tx('again'), () => liveAsk(t, true)]]); return; }
-  if (retried) return route(t)(); // still no answer: the built-in answer, as before
+  if (retried) { TAP.on = !S.whisper; return route(t)(); } // still no answer: the built-in answer, as before
   await bot(tx('miss'), { ms: 200 });
   chips([[tx('again'), () => liveAsk(t, true)]]);
 };

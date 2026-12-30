@@ -66,7 +66,8 @@
 .bars div:hover em{opacity:1}
 
 /* inbox */
-.inbox{display:grid;grid-template-columns:320px 1fr 300px;height:100%}
+/* the row stays as tall as the window, so the chat scrolls inside it and the reply box stays in view */
+.inbox{display:grid;grid-template-columns:320px 1fr 300px;grid-template-rows:minmax(0,1fr);height:100%}
 .ilist{border-right:1px solid var(--line);overflow:auto;background:var(--card)}
 .ifilters{display:flex;gap:6px;padding:12px;flex-wrap:wrap;position:sticky;top:0;background:var(--card);z-index:1;border-bottom:1px solid var(--line)}
 .ifilters .chip{padding:6px 11px;font-size:12.5px}
@@ -84,14 +85,16 @@
 .pill{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:600;display:inline-block}
 .p-hot{background:#fde1e4;color:var(--red)}.p-warm{background:var(--goldl);color:var(--goldt)}.p-new{background:#e6eefc;color:#3557a6}.p-booked{background:#dff3ea;color:var(--peacock)}.p-needs{background:var(--red);color:#fff}.p-won{background:var(--peacock);color:#fff}
 .lrow .un{position:absolute;right:12px;bottom:12px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;display:grid;place-items:center;padding:0 5px}
-.thread{display:flex;flex-direction:column;min-width:0;background:var(--ivory)}
+.thread{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ivory)}
 .thead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
 .thead b{font-family:var(--serif);font-size:22px;color:var(--head);flex:1}
-.tmsgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.tmsgs{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.tmsgs>*{flex:none}
 .tmsgs .msg{max-width:72%}
+.tmore{align-self:center;text-align:center;color:var(--mute);font-size:15px}.tmore .btn{margin-top:8px}
 .tmsgs .msg.c{background:var(--card);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:6px}
 .tmsgs .msg.a{background:var(--goldl);align-self:flex-end;border-bottom-right-radius:6px}
-.tmsgs .msg.a .who,.tmsgs .msg.y .who{display:block;font-size:11px;opacity:.7}
+.tmsgs .msg.c .who,.tmsgs .msg.a .who,.tmsgs .msg.y .who{display:block;font-size:11px;opacity:.7}
 .tmsgs .msg.y{background:var(--peacock);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
 .sugg{align-self:center;font-size:12.5px;background:var(--card);border:1px dashed var(--gold);color:var(--goldt);padding:8px 14px;border-radius:14px;display:flex;gap:8px;align-items:center;animation:pop .4s var(--spring)}
 .banner{background:var(--peacock);color:#fff;padding:9px 16px;font-size:13px;display:flex;align-items:center;gap:10px;animation:rise .4s var(--ease)}
