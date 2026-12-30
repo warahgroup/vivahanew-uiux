@@ -9,12 +9,20 @@ export const hallNamed = (text, halls) => { const w = String(text || '').split(/
   let from = Math.max(0, at - 4); while (from < at && /^(at|is|our|the|in|my|this|a|for|wedding|kalyanam|and|of|reception|engagement|marriage)$/i.test(w[from])) from++;
   for (; from < at; from++) { const t = w.slice(from, at + 1).join(' '); if (V.findHalls(t, halls).length) return [t, ...w.slice(at + 1).filter(x => /kumba|thanj|tanj|pattu|perav|orath|ammap/i.test(x)).slice(0, 1)].join(' '); }
   return ''; };
+/* a mahal they name that we don't have: "Sree Devi Mahal", but not "which mahal" or "a big hall" */
+const unlisted = (text) => { const m = String(text || '').match(/((?:[\p{L}\p{M}.&'’]+\s+){1,3})(?:mahal|mahaal|mandapam|mandabam|maligai)\b/iu); if (!m) return '';
+  const w = m[1].trim().split(/\s+/).filter(x => !/^(at|is|are|our|the|in|my|this|that|a|an|for|any|which|what|good|big|small|best|nice|near|of|wedding|reception|engagement|marriage|kalyanam|endha|oru|nalla|unga|enga|namma|or|and|which|ac|book|need|want|have|to|mini|i|we|do|does|is|can|how|your|new|other|another)$/i.test(x)); const rest = text.slice(m.index + m[0].length), sure = /\b(at|in)\s+(the\s+)?$/i.test(text.slice(0, text.indexOf(w[0] || ' '))) || /^\s*-?(la|le|yil)\b/i.test(rest) || w.every(x => /^\p{Lu}/u.test(x));
+  return w.length && sure ? w.join(' ') + ' mahal' : ''; };
+const TOWN = /kumbakon\w*|thanja\w*|tanjore|pattuk\w*|peravur\w*|orathan\w*|ammapet\w*/i;
+/* which mahal the talk is about: named now, or "the Kumbakonam one" after naming it, or the one saved before */
+export const hallMeant = (text, halls, hall = '', said = '') => { const now = hallNamed(text, halls) || unlisted(text); if (now) return now;
+  const was = hallNamed(said, halls), town = String(text || '').match(TOWN); return was && town ? `${was} ${town[0]}` : hall && V.findHalls(hall, halls).length !== 1 && was ? was : hall || was; };
 const about = (h) => [`${h.name}: ${V.hallPlace(h)}`, h.landmark && `landmark ${h.landmark}`, h.ac && (h.ac === 'AC' || h.ac === 'Non-AC' ? h.ac : `reported as ${h.ac}`), h.cap && `capacity ${h.cap}`, h.stage, h.note].filter(Boolean).join('; ');
 
 /* for the AI's instructions: short, so the list doesn't use up the free limit */
-export const mahalBrief = (halls = [], hall = '', text = '') => {
-  const name = hallNamed(text, halls) || hall, hits = V.findHalls(name, halls);
-  const now = !name ? '' : hits.length === 1 ? `The mahal on our list with that name: ${about(hits[0])}. ` : hits.length ? `"${hits.slice(0, 5).map(h => `${h.name} (${V.hallPlace(h)})`).join('", "')}" are alike: never guess which one they mean. ` : 'Their mahal is not on our list: you know nothing about it. ';
+export const mahalBrief = (halls = [], hall = '', text = '', said = '') => {
+  const name = hallMeant(text, halls, hall, said), hits = V.findHalls(name, halls);
+  const now = !name ? '' : hits.length === 1 ? `The mahal on our list with that name: ${about(hits[0])}. ` : hits.length ? `"${hits.slice(0, 5).map(h => `${h.name} (${V.hallPlace(h)})`).join('", "')}" are alike: never guess which one they mean. ` : `"${name}" is not on our list: you know nothing about it, so don't call it popular, big or anything else. `;
   return `MAHALS: the app has a list of ${halls.length} mahals in and near Thanjavur. ${now}Say only what is written here; if the AC, guest count, parking or stage is not written, say it is not confirmed and the mahal can tell them. Guest counts are "reported", not sure. Never say a mahal is free on a date.`;
 };
 const bare = (h) => h.name.replace(/\s*\(.*\)/, '');
@@ -25,9 +33,9 @@ const ASK = {
 const NEAR = { en: 'Is your mahal in or near Thanjavur?', tanglish: 'Unga mahal Thanjavur la ya, illa pakkathula ya?', ta: 'உங்கள் மஹால் தஞ்சாவூரிலா, அல்லது அருகிலா?' };
 /* the couple just named their mahal: check it once. Picked from the list = the full name, so nothing to check */
 export const askMahal = (reply, text, lang, { halls = [], hall = '', before = '' }) => {
-  const typed = hallNamed(text, halls), name = typed || (HALL.test(text) ? hall : ''); if (!name || reply.includes('?')) return reply;
+  const typed = hallNamed(text, halls) || unlisted(text), name = typed || (HALL.test(text) ? hall : ''); if (!name || reply.includes('?')) return reply;
   const hits = V.findHalls(name, halls), earlier = (q) => before.includes(q);
-  if (!hits.length) return /thanja|tanjore|தஞ்சா/i.test(before + ' ' + text) || Object.values(NEAR).some(earlier) ? reply : `${reply} ${L3(NEAR, lang)}`;
+  if (!hits.length) return /thanja|tanjore|தஞ்சா/i.test(before.replace(/[^.!?]*\?/g, ' ') + ' ' + text) || Object.values(NEAR).some(earlier) ? reply : `${reply} ${L3(NEAR, lang)}`;
   const q = hits.length === 1 ? L3(ASK.one, lang)(hits[0]) : L3(ASK.many, lang)(hits.slice(0, 4).map(h => `${bare(h)} (${V.hallPlace(h)})`).join(', '));
   return earlier(q) ? reply : `${reply} ${q}`;
 };
