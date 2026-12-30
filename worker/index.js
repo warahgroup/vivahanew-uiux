@@ -227,9 +227,10 @@ const ensureLead = async (env, id) => {
   return l;
 };
 const addMsg = (env, lead, role, text, data = {}) => env.DB.prepare('INSERT INTO messages (lead_id, role, text, data, created_at) VALUES (?,?,?,?,?)').bind(lead, role, clip(text, 4000), JSON.stringify(data), now()).run();
-/* lead score: budget, how close the wedding is, saved ideas, price questions and a number */
+/* lead score: a coming date and a budget together are always hot. Otherwise budget, how close the wedding is, saved ideas, price questions and a number */
 const temp = (l) => { if (['booked', 'won', 'needs', 'lost'].includes(l.status)) return l.status;
   const dl = daysTo(l.wedding_date), items = (parse(l.plan, {}).items || []).length;
+  if (dl !== null && dl >= 0 && String(l.budget || '').trim() && !/^not sure$/i.test(l.budget.trim())) return 'hot';
   const pts = (l.budget ? 1 : 0) + (dl !== null && dl >= 0 && dl <= 120 ? 1 : 0) + (dl !== null && dl >= 0 && dl <= 45 ? 1 : 0) + (items >= 2 ? 1 : 0) + (items >= 4 ? 1 : 0) + (l.price_asks >= 1 ? 1 : 0) + (l.price_asks >= 3 ? 1 : 0) + (l.phone ? 1 : 0);
   return pts >= 4 ? 'hot' : pts >= 2 ? 'warm' : 'new'; };
 
@@ -453,7 +454,7 @@ const admin = async (path, req, env, url) => {
     return J({ byStatus: Object.fromEntries(leads.results.map(r => [r.status, r.n])), meetings: meet.results, remindersDue: rem.n, whispers: wh.n, perDay, today });
   }
   if (seg[0] === 'leads' && !seg[1]) {
-    const r = await DB.prepare("SELECT id, name, phone, wedding_date, hall, guests, budget, status, ai, lang, unread, last_text, plan, memory, facts, requests, profile, notes, created_at, updated_at FROM leads WHERE last_text<>'' OR plan<>'{}' OR name<>'' ORDER BY updated_at DESC LIMIT 300").all();
+    const r = await DB.prepare("SELECT id, name, phone, wedding_date, hall, guests, budget, status, ai, lang, unread, last_text, plan, memory, facts, requests, profile, notes, followed_at, created_at, updated_at FROM leads WHERE last_text<>'' OR plan<>'{}' OR name<>'' ORDER BY updated_at DESC LIMIT 300").all();
     return J({ leads: r.results.map(l => ({ ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l) })) });
   }
   if (seg[0] === 'leads' && seg[1]) {
@@ -469,6 +470,7 @@ const admin = async (path, req, env, url) => {
       for (const k of ['name', 'phone', 'wedding_date', 'hall', 'guests', 'budget', 'status', 'notes', 'memory']) if (typeof b[k] === 'string') { sets.push(k + '=?'); vals.push(clip(b[k], 2000)); }
       if (typeof b.ai === 'boolean') { sets.push('ai=?'); vals.push(b.ai ? 1 : 0); await addMsg(env, id, 'event', b.ai ? 'Handed back to AI' : 'Owner took over the chat · AI paused'); }
       if (b.read) { sets.push('unread=0'); }
+      if (b.followed) { sets.push('followed_at=?'); vals.push(now()); } // a WhatsApp follow-up was opened
       if (!sets.length) return J({ ok: true });
       await DB.prepare(`UPDATE leads SET ${sets.join(', ')} WHERE id=?`).bind(...vals, id).run();
       return J({ ok: true });
