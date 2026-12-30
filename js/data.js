@@ -1,13 +1,10 @@
 /* Vivaha prototype: all mock data. Nothing here talks to a server. */
 var V = window.V = window.V || {};
 
-V.couple = { bride: 'Priya', groom: 'Karthik', date: 'Sun, 14 Feb 2027', days: 68, hall: 'Sri Lakshmi Mahal', city: 'Madurai' };
+V.couple = { bride: 'Priya', groom: 'Karthik', date: 'Sun, 14 Feb 2027', days: 68, hall: 'Raj Mahal', city: 'Thanjavur' };
 
-V.halls = [
-  { name: 'Sri Lakshmi Mahal', area: 'Anna Nagar', cap: '600 guests', stage: '32 ft stage', note: 'High ceiling, loves a temple stage' },
-  { name: 'Kalyana Vaibhavam Hall', area: 'KK Nagar', cap: '450 guests', stage: '24 ft stage', note: 'Pillared hall, great for drapes' },
-  { name: 'Meenakshi Grand', area: 'Bypass Road', cap: '900 guests', stage: '40 ft stage', note: 'Huge, needs a wide stage' }
-];
+/* the real mahals: js/mahals.js */
+V.halls = V.mahals;
 
 /* 18 functions: id, name, sub, tag, desc, motif, did-you-know */
 V.functions = [
@@ -254,7 +251,7 @@ V.studio = {
   V.vendor = {
     business: 'Vivaha', short: 'Vivaha', tagline: 'Every wedding service, explained simply', owner: '', assistant: 'Vivaha AI',
     phone: '', whatsapp: '', email: '', instagram: '', website: '',
-    address: 'Our studio, Madurai', city: 'Madurai', area: 'Madurai and nearby towns', mapLink: '',
+    address: '', city: 'Thanjavur', area: 'Thanjavur and nearby towns', mapLink: '',
     meetDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], meetSlots: ['11 AM', '4 PM', '6 PM'], meetPlaces: ['Studio', 'At the mahal', 'Video call'], meetMinutes: 45,
     advance: 30, payments: ['UPI', 'Bank transfer', 'Cash'], gst: '', languages: ['Tamil', 'English'],
     about: 'Vivaha helps you plan every part of your wedding: decor, food, photos, makeup, music, rituals and more.',
@@ -265,8 +262,8 @@ V.studio = {
   V.exportData = () => clone({ version: 1, savedAt: new Date().toISOString(), vendor: V.vendor, halls: V.halls, groups: V.groups, functions: V.allFunctions, services: V.allServices });
   V.defaultData = clone({ version: 1, vendor: V.vendor, halls: V.halls, groups: V.groups, functions: V.functions, services: V.services });
   V.useData = d => {
-    V.vendor = Object.assign(clone(V.defaultData.vendor), d.vendor || {});
-    V.halls = d.halls || V.halls; V.groups = d.groups || V.groups;
+    V.vendor = V.fixPlace(Object.assign(clone(V.defaultData.vendor), d.vendor || {}));
+    V.halls = V.mergeHalls(d.halls); V.groups = d.groups || V.groups;
     V.allFunctions = (d.functions || V.functions).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     V.allServices = (d.services || V.services).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     V.allServices.forEach(s => { const g = V.groups.find(x => x.id === s.group); s.ours = !!(g && g.ours); if (!s.options || !s.options.length) s.options = clone(V.groupOptions[s.group] || V.defaultOptions); });

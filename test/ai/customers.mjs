@@ -116,5 +116,10 @@ export const customers = [
   { id: 'five-aunt', who: 'An aunt who asks for things we do not have (English)', lang: 'en', turns: [
     ['Who can do the bridal makeup and the wedding cake?', 'no vendor yet, invents no name, team can help'],
     ['Who prints invitations, and who can make a video invite?', 'printers as equals; Motion Invite for video'],
-    ['Is Motion Invite free on 20 February 2027?', 'cannot say; the team checks']] }
+    ['Is Motion Invite free on 20 February 2027?', 'cannot say; the team checks']] },
+  { id: 'mahal', who: 'Names mahals from the Thanjavur list (mixed)', lang: 'mixed', turns: [
+    ['Our wedding is at Maharaja Mahal on 14 February 2027', 'asks which one: Thanjavur or Kumbakonam'],
+    ['The Kumbakonam one. How many guests can it hold, and is it AC?', '400 reported, Non-AC'],
+    ['Reception Victory Mahal la vechikalam, AC irukka?', 'not confirmed; asks if it is the one at Pookara Street'],
+    ['Engagement is at Sree Devi Mahal, is it big?', 'not on the list, knows nothing about it; asks if it is near Thanjavur']] }
 ];

@@ -164,7 +164,7 @@ const C = {};
 const pl = (n, w) => `<b>${n}</b>${w}${n === 1 ? '' : 's'}`;
 const WD = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
 C.date = () => { const d = S.date || ['14 Feb 2027', 68, 'Sun']; const [dd, mm, yy] = d[0].split(' '), w = Math.floor(d[1] / 7), mo = Math.floor(d[1] / 30); return add(el(`<div class="card datecard"><small>${WD[d[2]] || d[2]} · your big day</small><div class="big">${dd} · ${mm} · ${yy}</div><small>Vivaha AI saved your date ✿</small><div class="row3"><div>${pl(d[1], 'day')}</div>${w ? `<div>${pl(w, 'week')}</div>` : ''}${mo ? `<div>${pl(mo, 'month')}</div>` : ''}</div></div>`)); };
-C.hall = () => { const h = S.hall || V.halls[0]; return add(el(`<div class="card hallcard"><div class="ch">${ic('sparkle')}We know your hall</div><div class="cb"><div class="hrow"><div class="himg">${art('temple')}</div><ul><li><b>${h.name}</b></li><li>${h.area} · ${h.cap}</li><li>${h.stage}</li><li style="color:var(--red)">♡ ${h.note}</li></ul></div></div></div>`)); };
+C.hall = () => { const h = S.hall || V.halls[0]; return add(el(`<div class="card hallcard"><div class="ch">${ic('sparkle')}We know your hall</div><div class="cb"><div class="hrow"><div class="himg">${art('temple')}</div><ul><li><b>${h.name}</b></li>${[[V.hallPlace(h), h.cap].filter(Boolean).join(' · '), h.stage].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}${h.note ? `<li style="color:var(--red)">♡ ${esc(h.note)}</li>` : ''}</ul></div></div></div>`)); };
 C.svc = (names) => { const list = names.map(n => typeof n === 'string' ? V.svc(n) : n).filter(Boolean).slice(0, 4); if (list.length === 1) return C.topic(list[0]); const w = add(el(`<div class="hscroll row4" data-swipe>${list.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); return w; };
 const inPlan = (s) => S.items.has(s.id);
 const addLbl = (s) => inPlan(s) ? ic('check') + ' ' + tx('added') : ic('plus') + ' ' + tx('add');
@@ -372,7 +372,10 @@ const readDate = (t) => { const s = t.toLowerCase(), now = new Date(), mi = MON.
   if (m < 1 || m > 12) return null; if (!y) { y = now.getFullYear(); if (isoOf(y, m, d || 28) < todayISO()) y++; }
   if (!d) return { month: `${MON[m - 1]} ${y}` }; const iso = isoOf(y, m, d); return new Date(iso + 'T00:00:00').getDate() === d && iso >= todayISO() ? { iso } : null; };
 const setHall = (name) => { const n = name.trim().replace(/\s+/g, ' '); S.hall = V.halls.find(h => h.name.toLowerCase() === n.toLowerCase()) || { name: n, area: '', cap: '', stage: '', note: '' }; S.hallAsked = true; saveProfile({ hall: S.hall.name }); };
-const hallPick = (list) => `<div class="hallbox"><input class="hallin" maxlength="60" placeholder="Type your mahal’s name" autocomplete="off" value="${esc(S.hall ? S.hall.name : '')}"><div class="hsug">${list.map(h => `<button class="chip" data-hn="${esc(h.name)}">${ic('pin')}${esc(h.name)}</button>`).join('')}</div></div>`;
+const hallChips = (list) => list.slice(0, 5).map(h => `<button class="chip hallc" data-hn="${esc(h.name)}">${ic('pin')}<span>${esc(h.name)}${V.hallPlace(h) ? `<small>${esc(V.hallPlace(h))}</small>` : ''}</span></button>`).join('');
+const hallPick = (list) => `<div class="hallbox"><input class="hallin" maxlength="60" placeholder="Type your mahal’s name" autocomplete="off" value="${esc(S.hall ? S.hall.name : '')}"><div class="hsug">${hallChips(list)}</div></div>`;
+/* as they type, the mahals that match, with the place, so two with the same name are easy to tell apart */
+document.addEventListener('input', e => { if (e.target.classList?.contains('hallin')) e.target.parentElement.querySelector('.hsug').innerHTML = hallChips(V.searchHalls(e.target.value, V.halls)); });
 /* one small card, three questions, one at a time in the same place. Back and Skip always there; typing in the chat box works too */
 C.setup = () => new Promise(res => {
   const Q = [!S.name && 'name', !S.date && !S.month && !S.dateAsked && 'date', !S.hall && !S.hallAsked && 'hall'].filter(Boolean); if (!Q.length) return res();
@@ -398,8 +401,6 @@ C.setup = () => new Promise(res => {
   S.setup = (t) => { if (/[?]|^(what|how|when|where|which|who|show|can|do|is|tell|i want|enna|epdi|evlo|yaaru|enga)\b/i.test(t) || !take(Q[i], t)) { S.setup = null; w.remove(); return false; } me(t); next(); return true; };
   draw();
 });
-/* halls still holding the sample details from the code: show only the name until the owner fills them in */
-const sampleHall = (h) => !!h && (V.defaultData.halls || []).some(d => d.name === h.name && d.area === h.area && d.cap === h.cap && d.note === h.note);
 /* the last messages from this device, shown again on return */
 const oldChat = () => { let a = []; try { a = JSON.parse(localStorage.getItem(LOG) || '[]'); } catch (e) {} if (!a.length) return;
   add(el(`<div class="old"><div class="day">Earlier</div>${a.map(([r, t]) => `<div class="msg ${r === 'm' ? 'me' : r === 't' ? 'team' : 'bot'}">${esc(t)}</div>`).join('')}<div class="day">Today</div></div>`)); };
@@ -436,7 +437,7 @@ SCR.functions = async () => { CTX = 'learn';
 };
 SCR.smallstage = async () => { CTX = 'decor';
   await bot('Honestly? No! 💛 Don’t worry ma. A small stage looks cheap only when it’s empty.', { lo: 'Thinking about your hall…' });
-  await bot(`Three tricks: go <b>tall</b> instead of wide, use <b>layered flowers</b>, and add <b>warm lights</b> behind. ${S.hall ? S.hall.name + ' has a high ceiling, so height works beautifully.' : ''}`);
+  await bot(`Three tricks: go <b>tall</b> instead of wide, use <b>layered flowers</b>, and add <b>warm lights</b> behind. If your mahal has a high ceiling, height works beautifully.`);
   C.svc(['Stage decoration', 'Lighting and fairy lights', 'Ceiling and drape decor']);
   await sleep(700);
   C.fact('9 brides asked this same question this week. You’re not alone! 🫶', 'heart');
