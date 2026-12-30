@@ -66,8 +66,11 @@ const CONTACT = /https?:|www\.|\S@\S+\.\S|\b[\w-]+\.(com|in|net|org|app)\b|(?:\+
 /* things only the team can promise. A sentence that says "can't", "not" or "the team will check" is fine */
 const PROMISE = /\b(booking|payment|slot|date|order|refund|discount)\b[^.!?]{0,25}\b(is|are|has been|was) (now )?(confirmed|received|approved|booked|done|guaranteed)\b|\b(100 ?%|fully|full) (refund|guarantee\w*|safe)\b|\bguarantee[ds]?\b|\d+ ?% (off|discount|refund)|\b(mahal|hall)\b[^.!?]{0,30}\b(is|iruku|irukku) (free|available)\b|\beverything[^.!?]{0,15}\bfree\b/i;
 const NOT = /\b(can'?t|cannot|can not|not|no|never|isn'?t|don'?t|won'?t|without|only the team|team (will|can)|mudiyadhu|mudiyaadhu|illa|illai|theriyadhu|theriyaadhu)\b|முடியாது|இல்லை|தெரியாது/i;
-const ID = /\b(?:decor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\b[\s:|·-]*/gi;
-export const plain = (t) => String(t || '').replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+const ID = /(?<![\p{L}])(?:d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\b[\s:|·-]*/giu;
+/* 2027-03-07 reads badly and looks like a phone number */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const niceDates = (t) => t.replace(/\b(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g, (_, y, m, d) => `${+d} ${MONTHS[m - 1]} ${y}`);
+export const plain = (t) => niceDates(String(t || '')).replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 /* "10K Decors" is a vendor's name, not a price */
 const pricey = (p) => PRICEY.test(String(p).replace(/\b10\s?k(?=\s+decor)/gi, ''));
 /* hide: a vendor who must not come up in this chat (they chose someone else) */

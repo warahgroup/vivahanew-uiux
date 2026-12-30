@@ -3,7 +3,9 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere } from './vendors.js';
+import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
+import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
+import { tamilChips } from './chips.js';
 import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -29,7 +31,7 @@ const allow = async (env, key, limit, windowS) => { if (await blocked(env, key, 
 let defaultCat = null; // built from js/data.js by build.sh; used until the owner saves the catalogue
 const getCatalogue = async (env, fallback = true) => {
   const r = await env.DB.prepare("SELECT value, updated_at FROM settings WHERE key='catalogue'").first();
-  if (r) return { ...parse(r.value, {}), updatedAt: r.updated_at };
+  if (r) { const c = parse(r.value, {}); return { ...c, halls: globalThis.V.mergeHalls(c.halls), vendor: globalThis.V.fixPlace({ ...c.vendor }), updatedAt: r.updated_at }; }
   if (!fallback) return null;
   if (!defaultCat) { try { const res = await env.ASSETS.fetch('https://assets.local/catalogue.default.json'); if (res.ok) defaultCat = await res.json(); } catch (e) { console.log('default catalogue', e.message); } }
   return defaultCat;
@@ -57,7 +59,6 @@ const catalogueBrief = (c, focus = []) => {
   const more = full.map(s => `${s.id} | ${s.name} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.blurb}`).join('\n');
   const fn = (c.functions || []).filter(f => !f.hidden).map(f => `${f.id} | ${f.name} (${f.sub}) | ${f.when} | ${f.desc}`).join('\n');
   return `APP: Vivaha. City: ${v.city || ''}. Serves: ${v.area || ''}. Meetings: ${(v.meetDays || []).join(', ')} at ${(v.meetSlots || []).join(', ')}; places: ${(v.meetPlaces || []).join(', ')}. 
-MAHALS WE KNOW: ${(c.halls || []).map(h => `${h.name} (${h.area}, ${h.cap}, ${h.stage}; ${h.note})`).join('; ')}
 SERVICES (id then name, by group):\n${names}
 FUNCTIONS (id | name | when | what):\n${fn}${more ? `\nMORE ON WHAT THEY ARE ASKING (id | name | usual price, never write it | what):\n${more}` : ''}`;
 };
@@ -70,7 +71,7 @@ const daysTo = (d) => { const t = Date.parse(String(d || '').slice(0, 10) + 'T00
 const wantsMore = (t) => /\bexplain|\bdetails?\b|\bdifference\b|step by step|tell me more|full ah|vi(l|zh)akk|விளக்|விவர|வித்தியாச/i.test(t || '');
 const longDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 /* The fixed rules come first and what changes comes last: the AI service then reuses the first part, which is faster and saves the free limit. */
-const SYSTEM = (cat, lead, lang, focus = [], text = '', vendors = '') => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date), kf = factsLine(lead.facts), long = wantsMore(text), today = istDate(), d = (s, n) => tameData(s, n);
+const SYSTEM = (cat, lead, lang, focus = [], text = '', vendors = '', said = '') => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date), kf = factsLine(lead.facts), long = wantsMore(text), today = istDate(), d = (s, n) => tameData(s, n);
   return `You are "Vivaha AI", a warm friend inside the Vivaha wedding app (weddings in Tamil Nadu).
 Vivaha is ONE app that shows every wedding service equally: decoration, flowers, photography, food, makeup, music, rituals, invitations, guest care. The Vivaha team can help with any of them at a free meeting.
 Your job: EDUCATE. Explain things simply, like a friend who has planned many weddings. Never pressure anyone to buy.
@@ -106,6 +107,8 @@ Return ONLY JSON: {"safety": string, "reply": string, "services": [ids], "functi
 
 ${catalogueBrief(cat, focus)}
 
+${mahalBrief(cat?.halls, lead.hall, text, said)}
+
 ${vendors}
 
 TODAY is ${longDate(today)} (${today}), India time.
@@ -119,7 +122,7 @@ ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '' } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0 } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.services = [].concat(out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
@@ -127,18 +130,23 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   /* Sivam stays out once they chose another decorator (unless they bring it up), and for services the Vivaha team arranges itself */
   const own = list.filter(v => v.own).map(v => v.name.split(' ')[0]), arranged = out.services.length > 0 && out.services.every(id => globalThis.V.vendorsFor(id, { from: list }).arranged);
   const hide = own.length && (noOwn || arranged) && !new RegExp(own.join('|'), 'i').test(text) ? new RegExp(own.join('|') + '|சிவம்', 'i') : null;
-  const fair = fairAnswer(list, text, lang); if (fair) out.request = null; // comparing is not choosing
+  const fair = fairAnswer(list, text, lang, focus);
+  const right = fair ? null : rightService(list, text, out.services, lang, noOwn); if (right && ids.has(right.service)) { out.services = [right.service]; out.functions = []; out.reply = right.reply; }
+  if (fair) out.request = null; // comparing is not choosing
   else if (!out.request?.service && !out.request?.vendor) out.request = photoWish(list, text, out.services, focus) || out.request;
   out.request = canAsk ? cleanRequest(out.request, { list, services: cat?.services || [], fallback: out.services[0], said }) : null;
   if (out.request) { const [, changed, next] = addRequest(asked, out.request); out.request = { ...next, same: !changed }; }
-  out.chips = cleanChips(out.chips, lang, hide);
+  out.chips = lang === 'ta' ? tamilChips(cat?.services || [], out.services[0], before, turn) : cleanChips(out.chips, lang, hide);
   for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
+  out.reply = nameIds(out.reply, cat?.services || []);
   const raw = out.reply;
   out.reply = fair || cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length, hide });
   if (hasPrice(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
   if (!fair) out.reply = ownTeam(fullNames(fitReply(out.reply, out.request, lang)), text, lang);
   out.facts = cleanFacts(out.facts, istDate(), said);
-  if (canAsk && !fair) out.reply = askWhere(out.reply, text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: lead.hall || out.facts.hall, before });
+  if (!fair) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
+  const halls = cat?.halls || [], hall = out.facts.hall || lead.hall || '';
+  if (canAsk && !fair) out.reply = askWhere(askMahal(trueCount(out.reply, text, lang, { halls, hall, said, guests: lead.guests }), text, lang, { halls, hall, before }), text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: placed(halls, hall), before });
   out.memory = cleanMemory(out.memory);
   return out;
 };
@@ -201,13 +209,14 @@ const answer = async (env, cat, lead, lang, text, history) => {
   const safe = safety(text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, focus, recent);
-  const system = SYSTEM(cat, lead, lang, focus, text, vendorBrief(list, cat?.services || [], vf, noOwn));
+  /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, vendorBrief(list, cat?.services || [], vf, noOwn), recent);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, before: history.map(m => m.text).join(' ') });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
 };
 
 /* ---------- leads ---------- */
