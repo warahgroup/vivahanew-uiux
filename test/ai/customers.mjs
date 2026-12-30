@@ -125,6 +125,11 @@ export const customers = [
     ['Which flowers are good for February?', 'teaches, then offers the wedding day story'],
     ['Yes tell me', 'the story, times are a guess'],
     ['Do you take commission from vendors?', 'sent to a person, nothing denied']] },
+  { id: 'save', who: 'Saving money and a new mahal (mixed)', lang: 'mixed', turns: [
+    ['Photography la edhavadhu loophole irukka, kasu kammi panna?', 'three saving tips, no AI call'],
+    ['Wedding is at Sree Devi Mahal', 'asks if it is in Thanjavur district'],
+    ['Aama', 'adds the mahal, asks the next thing'],
+    ['What should I book first?', 'mahal, caterer, photographer, then the rest']] },
   { id: 'menu', who: 'Asks about the wedding menu (mixed)', lang: 'mixed', turns: [
     ['Can you suggest a wedding menu?', 'how the levels differ, 2 special dishes from the list, no price'],
     ['Simple menu podhum, edhavadhu special ah add pannalama?', 'Simple; banana leaf or jalebi'],

@@ -4,12 +4,12 @@
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
-import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
+import { mahalBrief, newMahal, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
-import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, offerStory, tellStory } from './guide.js';
+import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
 import { hints } from './know.js';
 import { tamilChips } from './chips.js';
-import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
+import { safety, safeAnswer, KINDS, okText, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const bad = (msg, status = 400) => J({ error: msg }, status);
@@ -40,6 +40,11 @@ const getCatalogue = async (env, fallback = true) => {
   return defaultCat;
 };
 
+/* mahals the couples named that were not on the list. The AI knows them; couples see them in the picker once the owner saves the list in the admin */
+const newMahals = async (env) => { const r = await env.DB.prepare("SELECT value FROM settings WHERE key='new_mahals'").first(), l = r ? parse(r.value, []) : []; return Array.isArray(l) ? l : []; };
+const keepMahals = (env, l) => env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('new_mahals', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(JSON.stringify(l), now()).run();
+const addMahal = async (env, lead, name) => { const n = okText(name, 60), l = await newMahals(env); if (!n || l.length >= 200 || l.filter(h => h.lead === lead.id).length >= 3 || l.some(h => h.name.toLowerCase() === n.toLowerCase())) return;
+  await keepMahals(env, l.concat({ name: n, area: '', town: '', landmark: '', ac: '', cap: '', stage: '', note: '', lead: lead.id, at: now() })); await addMsg(env, lead.id, 'event', `New mahal in Thanjavur district: ${n}. Check it in Catalogue > Mahals and save`); };
 /* Which service groups the talk is about. Only those get full details in the prompt (faster, cheaper);
    every other service is still listed by id and name, so the AI can mention any of them. */
 const GROUP_WORDS = {
@@ -89,7 +94,7 @@ HOW TO REPLY (follow every rule):
 7. The app itself shows the photos on the card and asks "want a quote?". Don't ask that yourself. When the service has photos, teach what to look at in them (kinds, colours, flowers, size), but never say what one certain photo shows, and never say whose work it is. If it says "no photos yet", don't mention photos.
 8. Anyone can use Vivaha: bride, groom, parents, friends. NEVER guess gender from a name. Never call them bride, groom, "ma", "da", "di", "bro" or "anna" unless they say so. Use their first name now and then.
 9. Never say "Tamil wedding" or "Vanakkam". Say "your wedding".
-10. Don't ask for their budget; the app asks it.
+10. The app itself asks for their date, guest count and budget: don't ask those. Any effect on cost is approximate, and the Vivaha team confirms every price and date.
 11. Ask exactly ONE question back, at the very end, and only after giving something useful. Never ask what they already told you.
 12. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply, spread across different services. NEVER put "next you could explore" or a list of options in "reply".
 
@@ -125,7 +130,7 @@ ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true, menus = null, tip = '', steps = [], offer = '' } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true, menus = null, tip = '', steps = [], offer = '', early = '', mahal = null } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
   if (menus && ![].concat(out.services || []).some(id => /^food-[01]$/.test(id))) out.services = ['food-0'];
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
@@ -158,7 +163,9 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   if (!fair && !tip) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
   const halls = cat?.halls || [], hall = out.facts.hall || lead.hall || '';
   if (canAsk && !fair) out.reply = askWhere(askMahal(trueCount(out.reply, text, lang, { halls, hall, said, guests: lead.guests }), text, lang, { halls, hall, before }), text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: placed(halls, hall), before });
-  if (!['book', 'person'].includes(out.intent)) out.reply = keepGoing(out.reply, (out.offer = !!offer && !ASKS_PRICE.test(text) && !out.request && !fair && !out.reply.includes('?')) ? offer : ask, steps, lang); // those two open a form instead
+  if (mahal) { out.reply = `${out.reply} ${mahal.reply}`; out.mahal = mahal.add; }
+  if (early && !out.reply.includes('?')) ask = early;
+  if (!['book', 'person'].includes(out.intent)) out.reply = keepGoing(out.reply, (out.offer = !!offer && !ASKS_PRICE.test(text) && !early && !out.request && !fair && !out.reply.includes('?')) ? offer : ask, steps, lang); // those two open a form instead
   out.memory = cleanMemory(out.memory);
   if (menus && out.services.length) out.menus = menus; // the app shows these menu cards
   out.quote = !!(fair || out.intent === 'cost' || ASKS_PRICE.test(text) || TALKS_QUOTE.test(out.reply)); // the app then offers "Send quotation request" first
@@ -220,18 +227,25 @@ const PRICE_Q = /price|cost|how much|evlo|evvalavu|rate|budget|₹|rs\.?\s?\d|�
 const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m ? parse(m[0], null) : null; if (o && typeof o.reply === 'string') return o;
   const part = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/), text = part ? parse(`"${part[1].replace(/\\$/, '')}"`, '') : /[{}]/.test(s) ? '' : s.trim();
   return { reply: clip(text, 800), services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' }; };
+const L3next = (steps, lang) => steps[0] ? steps[0].q[lang] || steps[0].q.en : '';
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
 const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   const safe = safety(text, lang) || askHuman(text, lang) || tellStory(text, history.filter(m => m.role !== 'couple').at(-1)?.text, lang); if (safe) return safe;
+  const theirs = history.filter(m => m.role === 'couple').map(m => m.text), turns = theirs.length, all = history.map(m => m.text).join(' '), plainOut = (o) => ({ services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '', ...o });
+  const mahal = lead.id ? newMahal(text, lang, { halls: cat?.halls || [], hall: lead.hall, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', prev: theirs.at(-2) || '' }) : null;
+  if (mahal?.sorry) return plainOut({ reply: mahal.sorry });
+  const early = lead.id ? askEarly(lead, turns, all, lang) : '';
+  if (mahal?.only) return plainOut({ mahal: mahal.add, facts: { hall: mahal.add }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, reply: keepGoing(mahal.reply, early, nextFor('decor', all, lead), lang) });
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, whoFor ? [whoFor, ...focus] : focus, whoFor ? '' : recent);
   const menus = pickMenus(text, history.slice(0, -1).filter(m => m.role === 'couple').at(-1)?.text || '');
   /* names only once they ask who does it. It stays open for the next questions on the same thing: they asked just before, or opened "Who can do this" */
   const near = (gs) => !now3.length || gs.some(g => now3.includes(g)), open = asksWho(list, text) || (!!whoFor && near([whoFor])) || history.slice(0, -1).filter(m => m.role === 'couple').slice(-2).some(m => asksWho(list, m.text) && near(vendorFocus(list, groupsFor(m.text), m.text)));
-  const all = history.map(m => m.text).join(' '), group = now3[0] || vf[0] || '';
-  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
+  const group = now3[0] || vf[0] || '', saving = saveTips(text, all, now3[0] || (theirs.length > 1 ? vf[0] : '') || '', lang);
+  if (saving && !asksWho(list, text)) return plainOut({ reply: `${saving.reply}\n${early || L3next(nextFor(group, all, lead), lang)}`, chips: (saving.more ? [MORE_SAVE[lang] || MORE_SAVE.en] : []).concat(DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en).slice(0, 4) });
+  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
   const steps = nextFor(group, `${all} ${factsLine(lead.facts)} ${planLine(lead.plan)} ${requestsOf(lead).map(r => r.name).join(' ')}`, lead);
-  const offer = lead.id ? offerStory(lang, history.filter(m => m.role === 'couple').length, all) : '';
+  const offer = lead.id ? offerStory(lang, turns, all) : '';
   /* checked facts for this question, written by hand (know.js) */
   const known = hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text), factsBrief = known && `CHECKED FACTS for this question. Use what fits, in your own short words; don't contradict them:\n${known}`;
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
@@ -241,7 +255,7 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, offer, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, offer, early, mahal, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
 };
 
 /* ---------- leads ---------- */
@@ -262,7 +276,7 @@ const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
   const lang = detectLang(text);
-  const cat = await getCatalogue(env), whoGroup = (cat?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
+  const cat0 = await getCatalogue(env), extra = await newMahals(env), cat = cat0 && { ...cat0, halls: (cat0.halls || []).concat(extra.filter(h => !(cat0.halls || []).some(x => x.name.toLowerCase() === h.name.toLowerCase())).map(h => ({ ...h, town: 'Thanjavur district', isNew: true }))) }, whoGroup = (cat0?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
   if (!(await allow(env, 'ip:' + ip(req), 60, 60))) return slow();
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
     await env.DB.prepare('INSERT INTO whispers (text, created_at) VALUES (?,?)').bind(text, now()).run();
@@ -288,6 +302,7 @@ const chat = async (req, env, ctx) => {
     const f = out.facts || {}, sets = [], vals = [];
     for (const k of ['name', 'wedding_date', 'hall', 'guests', 'budget']) if (f[k] && typeof f[k] === 'string') { sets.push(k + '=?'); vals.push(clip(f[k], 120)); }
     if (out.memory) { sets.push("memory=substr(trim(memory || ' · ' || ?, ' ·'), -1800)"); vals.push(clip(out.memory, 300)); }
+    if (out.mahal) await addMahal(env, lead, out.mahal);
     if (out.human) { sets.push("status='needs'"); await addMsg(env, lead.id, 'event', 'Asked how Vivaha earns · sent to a real person, waiting for you'); }
     if (out.intent === 'person') { sets.push("status='needs'"); }
       const kf = mergeFacts(lead.facts, f); if (kf) { sets.push('facts=?'); vals.push(kf); }
@@ -450,6 +465,10 @@ const admin = async (path, req, env, url) => {
   if (!safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) { await bump(env, lockKey, 900); return bad('wrong owner key', 401); }
   const m = req.method, DB = env.DB, seg = path.split('/').filter(Boolean); // ['leads', id, 'reply']
   if (seg[0] === 'check') return J({ ok: true, ai: providerOf(env.GROK_API) || 'workers-ai', cloudinary: !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_SECRET) });
+  if (seg[0] === 'new-mahals') {
+    if (m === 'DELETE') { const b = await req.json().catch(() => ({})), names = [].concat(b.names || []); await keepMahals(env, (await newMahals(env)).filter(h => !names.includes(h.name))); return J({ ok: true }); }
+    return J({ mahals: await newMahals(env) });
+  }
   if (seg[0] === 'catalogue' && m === 'PUT') {
     const b = await req.json().catch(() => null);
     if (!b || b.version !== 1 || !Array.isArray(b.services) || !Array.isArray(b.functions)) return bad('not a catalogue');

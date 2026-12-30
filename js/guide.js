@@ -3,6 +3,7 @@
 (() => {
   const V = globalThis.V = globalThis.V || {};
   const STEPS = {
+    date: [/$^/, 'Wedding date', 'கல்யாணத் தேதி', 'Is your wedding date fixed now?', 'Kalyana date ippo fix aagiducha?', 'கல்யாணத் தேதி இப்போது முடிவாகிவிட்டதா?'],
     stage: [/stage|மேடை|medai/i, 'Stage decoration', 'மேடை அலங்காரம்', 'What kind of stage do you have in mind, floral or traditional?', 'Stage eppadi venum, floral ah illa traditional ah?', 'மேடை எப்படி வேண்டும், பூ அலங்காரமா அல்லது பாரம்பரியமா?'],
     manavarai: [/mandap|manavarai|மணவறை/i, 'Manavarai', 'மணவறை', 'Have you thought about the manavarai for the muhurtham?', 'Muhurtham ku manavarai eppadi venum nu yosichingala?', 'முகூர்த்தத்துக்கு மணவறை எப்படி வேண்டும் என்று யோசித்தீர்களா?'],
     arch: [/\barch\b|entrance|வாசல்|நுழைவு|ஆர்ச்|valaimaram|vaazhai/i, 'Entrance arch', 'நுழைவு வளைவு', 'Shall we look at the entrance arch too?', 'Entrance arch um paakalama?', 'நுழைவு வளைவும் பார்க்கலாமா?'],

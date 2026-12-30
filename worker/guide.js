@@ -1,9 +1,10 @@
 /* Keeps the talk going: the owner's own facts at the right moment, one next question, and a person for questions about Vivaha's business.
    The amounts are the owner's (30 Dec 2026), always "about". The AI never writes an amount; these fixed lines do. */
 import '../js/guide.js';
+import { SAVINGS } from './savings.js';
 const V = globalThis.V, L3 = (o, lang) => o[lang] || o.en;
 
-const TIPS = [
+const OWNER = [
   { id: 'days', group: /^decor$/, hint: /both days|two days|next day|first day|second day|\breception\b|different decor|rendu naal|adutha naal|mudhal naal|இரண்டு நாள்|அடுத்த நாள்|முதல் நாள்|ரிசப்ஷன்/i, cost: true,
     en: 'Good to know: a different decoration for the first day and the next day adds about ₹10,000 to ₹25,000.', tanglish: 'Oru vishayam: mudhal naal um adutha naal um vera vera decoration na, sumaar ₹10,000 to ₹25,000 extra aagum.', ta: 'ஒரு தகவல்: முதல் நாளும் அடுத்த நாளும் வேறு வேறு அலங்காரம் என்றால், சுமார் ₹10,000 முதல் ₹25,000 வரை கூடுதலாகும்.' },
   { id: 'flowers', group: /^(decor|flowers)$/, hint: /artificial|plastic|\breal flowers?|original flowers?|fresh flowers?|cheaper|save|reduce|kammi|செயற்கை|குறை/i, cost: true,
@@ -13,12 +14,35 @@ const TIPS = [
   { id: 'cook', group: /^food$/, hint: /\bcook|bulk|samai|kitchen|bring|from outside|சமைய|சமைக்/i, cost: true,
     en: 'Good to know: food cooked at the mahal costs less than food brought in from another place.', tanglish: 'Oru vishayam: mahal laye samaicha rate kammi, vera edathula irundhu kondu vandha costly ah irukkum.', ta: 'ஒரு தகவல்: மஹாலிலேயே சமைத்தால் செலவு குறைவு, வேறு இடத்திலிருந்து கொண்டு வந்தால் அதிகமாகும்.' }
 ];
+const GENERAL = [
+  { id: 'dates', group: /^$/, hint: /muhurtham (date|day)|sunday|weekend|season|which month|endha maasam|முகூர்த்த (நாள்|தேதி)|ஞாயிறு/i, cost: true,
+    en: 'Good to know: on big muhurtham dates and weekends most things cost more and get booked early.', tanglish: 'Oru vishayam: periya muhurtham naal, weekend la ellathukum rate adhigam, seekiram book um aagidum.', ta: 'ஒரு தகவல்: பெரிய முகூர்த்த நாட்களிலும் வார இறுதியிலும் பெரும்பாலானவற்றின் விலை அதிகம், சீக்கிரம் புக் ஆகிவிடும்.' },
+  { id: 'extras', group: /^$/, hint: /hidden|extra (charge|cost|bill)|overtime|surprise bill|கூடுதல் (செலவு|கட்டணம்)/i, cost: true,
+    en: 'Good to know: before you say yes to anyone, ask in writing about overtime, travel, transport and setup charges. Those are the usual surprises on the bill.', tanglish: 'Oru vishayam: yaarukum ok solradhuku munnadi overtime, travel, transport, setup charge ellam ezhudhi vaangikonga. Bill la extra ah varradhu usually idhu dhaan.', ta: 'ஒரு தகவல்: யாருக்கும் சரி சொல்வதற்கு முன் ஓவர்டைம், பயணம், போக்குவரத்து, செட்டப் கட்டணங்களை எழுதி வாங்குங்கள். பில்லில் கூடுதலாக வருவது பெரும்பாலும் இவைதான்.' },
+  { id: 'first', group: /^$/, hint: /book first|first book|what.{0,12}first|which.{0,12}first|mudhalla|mudhal la|முதலில்|முதல்ல/i,
+    en: 'Good to know: book in this order: mahal, caterer, photographer, then decoration and makeup. The good ones fill up first.', tanglish: 'Oru vishayam: indha order la book pannunga: mahal, caterer, photographer, apram decoration, makeup. Nallavanga dhaan mudhalla fill aavaanga.', ta: 'ஒரு தகவல்: இந்த வரிசையில் புக் செய்யுங்கள்: மஹால், கேட்டரர், போட்டோகிராபர், பிறகு அலங்காரம், மேக்கப். நல்லவர்கள் முதலில் புக் ஆகிவிடுவார்கள்.' }
+];
+/* the owner's facts come first, then the saving tips (worker/savings.js) */
+const TIPS = [...OWNER, ...GENERAL, ...SAVINGS], bareTip = (t) => t.replace(/^[^:]{3,16}: /, ''), told = (t, before) => [t.en, t.tanglish, t.ta].some(x => before.toLowerCase().includes(bareTip(x).toLowerCase()));
+/* "how can we save on this?", "any loophole?", "wholesale market?": three tips at once, and three more when they ask again. No AI needed */
+const SAVE = /\b(sav(e|ing)s? (money|cost|on)|save (some|a (bit|little))|cheap(er|est)? (way|option|method)s?|how .{0,40}cheap\w*|reduce|cut (the )?(cost|bill|budget)|low(er)? (the )?(cost|price|budget)|keep .{0,25}\b(cost|bill)s? (low|down)|loop ?holes?|tricks?|wholesale|bulk market|more ways to save|micham|selavu kammi|kammi (panna|aaga|budget|rate|selavu)|kuraikk?a\w*)\b|செலவை? (குறை|கம்மி)|குறைக்க|மிச்ச|மொத்த (விலை|மார்க்கெட்|விற்பனை)|லூப் ?ஹோல்|கம்மி/i;
+const HEAD = { en: 'Yes, there are a few honest ways to bring the cost down:', tanglish: 'Aama, selavu kuraikka sila nalla vazhi irukku:', ta: 'ஆம், செலவைக் குறைக்கச் சில நல்ல வழிகள் இருக்கின்றன:' };
+export const MORE_SAVE = { en: 'More ways to save', tanglish: 'Innum selavu kammi panna', ta: 'செலவு குறைக்க இன்னும் வழி' };
+export const wantsSaving = (text) => SAVE.test(text);
+export const saveTips = (text, before, group, lang, n = 3) => { if (!SAVE.test(text)) return null;
+  const pool = group ? TIPS.filter(t => t.group.test(group)) : ['weekday', 'leafcount', 'samebase', 'fewcards', 'album', 'makeupall', 'extras', 'dates'].map(id => TIPS.find(t => t.id === id));
+  const left = pool.filter(t => !told(t, before)), fit = left.filter(t => t.hint.test(text)), list = [...new Set([...fit, ...left.filter(t => t.cost), ...(fit.length ? [] : left)])].slice(0, n);
+  return list.length ? { reply: `${L3(HEAD, lang)}\n${list.map(t => '• ' + bareTip(L3(t, lang)).replace(/^\p{Ll}/u, c => c.toUpperCase())).join('\n')}`, more: left.length > list.length } : null; };
 /* one fact at a time, each only once in a chat: when they touch on it, when they ask the price, or once they have stayed with the subject */
-export const pickTip = (text, before, group, lang, { price = false, turns = 0 } = {}) => {
-  const left = TIPS.filter(t => t.group.test(group || '') && ![t.en, t.tanglish, t.ta].some(x => before.includes(x))), t = left.find(t => t.hint.test(text)) || (price || turns > 1 ? left.find(t => t.cost) : null);
+export const pickTip = (text, before, group, lang, { price = false, turns = 0, who = false, last = '' } = {}) => {
+  const left = TIPS.filter(t => (t.group.test(group || '') || GENERAL.includes(t)) && !told(t, before) && !(who && SAVINGS.includes(t) && !/\\bwho\\b/.test(t.hint.source))), t = left.find(t => t.hint.test(text)) || (price || (turns > 1 && !who && !/Good to know: |Oru vishayam: |ஒரு தகவல்: /.test(last)) ? left.find(t => t.cost && t.group.test(group || '')) : null);
   return t ? L3(t, lang) : '';
 };
 
+/* the app asks the date first and the budget on a card; the guest count, and a date that was not fixed then, are asked here early on */
+const has = { date: (l) => l.wedding_date || /month/.test(String(l.profile || '')), guests: (l) => l.guests };
+export const askEarly = (lead, turns, before, lang) => { if (![2, 3, 4, 5].includes(turns)) return '';
+  const s = ['guests', 'date'].filter(id => !has[id](lead)).map(V.step).find(s => !Object.values(s.q).some(q => before.includes(q))); return s ? L3(s.q, lang) : ''; };
 /* the questions the AI may end with; what they already told us or talked about is left out */
 export const nextFor = (group, said, lead = {}) => V.nextSteps(group, said).filter(s => !(s.id === 'guests' && lead.guests));
 export const guideBrief = (steps, tip) => `KEEP THE TALK GOING. End "reply" with ONE short, natural question that helps them plan the next thing. Pick the one that fits best: ${steps.slice(0, 4).map(s => `"${s.q.en}"`).join(' ')} Say it in their language. Never end with a goodbye.${tip ? ` The app adds this line of ours after your answer, so don't say it yourself and don't say the opposite: "${tip}"` : ''}`;
@@ -38,5 +62,5 @@ const TOLD = { en: 'Close your eyes for a moment. This is how I imagine your day
 const STORY = /\b(story|kadh?ai ?ya?a?h?)\b|கதை|\b(whole|full|motha|complete) (wedding )?(plan|day)\b.{0,20}\b(tell|show|sollunga|kaaminga)\b|\b(tell|show) (me )?(my|our|the) (whole|full|complete|entire) (wedding )?(plan|day)\b/i, NOT_STORY = /love story|story ?(board|telling)|காதல் கதை|insta/i;
 const YES = /^\W*(yes|yeah|yep|ok|okay|sure|please|tell|go ahead|aama?a?|seri|sari|sollunga|solunga|ஆமா|ஆம்|சரி|சொல்லு)/i;
 const offered = (t) => Object.values(OFFER).some(o => String(t).includes(o));
-export const offerStory = (lang, turns, before) => turns >= 4 && !offered(before) && !Object.values(TOLD).some(o => before.includes(o)) ? L3(OFFER, lang) : '';
+export const offerStory = (lang, turns, before) => turns >= 6 && !offered(before) && !Object.values(TOLD).some(o => before.includes(o)) ? L3(OFFER, lang) : '';
 export const tellStory = (text, lastAnswer, lang) => (STORY.test(text) && !NOT_STORY.test(text)) || (offered(lastAnswer) && YES.test(text) && String(text).trim().split(/\s+/).length <= 5) ? { reply: L3(TOLD, lang), story: true, services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' } : null;

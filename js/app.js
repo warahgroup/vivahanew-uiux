@@ -49,6 +49,7 @@ const TX = { // English, Tanglish, Tamil
   tell: ['Tell me about: {n}', '{n} pathi sollunga', '{n} பற்றி சொல்லுங்கள்'],
   storyYes: ['Yes, tell me the story', 'Aama, story sollunga', 'ஆம், கதை சொல்லுங்கள்'], storyT: ['Your wedding day', 'Unga kalyana naal', 'உங்கள் கல்யாண நாள்'], storyAdd: ['Add {n}?', '{n} venuma?', '{n} வேண்டுமா?'],
   storyN: ['Times are my guess. Your priest and mahal decide the real ones.', 'Time ellam en guess. Unmaiyana time ah iyer um mahal um solluvaanga.', 'நேரங்கள் என் யூகம். சரியான நேரத்தை ஐயரும் மஹாலும் சொல்வார்கள்.'],
+  refer: ['One more thing: is anyone else in your family planning a function? We can help them too.', 'Innoru vishayam: unga family la vera yaaravadhu function plan panraangala? Avangalukum help pannuvom.', 'இன்னொரு விஷயம்: உங்கள் குடும்பத்தில் வேறு யாராவது விழா திட்டமிடுகிறார்களா? அவர்களுக்கும் உதவுவோம்.'], referY: ['Yes, share Vivaha', 'Aama, Vivaha share pannunga', 'ஆம், Vivaha-ஐப் பகிர'],
   sendq: ['Send quotation request', 'Quotation request anuppu', 'கொட்டேஷன் கோரிக்கை அனுப்பு'],
   onWa: ['Get it on WhatsApp', 'WhatsApp la venum', 'WhatsApp-இல் வேண்டும்'],
   ask: ['Yes, answer me now', 'Aama, ippo sollunga', 'ஆம், இப்போது சொல்லுங்கள்'], wait: ['I’ll wait for the team', 'Team ku wait panren', 'குழுவுக்காகக் காத்திருக்கிறேன்']
@@ -527,8 +528,9 @@ SCR.askVendor = async (s, vendor, wants = '') => { CTX = 'book'; S.busyFlow = tr
 /* after a quotation the talk goes on: the next thing in the same group, then the other functions */
 const goOn = async (s) => { if (!isLive()) return false;
   const said = [...S.items.values()].map(v => v.name).concat(S.reqs.map(r => r.name), $$('.msg.me', chat).map(x => x.textContent), [...S.funcs]).join(' '), next = V.nextSteps(s ? s.group : '', said).slice(0, 3); if (!next.length) return false;
-  await bot(next[0].q[S.lang] || next[0].q.en, { ms: 700 });
-  chips(next.map(x => { const n = x.n[S.lang === 'ta' ? 1 : 0]; return [n, () => liveAsk(tx('tell', { n }))]; }).concat([[tx('plan'), () => go(2)]])); return true; };
+  const refer = s && !S.referred; if (refer) S.referred = true; // after a first quotation: does anyone else in the family have a function?
+  await bot(refer ? tx('refer') : next[0].q[S.lang] || next[0].q.en, { ms: 700 });
+  chips((refer ? [[tx('referY'), async () => { window.open('https://wa.me/?text=' + encodeURIComponent('Planning a wedding? Vivaha helps with every part of it: ' + location.origin), '_blank', 'noopener'); if (!await goOn(s)) chips([[tx('plan'), () => go(2)]]); }]] : []).concat(next.map(x => { const n = x.n[S.lang === 'ta' ? 1 : 0]; return [n, () => liveAsk(tx('tell', { n }))]; })).slice(0, 3).concat([[tx('plan'), () => go(2)]])); return true; };
 /* "Done" only once the team really has the request */
 const quoteList = () => { const r = new Map(S.reqs.map(x => [x.service || x.vendor, x])), of = (n, x) => x && x.vendor ? `${n} (${x.vendor})` : n;
   return [...S.items].map(([id, v]) => { const x = r.get(id); r.delete(id); return of(v.name, x); }).concat([...r.values()].map(x => of(x.name, x))).join(', '); };
@@ -937,6 +939,9 @@ document.addEventListener('vivaha:live', () => {
 /* ---------- chat with a real person ---------- */
 $('#humanBtn').onclick = () => { closeDrawer(); go(0); me('I’d like to talk to a real person'); runFlow(SCR.person); };
 document.addEventListener('vivaha:live', () => { const a = $('#adminLink'); if (a) a.style.display = 'none'; $$('.shead, #stories').forEach(x => x.style.display = 'none'); if (S.hall) S.hall = V.halls.find(h => h.name === S.hall.name) || S.hall; });
+/* one tap to the team on WhatsApp, as soon as the owner has typed the number in admin > Catalogue > My business */
+const waLink = () => { const a = $('#waLink'), n = String(V.vendor.whatsapp || '').replace(/\D/g, ''), num = n.length === 10 ? '91' + n : n; a.hidden = num.length < 11; if (!a.hidden) a.href = `https://wa.me/${num}?text=${encodeURIComponent('Hi Vivaha team, I have a question about my wedding.')}`; };
+waLink(); document.addEventListener('vivaha:live', waLink);
 $('#personLink').onclick = () => $('#humanBtn').onclick();
 $('#ttl').parentElement.onclick = () => { if (tab !== 2) { tabHist.push(tab); go(2); } };
 /* bring back what this device already told us */
