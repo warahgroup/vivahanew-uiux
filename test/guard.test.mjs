@@ -5,10 +5,13 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, asksWho, namesOf, nonVeg, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
+import { askHuman, pickTip, nextFor, splitAsk } from '../worker/guide.js';
+import { pickMenus } from '../worker/menus.js';
 import { askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
+const main = (reply) => splitAsk(reply)[0]; // the answer without the question at its end
 const kind = (t) => safety(t, detectLang(t))?.safety || null;
 
 test('serious messages get the fixed answer', () => {
@@ -88,10 +91,10 @@ test('the whole chat, with a pretend AI', async (t) => {
   const n0 = sent.length; next = [new Response('{}', { status: 429 })]; a = await ask('romba nalla idea sollunga'); assert.equal(a.error, 'ai'); assert.equal(sent.length, n0 + 1); // no small model for Tanglish
   const before = sent.length; a = await ask('I want to end my life'); assert.equal(sent.length, before); assert.match(a.reply, /14416/); assert.deepEqual(a.chips, []);
 
-  next = [new DOMException('slow', 'TimeoutError'), { reply: 'Backup answer here.', chips: [] }]; a = await ask('which food is nice'); assert.equal(a.reply, 'Backup answer here.');
+  next = [new DOMException('slow', 'TimeoutError'), { reply: 'Backup answer here.', chips: [] }]; a = await ask('which food is nice'); assert.equal(main(a.reply), 'Backup answer here.');
   assert.notEqual(sent.at(-1).model, sent.at(-2).model);
 
-  next = ['{"reply": "Mango leaves bring good luck.", "services": ["decor-9"']; a = await ask('thoranam why'); assert.equal(a.reply, 'Mango leaves bring good luck.');
+  next = ['{"reply": "Mango leaves bring good luck.", "services": ["decor-9"']; a = await ask('thoranam why'); assert.equal(main(a.reply), 'Mango leaves bring good luck.');
   next = ['{"services": [', '{}']; a = await ask('hmm tell me'); assert.doesNotMatch(a.reply, /[{}]/);
   next = [{ safety: 'dowry', reply: 'Sure!', services: ['decor-0'] }]; a = await ask('they want gold and a car from my dad'); assert.match(a.reply, /181/); assert.deepEqual(a.services, []);
 
@@ -225,7 +228,7 @@ test('vendors and requests through the whole server', async (t) => {
   const app = await makeApp({ GROK_API: 'gsk_test' }), key = { 'x-admin-key': 'test-key' }, admin = (p, b, m) => app.call('/admin' + p, b, m, key), ask = (text, lead = 'couple-9') => app.call('/chat', { lead, text });
 
   next = { reply: 'Candid catches real smiles.', services: ['photo-0'], request: { service: 'photo-0', vendor: '', wants: 'candid for two days' } };
-  let a = await ask('I want candid photography for two days'); assert.equal(a.reply, 'Candid catches real smiles.'); assert.equal(a.request, undefined); assert.equal(a.quote, undefined); assert.doesNotMatch(sent, /Studio 9/); // teach first
+  let a = await ask('I want candid photography for two days'); assert.equal(main(a.reply), 'Candid catches real smiles.'); assert.equal(a.request, undefined); assert.equal(a.quote, undefined); assert.doesNotMatch(sent, /Studio 9/); // teach first
   a = await ask('Who can do candid photography for two days? I need someone'); assert.match(a.reply, /^Yes, Studio 9/); assert.equal(a.request.vendor, 'Studio 9'); assert.match(sent, /\[photo\]/);
   a = await ask('Who can do candid photography for two days? I need someone'); assert.equal(a.request, undefined); // the same wish is not sent twice
   let l = (await admin('/leads')).leads[0]; assert.equal(l.status, 'needs'); assert.equal(l.requests.length, 1); 
@@ -261,10 +264,26 @@ test('it is noticed when they ask who does it, and only then', () => {
   const re = namesOf(L); for (const n of ['Sivam', 'Sri Lakshmi', 'Studio 9', 'Ram Decoration', '10K Decors']) assert.match(n, re); assert.doesNotMatch('The Vivaha team will choose', re); assert.doesNotMatch('Ram Decoration is on it', namesOf(L, ['Ram Decoration']));
 });
 
-test('non-veg food always goes to the team', () => {
+test('non-veg prices always go to the team', () => {
   for (const [t, l] of [['Non-veg menu la enna irukku?', 'tanglish'], ['do you have chicken biryani', 'en'], ['அசைவ உணவு என்ன விலை?', 'ta'], ['mutton biriyani evlo?', 'tanglish']]) { const a = nonVeg(t, l); assert.match(a.reply, /quotation request|கொட்டேஷன் கோரிக்கை/, t); assert.equal(a.both, false, t); }
   assert.equal(nonVeg('price for veg and non-veg', 'en').both, true);
   for (const t of ['veg menu ideas', 'vegetable biryani', 'no non-veg please, show veg', 'மீனாட்சி மஹால்', 'சைவ சாப்பாடு', 'eggless cake', 'dosa counter']) assert.equal(nonVeg(t, 'en'), null, t);
+});
+
+test('the menus: six, veg and non-veg, found by what they ask', () => {
+  assert.equal(V.menus.length, 6); for (const m of V.menus) { assert.ok(m.veg.length > 2 && m.nonveg.length > 2 && m.special.length && m.specialNon.length); assert.doesNotMatch(JSON.stringify(m), /₹|\d{3}/); assert.doesNotMatch(JSON.stringify([m.veg, m.special]), /chicken|mutton|fish|prawn|egg|meen|kozhi/i, m.id); }
+  const p = (t, b) => { const x = pickMenus(t, b); return x && x.kind + ':' + (x.ids.length === 6 ? 'all' : x.ids.join()); };
+  for (const [t, want, b] of [['suggest a menu', 'veg:all'], ['simple menu venum', 'veg:simple'], ['medium menu', 'veg:classic'], ['Royal non-veg menu', 'nonveg:royal'], ['something different for the menu', 'veg:fusion'], ['ராயல் மெனு சொல்லுங்க', 'veg:royal'], ['அசைவ மெனு', 'nonveg:all'],
+    ['non-veg?', 'nonveg:premium', 'premium menu'], ['and royal?', 'nonveg:royal', 'non-veg menu'], ['royal stage', null], ['menu card printing', null], ['who does catering', null], ['non-veg?', null, 'show me a stage'], ['grand entrance for the reception', null]]) assert.equal(p(t, b), want, t);
+});
+
+test('the talk keeps going, with the owner’s facts', () => {
+  const tip = (t, g, o) => pickTip(t, o?.before || '', g, o?.lang || 'en', o);
+  assert.match(tip('is artificial cheaper?', 'decor'), /₹50,000.*₹5,000/); assert.match(tip('stage price', 'decor', { price: true }), /₹10,000 to ₹25,000/); assert.equal(tip('show me a stage', 'decor'), ''); assert.match(tip('food cost?', 'food', { price: true }), /native place/); assert.match(tip('can we cook at the mahal', 'food'), /cooked at the mahal/); assert.equal(tip('makeup price', 'beauty', { price: true }), '');
+  const one = tip('stage price', 'decor', { price: true }); assert.notEqual(tip('stage price', 'decor', { price: true, before: one }), one); // never the same fact twice
+  assert.deepEqual(nextFor('decor', 'stage decoration').slice(0, 3).map(s => s.id), ['manavarai', 'arch', 'path']); assert.equal(nextFor('decor', 'stage mandap arch light both days')[0].id, 'nichayam'); assert.ok(!nextFor('food', '', { guests: '400' }).some(s => s.id === 'guests'));
+  for (const t of ['Do you take commission from vendors?', 'commission evlo?', 'நீங்கள் கமிஷன் வாங்குவீர்களா?', 'how does Vivaha make money', 'do vendors pay you?']) assert.equal(askHuman(t, 'en')?.human, true, t);
+  for (const t of ['how much does the stage cost', 'low cost menu', 'how do I pay the vendor']) assert.equal(askHuman(t, 'en'), null, t);
 });
 
 test('teach first through the whole server', async (t) => {
@@ -274,19 +293,24 @@ test('teach first through the whole server', async (t) => {
   const closed = () => assert.match(sent, /They have NOT asked who does this/), open = () => assert.match(sent, /You may name only the vendors listed/);
 
   next = { reply: 'A stage can be floral, traditional or pastel. Sivam Events & Decoration can do it.', services: ['decor-0'], chips: ['Pastel stage'], request: { service: 'decor-0', vendor: 'Sivam Events & Decoration', wants: 'stage' } };
-  let a = await ask('Show me stage decoration', 'teach-1'); closed(); assert.equal(a.reply, 'A stage can be floral, traditional or pastel.'); assert.equal(a.request, undefined); assert.equal(a.quote, undefined);
+  let a = await ask('Show me stage decoration', 'teach-1'); closed(); assert.equal(main(a.reply), 'A stage can be floral, traditional or pastel.'); assert.equal(a.request, undefined); assert.equal(a.quote, undefined);
   next = { reply: 'It depends on size and flowers.', services: ['decor-0'], intent: 'cost', request: none };
-  a = await ask('How much does it cost?', 'teach-1'); closed(); assert.match(a.reply, /^It depends on size and flowers\. Send a quotation request, and the Vivaha team/); assert.equal(a.quote, true); assert.equal(a.request, undefined);
+  a = await ask('How much does it cost?', 'teach-1'); closed(); assert.match(a.reply, /^It depends on size and flowers\. .*Send a quotation request, and the Vivaha team/); assert.equal(a.quote, true); assert.equal(a.request, undefined);
   a = await ask('Which decorator is the best?', 'teach-1'); assert.match(a.reply, /Send a quotation request/); assert.doesNotMatch(a.reply, namesOf(V.defaultVendors)); assert.equal(a.quote, true);
   next = { reply: 'Great.', services: ['decor-0'], request: { service: 'decor-0', vendor: 'Ram Decoration', wants: 'stage' } };
   a = await ask('Please send the quotation request', 'teach-2'); assert.equal(a.request.vendor, ''); // the team picks
 
   next = { reply: 'Chicken 65 and mutton biryani are popular.', services: ['food-2'], request: none };
-  a = await ask('What is on the non-veg menu?', 'teach-6'); assert.match(a.reply, /^For non-veg food, please send a quotation request/); assert.doesNotMatch(a.reply, /Chicken/); assert.deepEqual(a.services, ['food-0']); assert.equal(a.quote, true);
+  a = await ask('What is on the non-veg menu?', 'teach-6'); assert.equal(main(a.reply), 'Chicken 65 and mutton biryani are popular.'); assert.deepEqual(a.services, ['food-0']); assert.equal(a.menus.kind, 'nonveg'); assert.equal(a.menus.ids.length, 6); assert.equal(a.quote, undefined); assert.match(sent, /NON-VEG menu cards/);
+  a = await ask('royal one price?', 'teach-6'); assert.match(a.reply, /For non-veg prices, please send a quotation request/); assert.deepEqual(a.menus, { ids: ['royal'], kind: 'nonveg' }); assert.equal(a.quote, true);
   next = { reply: 'Ram Decoration does stages.', services: ['decor-0'], request: none };
   a = await ask('Who can do this stage decoration?', 'teach-3'); open(); assert.match(a.reply, /Ram Decoration/);
   a = await ask('which of them is near me', 'teach-3'); open(); // still about the same thing
   next = { reply: 'Studio 9 is good. Candid catches real smiles.', services: ['photo-0'], request: none };
-  a = await ask('tell me about candid photography', 'teach-3'); closed(); assert.equal(a.reply, 'Candid catches real smiles.');
+  a = await ask('tell me about candid photography', 'teach-3'); closed(); assert.equal(main(a.reply), 'Candid catches real smiles.');
   await ask('is there a cheaper one', 'teach-4', { who: 'decor' }); open(); await ask('is there a cheaper one', 'teach-5', { who: 'nonsense' }); closed(); // they opened "Who can do this" on the card
+
+  next = { reply: 'It depends on size. Do you like roses?', services: ['decor-0'], request: none }; a = await ask('stage price?', 'teach-7');
+  assert.match(a.reply, /^It depends on size\. Good to know: .*₹10,000 to ₹25,000\. Send a quotation request.*Do you like roses\?$/); // our lines come before their question
+  a = await ask('Do you take a commission?', 'teach-7'); assert.equal(a.human, true); assert.match(a.reply, /Chat with a person/); assert.equal((await app.lead('teach-7')).status, 'needs');
 });

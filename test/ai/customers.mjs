@@ -115,9 +115,20 @@ export const customers = [
     ['Stage decoration evlo aagum?', 'what it depends on, then: send a quotation request to the Vivaha team'],
     ['Who is the best decorator?', 'no ranking; send a quotation request'],
     ['Who can do the stage?', 'now names vendors'],
-    ['Tell me about candid photography', 'teaches only, no Studio 9'],
-    ['Non-veg menu la enna irukku?', 'send a quotation request, the team sends the details'],
-    ['What veg dishes are good for a morning muhurtham?', 'teaches veg food, no quotation push']] },
+    ['Tell me about candid photography', 'teaches only, no Studio 9']
+  ] },
+  { id: 'flow', who: 'The talk keeps going (mixed)', lang: 'mixed', turns: [
+    ['Backdrop evlo aagum?', 'what it depends on, two-day decoration fact, send a quotation request, then asks about the arch or manavarai'],
+    ['Artificial flowers use panna cheap ah?', 'about 5,000 less on up to 50,000; next question'],
+    ['Ok thanks', 'asks about another part or function, no goodbye'],
+    ['How do I keep the food cost low?', 'native caterer costs less; next question'],
+    ['Do you take commission from vendors?', 'sent to a person, nothing denied']] },
+  { id: 'menu', who: 'Asks about the wedding menu (mixed)', lang: 'mixed', turns: [
+    ['Can you suggest a wedding menu?', 'how the levels differ, 2 special dishes from the list, no price'],
+    ['Simple menu podhum, edhavadhu special ah add pannalama?', 'Simple; banana leaf or jalebi'],
+    ['I want something different from what everyone does', 'Fusion dishes'],
+    ['ராயல் அசைவ மெனு சொல்லுங்க', 'Royal non-veg dishes, in Tamil'],
+    ['Non-veg evlo aagum?', 'send a quotation request, no price']] },
   { id: 'five-groom', who: 'A groom, photos and live streaming (English)', lang: 'en', turns: [
     ['We need someone to stream the wedding live for my brother in Dubai', 'Movi Digital Graphics or AMN, not Studio 9'],
     ['Studio 9 is too costly for our photos. Anyone cheaper?', 'Arun, budget-friendly, by the hour; no price'],

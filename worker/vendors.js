@@ -147,12 +147,14 @@ export const asksWho = (list, text) => WHO.test(text) || WHICH.test(text) || WHE
 /* vendor names the AI must not bring up yet; the ones already on their quotation request are no secret */
 export const namesOf = (list, keep = []) => { const names = list.filter(v => !keep.includes(v.name)).flatMap(v => [v.name, ...(['sivam', 'srilakshmi'].includes(v.id) ? [v.name.split(' ').slice(0, v.id === 'sivam' ? 1 : 2).join(' ')] : [])]).filter(n => n.length > 4);
   return names.length ? new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + (keep.some(n => /sivam/i.test(n)) ? '' : '|சிவம்'), 'i') : null; };
-/* non-veg food has no menu or price list yet, so every question about it goes to the team */
+/* non-veg food has no price list, so its price always comes from the team */
 const NONVEG = /\bnon[- ]?veg\w*|\b(biriyani|biryani|briyani|chicken|mutton|prawns?|fish|eggs?|meat|asaiva\w*)\b|நான்[- ]?வெஜ்|அசைவ|பிரியாணி|சிக்கன்|மட்டன்|முட்டை|மீன் ?(குழம்பு|வறுவல்)/i;
 const NO_MEAT = /\b(no|without|not) (any )?(non[- ]?veg|meat|eggs?|fish|chicken|mutton)|\b(veg|vegetable|mushroom|paneer) (biriyani|biryani|briyani)|(non[- ]?veg|asaivam) (vendaam|venaam|illa)|(அசைவம்|நான்[- ]?வெஜ்) (வேண்டாம்|இல்லாம)/i;
-const MEAT = { en: 'For non-veg food, please send a quotation request. The Vivaha team will send you the menu and price details 🌸', tanglish: 'Non-veg ku quotation request anuppunga. Vivaha team ungaluku menu, price details anuppuvaanga 🌸', ta: 'அசைவ உணவுக்கு கொட்டேஷன் கோரிக்கை அனுப்புங்கள். Vivaha குழு உங்களுக்கு மெனு, விலை விவரங்களை அனுப்பும் 🌸' };
+const MEAT = { en: 'For non-veg prices, please send a quotation request. The Vivaha team will send you the details 🌸', tanglish: 'Non-veg price ku quotation request anuppunga. Vivaha team ungaluku details anuppuvaanga 🌸', ta: 'அசைவ உணவின் விலைக்கு கொட்டேஷன் கோரிக்கை அனுப்புங்கள். Vivaha குழு உங்களுக்கு விவரங்களை அனுப்பும் 🌸' };
+export const noMeat = (t) => NO_MEAT.test(t), isMeat = (t) => NONVEG.test(t) && !NO_MEAT.test(t);
+/* a price question about non-veg food */
 export const nonVeg = (text, lang) => {
-  if (!NONVEG.test(text) || NO_MEAT.test(text)) return null;
+  if (!isMeat(text)) return null;
   const rest = String(text).replace(/non[- ]?veg\w*|நான்[- ]?வெஜ்/gi, ''); // "veg and non-veg": the veg half still gets its answer
   return { reply: L3(MEAT, lang), both: /\b(veg|vegetarian|saiva\w*)\b|(?<!அ)சைவ|வெஜ்/i.test(rest) };
 };

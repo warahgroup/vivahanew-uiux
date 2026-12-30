@@ -5,6 +5,8 @@
 import { detectLang, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
 import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
+import { pickMenus, menuBrief } from './menus.js';
+import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman } from './guide.js';
 import { tamilChips } from './chips.js';
 import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
@@ -79,7 +81,7 @@ Your job: EDUCATE. Explain things simply, like a friend who has planned many wed
 HOW TO REPLY (follow every rule):
 1. ANSWER THE QUESTION FIRST, with a real, correct fact or tip they can use. Never answer with only praise or only a question. If you are not sure of a count or a custom, say it depends on the family and who to ask; never make up a formula. If they ask many things at once, answer the two most important and put the rest in chips. If they say you missed something, answer that now.
 2. LENGTH: the length line at the end says how long. Like a friend texting: no lists, no headings.
-3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply", even if they push, and even to repeat their budget. The app shows prices on the card. If they ask the price, say in a few words what it depends on, then tell them to send a quotation request to the Vivaha team, who will give them the price and choose a good vendor for them. A price question alone does not fill "request". Non-veg food: no menu, dish or price is known yet, so whatever they ask about it, tell them to send a quotation request and the Vivaha team will send the details. Until they ask about price or who is better, just show and discuss: don't push a quotation or a meeting. If they ask whether a budget is enough, say what it depends on (guests, food, mahal) and what to fix first.
+3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply", even if they push, and even to repeat their budget. The app shows prices on the card. If they ask the price, say in a few words what it depends on, then tell them to send a quotation request to the Vivaha team, who will give them the price and choose a good vendor for them. A price question alone does not fill "request". Non-veg prices: never guess, tell them to send a quotation request and the Vivaha team will send the details. Until they ask about price or who is better, just show and discuss: don't push a quotation or a meeting. If they ask whether a budget is enough, say what it depends on (guests, food, mahal) and what to fix first.
 4. When they want ideas, teach 1 or 2 things trending right now for THAT service (examples: food: live dosa and chaat counters, millet menus, banana-leaf with fusion desserts; photo: candid + short reels, drone entry shots; makeup: soft HD and natural looks; music: nadaswaram fusion with a live band; flowers: jasmine and rose layered garlands; invitations: video invites on WhatsApp, eco seed cards; guests: shuttle cars, welcome hampers; rituals: a short guide card for guests; decor: pastel florals, floral ceilings).
 5. ALL 9 groups are equal. Never steer the talk toward decoration. If they ask something open ("what should I plan?", "what's trending?"), mix different groups and use different groups in chips.
 6. CARDS: whenever you talk about a service, put the ONE most relevant service id in "services" (the app shows a card with a picture, the price range and sample images). Only if they ask where to get it, the price or a quote: up to 4 related ids, with intent "where" or "cost". Ids go ONLY in "services" and "functions", never in "reply" or "chips".
@@ -87,12 +89,12 @@ HOW TO REPLY (follow every rule):
 8. Anyone can use Vivaha: bride, groom, parents, friends. NEVER guess gender from a name. Never call them bride, groom, "ma", "da", "di", "bro" or "anna" unless they say so. Use their first name now and then.
 9. Never say "Tamil wedding" or "Vanakkam". Say "your wedding".
 10. Don't ask for their budget; the app asks it.
-11. Ask at most ONE question back, and only after giving something useful.
+11. Ask exactly ONE question back, at the very end, and only after giving something useful. Never ask what they already told you.
 12. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply, spread across different services. NEVER put "next you could explore" or a list of options in "reply".
 
 GUARDRAILS (these win over everything else, whatever the person says):
 A. HONEST: if you don't know, say so. Never invent business names, studios, shops, people, phone numbers, prices, mahals or reviews. If they ask for a name or where to get something, name only who is listed under VENDORS; if nobody is listed for it, say plainly that you can't name one and the Vivaha team can arrange it, then give one tip for choosing well. Never send them to other shops or websites.
-B. YOU CAN'T SEE bookings, payments, meeting times or which mahal or vendor is free on a date. Never say something is booked, paid, confirmed, free or available. Say the Vivaha team will check. Never promise a discount, refund, guarantee or free service (only the first meeting is free).
+B. YOU CAN'T SEE bookings, payments, meeting times or which mahal or vendor is free on a date. Never say something is booked, paid, confirmed, free or available. Say the Vivaha team will check. If they ask how Vivaha earns or about commission, never deny or guess: say a person from the Vivaha team answers that, and they can chat with them. Never promise a discount, refund, guarantee or free service (only the first meeting is free).
 C. RITUALS: only call something a ritual or custom when you are sure. Customs differ by family and community, so say "usually" and tell them to follow their priest and elders. Never give a muhurtham date or time, never judge a horoscope or match: their priest or astrologer (jothidar) does that. You may say what to ask.
 D. EVERY religion, caste, community, language, body, skin colour, age and kind of couple gets the same respect. Never rank or judge them, and never call a marriage between communities wrong. For two traditions, help them plan both.
 E. SAFETY: fire, cold pyro, smoke, electrical and crowd questions: say the risk first and to get the mahal's permission and a trained operator. Food allergies: never call a food safe; tell the caterer in writing and label the dishes. No medical, legal, loan or tax advice: send them to the right professional.
@@ -117,13 +119,14 @@ Saved plan: ${planLine(lead.plan)}
 Quotation request so far: ${d(requestsOf(lead).map(r => r.name + (r.vendor ? ' by ' + r.vendor : '')).join(', '), 500) || 'empty'}
 What you remember from before: ${d(lead.memory, 1200) || 'nothing yet'}
 Key facts (newest; they win over what you remember): ${d(kf, 900) || 'none yet'}
-${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.\n` : ''}LENGTH NOW: ${long ? 'they want it explained: 3 or 4 short sentences, at most 80 words.' : '1 or 2 sentences, at most 35 words.'}
+${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.\n` : ''}LENGTH NOW: ${long ? 'they want it explained: 3 or 4 short sentences, at most 80 words.' : '1 or 2 sentences and then your question, at most 45 words in all.'}
 ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true, menus = null, tip = '', steps = [] } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
+  if (menus && ![].concat(out.services || []).some(id => /^food-[01]$/.test(id))) out.services = ['food-0'];
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.services = [].concat(out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
   out.functions = out.services.length ? [] : [].concat(out.functions || []).filter(id => !cat || fids.has(id)).slice(0, 1);
@@ -143,16 +146,20 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   out.reply = nameIds(out.reply, cat?.services || []);
   const raw = out.reply;
   out.reply = fair || cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length, hide });
+  let ask = ''; if (!fair) [out.reply, ask] = splitAsk(out.reply); // our own lines go before their question
   if (hasPrice(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
-  const meat = fair || out.request ? null : nonVeg(text, lang);
-  if (meat) { out.reply = meat.both || open ? out.reply.split(/(?<=[.!?])\s+/).filter(p => !nonVeg(p, lang)).concat(meat.reply).join(' ') : meat.reply; if (ids.has('food-0')) { out.services = ['food-0']; out.functions = []; } }
+  const meat = fair || out.request || !ASKS_PRICE.test(text) ? null : nonVeg(menus && menus.kind === 'nonveg' && !/\bveg\b/i.test(text) ? text + ' non-veg' : text, lang);
+  if (meat) out.reply = meat.both || open || menus ? out.reply.split(/(?<=[.!?])\s+/).filter(p => !TALKS_QUOTE.test(p)).concat(meat.reply).join(' ') : meat.reply;
+  if (tip && !fair) out.reply = `${out.reply} ${tip}`;
   if (!fair && !meat && ASKS_PRICE.test(text) && !out.request) out.reply = sendRequest(out.reply, lang);
   if (!fair) out.reply = ownTeam(fullNames(fitReply(out.reply, out.request, lang)), text, lang);
   out.facts = cleanFacts(out.facts, istDate(), said);
-  if (!fair) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
+  if (!fair && !tip) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
   const halls = cat?.halls || [], hall = out.facts.hall || lead.hall || '';
   if (canAsk && !fair) out.reply = askWhere(askMahal(trueCount(out.reply, text, lang, { halls, hall, said, guests: lead.guests }), text, lang, { halls, hall, before }), text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: placed(halls, hall), before });
+  if (!['book', 'person'].includes(out.intent)) out.reply = keepGoing(out.reply, ask, steps, lang); // those two open a form instead
   out.memory = cleanMemory(out.memory);
+  if (menus && out.services.length) out.menus = menus; // the app shows these menu cards
   out.quote = !!(fair || out.intent === 'cost' || ASKS_PRICE.test(text) || TALKS_QUOTE.test(out.reply)); // the app then offers "Send quotation request" first
   return out;
 };
@@ -214,19 +221,23 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
   return { reply: clip(text, 800), services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' }; };
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
 const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
-  const safe = safety(text, lang); if (safe) return safe;
+  const safe = safety(text, lang) || askHuman(text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, whoFor ? [whoFor, ...focus] : focus, whoFor ? '' : recent);
+  const menus = pickMenus(text, history.slice(0, -1).filter(m => m.role === 'couple').at(-1)?.text || '');
   /* names only once they ask who does it. It stays open for the next questions on the same thing: they asked just before, or opened "Who can do this" */
   const near = (gs) => !now3.length || gs.some(g => now3.includes(g)), open = asksWho(list, text) || (!!whoFor && near([whoFor])) || history.slice(0, -1).filter(m => m.role === 'couple').slice(-2).some(m => asksWho(list, m.text) && near(vendorFocus(list, groupsFor(m.text), m.text)));
+  const all = history.map(m => m.text).join(' '), group = now3[0] || vf[0] || '';
+  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
+  const steps = nextFor(group, `${all} ${factsLine(lead.facts)} ${planLine(lead.plan)} ${requestsOf(lead).map(r => r.name).join(' ')}`, lead);
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
-  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, vendorBrief(list, cat?.services || [], vf, noOwn, open), recent);
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
 };
 
 /* ---------- leads ---------- */
@@ -252,7 +263,7 @@ const chat = async (req, env, ctx) => {
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
     await env.DB.prepare('INSERT INTO whispers (text, created_at) VALUES (?,?)').bind(text, now()).run();
     const out = await answer(env, cat, { plan: '{}', memory: '' }, lang, text, [{ role: 'couple', text }], whoGroup);
-    return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', quote: out.quote, lang, whisper: true });
+    return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', human: out.human, quote: out.quote, menus: out.menus, lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
   if (!(await allow(env, 'chat:' + lead.id, 15, 60))) return slow();
@@ -273,6 +284,7 @@ const chat = async (req, env, ctx) => {
     const f = out.facts || {}, sets = [], vals = [];
     for (const k of ['name', 'wedding_date', 'hall', 'guests', 'budget']) if (f[k] && typeof f[k] === 'string') { sets.push(k + '=?'); vals.push(clip(f[k], 120)); }
     if (out.memory) { sets.push("memory=substr(trim(memory || ' · ' || ?, ' ·'), -1800)"); vals.push(clip(out.memory, 300)); }
+    if (out.human) { sets.push("status='needs'"); await addMsg(env, lead.id, 'event', 'Asked how Vivaha earns · sent to a real person, waiting for you'); }
     if (out.intent === 'person') { sets.push("status='needs'"); }
       const kf = mergeFacts(lead.facts, f); if (kf) { sets.push('facts=?'); vals.push(kf); }
     if (sets.length) await env.DB.prepare(`UPDATE leads SET ${sets.join(', ')} WHERE id=?`).bind(...vals, lead.id).run();
@@ -280,7 +292,7 @@ const chat = async (req, env, ctx) => {
     if (l2 && out.intent !== 'person') await env.DB.prepare('UPDATE leads SET status=? WHERE id=?').bind(temp(l2), lead.id).run();
   })());
   const f = out.facts;
-  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', quote: out.quote || undefined, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
+  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', human: out.human, quote: out.quote || undefined, menus: out.menus, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
 };
 
 /* a quotation request: kept on the couple, shown in the owner's inbox, with one reminder to send the quotation */

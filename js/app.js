@@ -43,6 +43,10 @@ const TX = { // English, Tanglish, Tamil
   team: ['A real person from the Vivaha team is in this chat and will reply here. Want an answer from me meanwhile?', 'Vivaha team la oruthar indha chat la irukaanga, inga reply pannuvanga. Adhu varaikkum naan bathil sollava?', 'Vivaha குழுவில் ஒருவர் இந்த சாட்டில் இருக்கிறார், இங்கே பதில் தருவார். அதுவரை நான் பதில் சொல்லவா?'],
   who: ['Who can do this', 'Yaar pannuvaanga', 'யார் செய்வார்கள்'], askq: ['Ask for a quotation', 'Quotation kelunga', 'கொட்டேஷன் கேளுங்கள்'],
   reqOk: ['Done! <b>{s}</b> is on your quotation request, and the Vivaha team has it 🌸', '<b>{s}</b> unga quotation request la irukku, Vivaha team ku poyiduchu 🌸', '<b>{s}</b> உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்ந்தது, Vivaha குழுவுக்குச் சென்றுவிட்டது 🌸'],
+  menus: ['See the menus', 'Menu paakanum', 'மெனுக்களைப் பார்க்க'], veg: ['Veg', 'Veg', 'சைவம்'], nonveg: ['Non-veg', 'Non-veg', 'அசைவம்'], special: ['Special to add:', 'Special ah add panna:', 'ஸ்பெஷலாகச் சேர்க்க:'],
+  menuNote: ['These are ideas. The caterer can change any dish for you.', 'Idhu ellam ideas dhaan. Endha dish um maathikalam.', 'இவை யோசனைகள். எந்த உணவையும் மாற்றிக்கொள்ளலாம்.'],
+  person: ['Chat with a person', 'Oruthar kitta pesa', 'ஒருவரிடம் பேச'],
+  tell: ['Tell me about: {n}', '{n} pathi sollunga', '{n} பற்றி சொல்லுங்கள்'],
   sendq: ['Send quotation request', 'Quotation request anuppu', 'கொட்டேஷன் கோரிக்கை அனுப்பு'],
   onWa: ['Get it on WhatsApp', 'WhatsApp la venum', 'WhatsApp-இல் வேண்டும்'],
   ask: ['Yes, answer me now', 'Aama, ippo sollunga', 'ஆம், இப்போது சொல்லுங்கள்'], wait: ['I’ll wait for the team', 'Team ku wait panren', 'குழுவுக்காகக் காத்திருக்கிறேன்']
@@ -177,7 +181,7 @@ const addLbl = (s) => inPlan(s) ? ic('check') + ' ' + tx('added') : ic('plus') +
 const thumbs = (s) => (s.photos || []).length > 1 ? `<div class="thumbs">${s.photos.slice(0, 4).map((p, i) => `<button data-ph="${i}" class="${i ? '' : 'on'}" aria-label="Photo ${i + 1} of ${esc(s.name)}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
 const bindThumbs = (w) => w.addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return; e.stopPropagation(); const big = b.closest('.thumbs').previousElementSibling.querySelector('img'); if (big) big.src = b.querySelector('img').src; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 /* one service, explained on a card: its photos, what it is, price range. Who does it comes only when they tap for it */
-C.topic = (s) => { const w = add(el(`<div class="card topic" data-id="${s.id}"><div class="tpic" data-a="more">${scene(s)}</div>${thumbs(s)}<div class="cb"><div class="tt"><b>${esc(s.name)}</b><span class="tprice">${V.priceOf(s)}</span></div><p>${esc(short(s.blurb))}</p><div class="tacts"><button class="btn sm red" data-a="samples">${ic('photo')} ${tx('smp')}</button><button class="btn sm ghost addp${inPlan(s) ? ' on' : ''}" data-a="add">${addLbl(s)}</button>${hasWho(s) ? `<button class="linkb" data-a="who">${ic('users')}${tx('who')}</button>` : ''}</div></div></div>`)); bindThumbs(w); bindScards(w); return w; };
+C.topic = (s) => { const w = add(el(`<div class="card topic" data-id="${s.id}"><div class="tpic" data-a="more">${scene(s)}</div>${thumbs(s)}<div class="cb"><div class="tt"><b>${esc(s.name)}</b><span class="tprice">${V.priceOf(s)}</span></div><p>${esc(short(s.blurb))}</p><div class="tacts">${hasMenus(s) ? `<button class="btn sm red" data-a="menus">${ic('food')} ${tx('menus')}</button>` : `<button class="btn sm red" data-a="samples">${ic('photo')} ${tx('smp')}</button>`}<button class="btn sm ghost addp${inPlan(s) ? ' on' : ''}" data-a="add">${addLbl(s)}</button>${hasWho(s) ? `<button class="linkb" data-a="who">${ic('users')}${tx('who')}</button>` : ''}</div></div></div>`)); bindThumbs(w); bindScards(w); return w; };
 /* ---------- who does it: the vendors behind a service, and asking one of them for a quotation ---------- */
 const hasWho = (s) => { const w = V.vendorsFor(s.id); return !!(w.list.length || w.arranged); };
 const vendorRow = (v, s) => `<div class="vd"><span class="vph">${v.photos && v.photos[0] ? `<img src="${esc(v.photos[0])}" alt="" loading="lazy">` : esc(v.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).slice(0, 2).map((x, i, all) => /^\d/.test(all[0]) ? (i ? '' : x) : x[0]).join('').toUpperCase())}</span><div class="vt"><b>${esc(v.name)}</b>${v.tag || v.confirm ? `<em>${esc(v.confirm ? 'We’ll confirm if they can' : v.tag)}</em>` : ''}</div><div class="vs">${v.place || v.note ? `<small>${esc([v.place, v.note].filter(Boolean).join(' · '))}</small>` : ''}${v.price && V.vendor.showPrices !== false ? `<small class="vpr">${esc(v.price)}</small>` : ''}${v.photos && v.photos.length > 1 ? `<span class="vphs">${v.photos.slice(1, 6).map(p => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="Work by ${esc(v.name)}" loading="lazy"></a>`).join('')}</span>` : ''}</div><button class="btn sm ghost" data-vask="${esc(v.name)}" aria-label="${esc(`Ask ${v.name} for a quotation for ${s.name}`)}">${isAsked(s, v.name) ? ic('check') + ' Asked' : 'Ask price'}</button></div>`;
@@ -188,6 +192,17 @@ const whoHTML = (s, noOwn) => { const w = V.vendorsFor(s.id, { noOwn }), row = v
   const equal = w.list.length > 1 && ['food', 'music', 'invites'].includes(s.group) && s.id !== 'food-8';
   return `${equal ? '<p class="vnote">In no special order. The Vivaha team can help you choose.</p>' : ''}${w.list.slice(0, 4).map(row).join('')}${w.list.length > 4 ? `<details class="vmore"><summary>Show all ${w.list.length}</summary>${w.list.slice(4).map(row).join('')}</details>` : ''}${w.others.length ? `<details class="vmore"><summary>Want another decorator?</summary><p class="vnote">These are not Vivaha vendors. We talk to them for you, help with the price and give design ideas.</p>${w.others.map(v => row({ ...v, note: '' })).join('')}</details>` : ''}`; };
 const bindWho = (w, s, before) => w.addEventListener('click', e => { const b = e.target.closest('[data-vask]'); if (!b) return; const v = b.dataset.vask; before && before(); me(v ? `Can I get a quotation from ${v} for ${s.name.toLowerCase()}?` : `Can the Vivaha team arrange ${s.name.toLowerCase()}?`); runFlow(() => SCR.askVendor(s, v)); });
+/* catering has no photos: its menus are shown instead, six from simple to royal, with a veg / non-veg switch */
+const hasMenus = (s) => /^food-[01]$/.test(s.id) && !(s.photos || []).length;
+C.menus = ({ ids, kind } = {}) => { const list = V.menus.filter(m => !ids || ids.includes(m.id)); let k = kind || 'veg';
+  const w = add(el(`<div class="menus"><div class="mtog" role="group" aria-label="Veg or non-veg"><button data-k="veg">${tx('veg')}</button><button data-k="nonveg">${tx('nonveg')}</button></div><div class="hscroll mrow${list.length === 1 ? ' one' : ''}" data-swipe></div><p class="vnote">${tx('menuNote')}</p></div>`));
+  const draw = () => { w.querySelectorAll('[data-k]').forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); });
+    w.querySelector('.mrow').innerHTML = list.map(m => `<div class="card mcard"><h4>${esc(m.name)}</h4><small>${esc(m.about)}</small><dl>${m[k].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="mspec">${ic('sparkle')}<span><b>${tx('special')}</b> ${esc((k === 'veg' ? m.special : m.specialNon).join(', '))}</span></div><button class="btn sm ghost" data-mq="${m.id}">${tx('sendq')}</button></div>`).join(''); };
+  draw();
+  w.onclick = e => { const t = e.target.closest('[data-k]'); if (t) { k = t.dataset.k; return draw(); }
+    const b = e.target.closest('[data-mq]'), m = b && V.menus.find(x => x.id === b.dataset.mq), s = V.services.find(x => x.id === 'food-0'); if (!m || !s) return;
+    const wants = `${m.name} menu, ${k === 'veg' ? 'veg' : 'non-veg'}`; me(`${tx('sendq')}: ${wants}`); runFlow(() => SCR.askVendor(s, '', wants)); };
+  return w; };
 C.who = (s) => { if (!hasWho(s)) return null; S.whoFor = s.group; const w = add(el(`<div class="card who"><div class="ch">${ic('users')}${tx('who')}: ${esc(s.name)}</div><div class="cb">${whoHTML(s, V.steppedBack(S.reqs))}</div></div>`)); bindWho(w, s); return w; };
 /* what they asked a quotation for, with a way to take it off again */
 const reqRows = () => S.reqs.map((r, i) => `<div class="rq"><span><b>${esc(r.name)}</b><small>${esc([r.vendor || 'The Vivaha team picks', r.wants].filter(Boolean).join(' · '))}</small></span><button data-rq="${i}" aria-label="Take ${esc(r.name)} off the request">${ic('close')}</button></div>`).join('');
@@ -227,7 +242,7 @@ const itemSum = (v) => { const q = qtyOf(v); return [v.lo * q, v.hi * q]; };
 const fixItems = () => S.items.forEach((v, id) => { if (v.unit !== undefined) return; const s = V.services.find(x => x.id === id); v.unit = s ? s.unit || '' : ''; if (v.unit) { v.lo = s.lo; v.hi = s.hi; } });
 const other = (s) => isLive() ? liveAsk(`Show me something other than ${s.name}`) : (async () => { const alt = V.services.filter(x => x.group === s.group && x.id !== s.id && !x.hidden); const n = alt[Math.floor(Math.random() * alt.length)] || V.services[0]; await bot(`How about <b>${esc(n.name.toLowerCase())}</b>? ${esc(short(n.blurb))}`); C.topic(n); chips([['Something else', () => other(n)], ['See my plan', () => go(2)]]); })();
 const scard = (s, i) => `<div class="scard" style="--i:${i}" data-id="${s.id}"><div class="pic" data-a="more"><button class="heart${inPlan(s) ? ' on' : ''}" aria-label="Save">${ic('heartf')}</button>${scene(s)}</div><div class="txt"><b>${s.name}</b><small>${V.priceOf(s)}</small><div class="acts"><button class="addp${inPlan(s) ? ' on' : ''}" data-a="add">${addLbl(s)}</button><button data-a="samples">Samples</button></div></div></div>`;
-const bindScards = (w) => w.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (!c) return; const s = V.services.find(x => x.id === c.dataset.id); if (!s) return; if (e.target.closest('.heart') || e.target.closest('[data-a=add]')) { const h = c.querySelector('.heart'), ab = c.querySelector('[data-a=add]'); save(s, h || ab); if (ab) { ab.classList.toggle('on', inPlan(s)); ab.innerHTML = addLbl(s); } } else if (e.target.closest('[data-a=samples]')) { me('Show me samples of ' + s.name.toLowerCase()); runFlow(() => C.samples(s)); } else if (e.target.closest('[data-a=who]')) { me(`${tx('who')}? ${s.name}`); runFlow(async () => { S.busyFlow = true; C.who(s); }); } else if (e.target.closest('[data-a=more]')) openSvc(s); });
+const bindScards = (w) => w.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (!c) return; const s = V.services.find(x => x.id === c.dataset.id); if (!s) return; if (e.target.closest('.heart') || e.target.closest('[data-a=add]')) { const h = c.querySelector('.heart'), ab = c.querySelector('[data-a=add]'); save(s, h || ab); if (ab) { ab.classList.toggle('on', inPlan(s)); ab.innerHTML = addLbl(s); } } else if (e.target.closest('[data-a=samples]')) { me('Show me samples of ' + s.name.toLowerCase()); runFlow(() => C.samples(s)); } else if (e.target.closest('[data-a=menus]')) { me(tx('menus')); runFlow(async () => { S.busyFlow = true; C.menus(); }); } else if (e.target.closest('[data-a=who]')) { me(`${tx('who')}? ${s.name}`); runFlow(async () => { S.busyFlow = true; C.who(s); }); } else if (e.target.closest('[data-a=more]')) openSvc(s); });
 C.fact = (t, m = 'lotus') => add(el(`<div class="card factcard"><div class="ch">${ic('heart')}Did you know?</div><div class="cb"><span class="fi">${art(m)}</span><span>${t}</span></div></div>`));
 C.funcs = () => { const w = add(el(`<div class="card"><div class="ch">${ic('flower')}Which functions are you having?</div><div class="cb"><div class="funcgrid">${V.functions.map(f => `<button data-id="${f.id}" class="${S.funcs.has(f.id) ? 'on' : ''}"><i>${art(f.motif, false)}</i>${f.name}</button>`).join('')}</div><button class="btn full sm" style="margin-top:10px" data-done>These ones ✓</button></div></div>`)); return new Promise(res => w.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { b.classList.toggle('on'); const id = b.dataset.id; S.funcs.has(id) ? S.funcs.delete(id) : S.funcs.add(id); } if (e.target.closest('[data-done]')) { w.querySelector('[data-done]').disabled = true; w.querySelector('[data-done]').textContent = S.funcs.size + ' functions saved ✓'; res(); } })); };
 C.studio = () => {
@@ -494,24 +509,30 @@ SCR.quote = async (s) => { CTX = 'book'; S.busyFlow = true;
   if (how === 'meet') { me('Book a free meeting'); await C.book(); await booked(); return; }
   me('Send me a rough quote on WhatsApp');
   const a = await C.waQuote(s);
-  await sendQuote(a);
+  await sendQuote(a, s);
 };
 /* one vendor (or the Vivaha team) asked for a quotation: it goes on the request first, then the usual meeting or WhatsApp choice */
-SCR.askVendor = async (s, vendor) => { CTX = 'book'; S.busyFlow = true; let r = { service: s.id, name: s.name, vendor, wants: '' };
-  if (isLive()) { try { r = (await API.call('/request', { method: 'POST', body: { lead: LV.lead, service: s.id, vendor } })).request; startPoll(); }
-    catch (er) { await bot(er.status === 429 ? 'Too many tries just now. Please wait a few minutes and tap Try again.' : 'Sorry, your request did <b>not</b> reach the team. Please check your internet and tap Try again.', { ms: 400 }); chips([[tx('again'), () => SCR.askVendor(s, vendor)], [tx('other'), 'explore']]); return; } }
+SCR.askVendor = async (s, vendor, wants = '') => { CTX = 'book'; S.busyFlow = true; let r = { service: s.id, name: s.name, vendor, wants };
+  if (isLive()) { try { r = (await API.call('/request', { method: 'POST', body: { lead: LV.lead, service: s.id, vendor, wants } })).request; startPoll(); }
+    catch (er) { await bot(er.status === 429 ? 'Too many tries just now. Please wait a few minutes and tap Try again.' : 'Sorry, your request did <b>not</b> reach the team. Please check your internet and tap Try again.', { ms: 400 }); chips([[tx('again'), () => SCR.askVendor(s, vendor, wants)], [tx('other'), 'explore']]); return; } }
   keepReq(r); await bot(tx('reqOk', { s: esc(s.name + (r.vendor ? ' · ' + r.vendor : '')) }), { ms: 500 });
   if (!inPlan(s)) addItem(s);
   return SCR.quote(s); };
+/* after a quotation the talk goes on: the next thing in the same group, then the other functions */
+const goOn = async (s) => { if (!isLive()) return false;
+  const said = [...S.items.values()].map(v => v.name).concat(S.reqs.map(r => r.name), $$('.msg.me', chat).map(x => x.textContent), [...S.funcs]).join(' '), next = V.nextSteps(s ? s.group : '', said).slice(0, 3); if (!next.length) return false;
+  await bot(next[0].q[S.lang] || next[0].q.en, { ms: 700 });
+  chips(next.map(x => { const n = x.n[S.lang === 'ta' ? 1 : 0]; return [n, () => liveAsk(tx('tell', { n }))]; }).concat([[tx('plan'), () => go(2)]])); return true; };
 /* "Done" only once the team really has the request */
 const quoteList = () => { const r = new Map(S.reqs.map(x => [x.service || x.vendor, x])), of = (n, x) => x && x.vendor ? `${n} (${x.vendor})` : n;
   return [...S.items].map(([id, v]) => { const x = r.get(id); r.delete(id); return of(v.name, x); }).concat([...r.values()].map(x => of(x.name, x))).join(', '); };
-const sendQuote = async (a) => {
+const sendQuote = async (a, s) => {
   if (isLive()) {
     try { await API.call('/human', { method: 'POST', body: { lead: LV.lead, name: a.name, phone: a.phone, need: 'Rough quote on WhatsApp: ' + quoteList(), prefer: 'WhatsApp' } }); startPoll(); }
-    catch (er) { await bot(er.status === 429 ? 'Too many tries just now. Please wait a few minutes and tap Try again.' : 'Sorry, your request did <b>not</b> reach the team. Please check your internet and tap Try again.', { ms: 400 }); chips([[tx('again'), () => sendQuote(a)], ['Keep exploring', 'explore']]); return; }
+    catch (er) { await bot(er.status === 429 ? 'Too many tries just now. Please wait a few minutes and tap Try again.' : 'Sorry, your request did <b>not</b> reach the team. Please check your internet and tap Try again.', { ms: 400 }); chips([[tx('again'), () => sendQuote(a, s)], ['Keep exploring', 'explore']]); return; }
   }
   await bot(`Done, ${esc(a.name)}! The Vivaha team will WhatsApp you a rough quote soon 🌸`, { ms: 500 });
+  if (await goOn(s)) return;
   chips([['Keep exploring', 'explore'], [tx('plan'), () => go(2)], ['Book a free meeting', 'book']]);
 };
 C.waQuote = (s) => new Promise(res => { const w = add(el(`<div class="card book person"><div class="ch">${ic('wa')}Rough quote on WhatsApp</div><div class="cb"><input placeholder="Your name" value="${esc(S.name)}" autocomplete="name"><input placeholder="WhatsApp number" value="${esc(S.phone)}" inputmode="tel" autocomplete="tel">${privacy('to send you this quote')}<button class="btn full red" style="margin-top:10px" data-ok>Send me the quote</button></div></div>`));
@@ -628,7 +649,7 @@ const openSvc = (s) => {
     ${hasWho(s) ? `<details class="swho"><summary>${ic('users')}${tx('who')}</summary>${whoHTML(s)}</details>` : ''}
     <div class="susd"><small>Used at</small> ${usedAt(s).map(esc).join(', ')}</div>
     ${(ASK[s.group] || []).length ? `<details class="sask"><summary>Questions to ask before you book</summary><ul>${ASK[s.group].map(q => `<li>${q}</li>`).join('')}</ul></details>` : ''}
-    <div class="slinks"><button class="linkb" data-smp>${ic('photo')}See sample images</button><button class="linkb" data-q>${ic('quote')}Get a quote</button></div>
+    <div class="slinks">${hasMenus(s) ? `<button class="linkb" data-menus>${ic('food')}${tx('menus')}</button>` : `<button class="linkb" data-smp>${ic('photo')}See sample images</button>`}<button class="linkb" data-q>${ic('quote')}Get a quote</button></div>
     </div><div class="sacts"><button class="btn red full" data-add>${inPlan(s) ? 'Update my plan' : ic('heart') + ' Add to my plan'}</button></div>`, sh => {
     sh.querySelector('.close').onclick = closeSheet;
     bindThumbs(sh);
@@ -636,6 +657,7 @@ const openSvc = (s) => {
     sh.onclick = e => {
       const c = e.target.closest('[data-m]'); if (c) { const gr = c.parentElement; gr.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); mult[+gr.dataset.o] = +c.dataset.m; const p = sh.querySelector('[data-p]'); p.innerHTML = price(); p.animate([{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 300 }); }
       const a = e.target.closest('[data-add]'); if (a && !a.disabled) { const was = inPlan(s); a.disabled = true; addItem(s, fac(), '', mult.slice()); if (!was) { burst(a); fly(a); } a.textContent = was ? 'Updated ✓' : 'In your plan ✓'; if (tab === 2) renderPlan(); setTimeout(closeSheet, 700); }
+      if (e.target.closest('[data-menus]')) { closeSheet(); go(0); me(tx('menus')); runFlow(async () => { S.busyFlow = true; C.menus(); }); }
       if (e.target.closest('[data-smp]')) { closeSheet(); go(0); me('Show me samples of ' + s.name.toLowerCase()); runFlow(() => C.samples(s)); }
       if (e.target.closest('[data-q]')) { closeSheet(); go(0); if (!inPlan(s)) addItem(s, fac(), '', mult.slice()); me('Can I get a quote for ' + s.name.toLowerCase() + '?'); runFlow(() => SCR.quote(s)); }
     };
@@ -860,9 +882,10 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   if (d.lang) S.lang = d.lang;
   learnFacts(d.facts || {});
   if (d.reply && d.reply.trim()) await bot(esc(d.reply.trim()).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
+  if (d.human) return chips([[tx('person'), 'person'], [tx('plan'), () => go(2)]]); // how Vivaha earns: the owner answers that
   if (d.safety) return; // a serious message: no cards, no buttons
   const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean).slice(0, ['where', 'book', 'cost'].includes(d.intent) ? 4 : 1);
-  if (svcs.length) C.svc(svcs);
+  if (d.menus) C.menus(d.menus); else if (svcs.length) C.svc(svcs);
   if (d.request) { keepReq(d.request); C.request(); }
   else if (svcs.length && d.intent === 'where') C.who(svcs[0]);
   const fns = svcs.length ? [] : (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean).slice(0, 1);
