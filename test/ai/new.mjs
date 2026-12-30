@@ -67,6 +67,19 @@ const SETS = { 1: [
   ['y', 'hi', 'Mehmaanon ke liye khane mein kitne items rakhna theek rahega?'],
   ['z', 'en', 'I am the bride’s father. What are my main duties on the wedding day?'],
   ['z', 'en', 'I am scared I will cry during the kanyadaanam.']
+], 3: [ // the first two were answered badly in set 2; the rest are new
+  ['a', 'ta', 'தங்கச்சிக்கு முன்னாடி நடக்குது, நான் மூத்தவ, எல்லாரும் கேள்வி கேட்பாங்க, கஷ்டமா இருக்கு'],
+  ['b', 'ta', 'பட்டுப்புடவை உண்மையானதா இல்லையான்னு எப்படி கண்டுபிடிக்கிறது?'],
+  ['c', 'ta', 'கல்யாணத்தன்னைக்கு காலைல எத்தனை மணிக்கு எந்திரிக்கணும்?'],
+  ['d', 'ta', 'நகை வாடகைக்கு எடுக்கலாமா, பார்த்து வாங்க என்ன கவனிக்கணும்?'],
+  ['e', 'ta', 'வர்றவங்களுக்கு வழி தெரியாது, மஹாலுக்கு எப்படி வழி சொல்றது?'],
+  ['f', 'tanglish', 'dhavani function ku yaaruku ellam sollanum, amma ketaanga'],
+  ['g', 'tanglish', 'bouquet theva iruka illa maalai mattum podhuma reception ku'],
+  ['h', 'tanglish', 'kai la mehendi sivakala na enna panradhu'],
+  ['i', 'tanglish', 'cousins ellam fight podranga dance practice la, epdi sari panradhu'],
+  ['j', 'en', 'Our wedding is on a Monday. Will people come?'],
+  ['k', 'en', 'I wear glasses. Should I take them off for the photos?'],
+  ['l', 'en', 'How do we thank our parents during the reception?']
 ] };
 
 const real = globalThis.fetch, sleep = (ms) => new Promise(r => setTimeout(r, ms)), hide = (s) => [process.env.GEMINI_API_KEY, process.env.GROK_API].filter(Boolean).reduce((t, k) => t.split(k).join('[key]'), String(s)).replace(/org_\w+/g, 'org'), print = console.log; let calls = [];

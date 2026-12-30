@@ -3,7 +3,8 @@
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
-import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere } from './vendors.js';
+import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
+import { tamilChips } from './chips.js';
 import { hints } from './know.js';
 import { safety, ritualAnswer, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
@@ -122,7 +123,7 @@ ${facts ? `WHAT YOU KNOW (checked facts; use one only if it answers this very qu
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '' } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0 } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.services = [].concat(out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
@@ -130,17 +131,21 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   /* Sivam stays out once they chose another decorator (unless they bring it up), and for services the Vivaha team arranges itself */
   const own = list.filter(v => v.own).map(v => v.name.split(' ')[0]), arranged = out.services.length > 0 && out.services.every(id => globalThis.V.vendorsFor(id, { from: list }).arranged);
   const hide = own.length && (noOwn || arranged) && !new RegExp(own.join('|'), 'i').test(text) ? new RegExp(own.join('|') + '|சிவம்', 'i') : null;
-  const fair = fairAnswer(list, text, lang); if (fair) out.request = null; // comparing is not choosing
+  const fair = fairAnswer(list, text, lang, focus);
+  const right = fair ? null : rightService(list, text, out.services, lang, noOwn); if (right && ids.has(right.service)) { out.services = [right.service]; out.functions = []; out.reply = right.reply; }
+  if (fair) out.request = null; // comparing is not choosing
   else if (!out.request?.service && !out.request?.vendor) out.request = photoWish(list, text, out.services, focus) || out.request;
   out.request = canAsk ? cleanRequest(out.request, { list, services: cat?.services || [], fallback: out.services[0], said }) : null;
   if (out.request) { const [, changed, next] = addRequest(asked, out.request); out.request = { ...next, same: !changed }; }
-  out.chips = cleanChips(out.chips, lang, hide);
+  out.chips = lang === 'ta' ? tamilChips(cat?.services || [], out.services[0], before, turn) : cleanChips(out.chips, lang, hide);
   for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
+  out.reply = nameIds(out.reply, cat?.services || []);
   const raw = out.reply;
   out.reply = fair || cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length, hide });
   if (hasPrice(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
   if (!fair) out.reply = ownTeam(fullNames(fitReply(out.reply, out.request, lang)), text, lang);
   out.facts = cleanFacts(out.facts, istDate(), said);
+  if (!fair) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
   if (canAsk && !fair) out.reply = askWhere(out.reply, text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: lead.hall || out.facts.hall, before });
   out.memory = cleanMemory(out.memory);
   return out;
@@ -211,13 +216,14 @@ const answer = async (env, cat, lead, lang, text, history) => {
   const safe = safety(text, lang) || ritualAnswer(text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, focus, recent);
-  const system = SYSTEM(cat, lead, lang, focus, text, vendorBrief(list, cat?.services || [], vf, noOwn), hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text));
+  /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, vendorBrief(list, cat?.services || [], vf, noOwn), hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text));
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, before: history.map(m => m.text).join(' ') });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
 };
 
 /* ---------- leads ---------- */

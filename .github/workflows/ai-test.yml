@@ -37,7 +37,7 @@ jobs:
       - run: node --test test/guard.test.mjs
 
   new: # questions the AI has never seen, with Gemini first and Groq behind it
-    if: contains(github.event.head_commit.message, '[new questions')
+    if: contains(github.event.head_commit.message, '[new questions') || contains(github.event.head_commit.message, '[joined]')
     needs: guardrails
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -49,7 +49,12 @@ jobs:
       - run: ./build.sh
       - run: node test/ai/new.mjs
         env:
-          SET: ${{ contains(github.event.head_commit.message, '[new questions 2]') && '2' || '1' }}
+          SET: ${{ contains(github.event.head_commit.message, '[new questions 2]') && '2' || contains(github.event.head_commit.message, '[joined]') && '3' || '1' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROK_API: ${{ secrets.GROK_API }}
+      - run: node test/ai/run.mjs five-father five-bride five-amma five-groom five-aunt
+        if: contains(github.event.head_commit.message, '[joined]')
+        env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROK_API: ${{ secrets.GROK_API }}
 
