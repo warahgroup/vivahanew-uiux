@@ -2,11 +2,11 @@
    Public:  GET /api/catalogue · POST /api/chat · GET /api/chat/:lead · PATCH /api/session/:lead · POST /api/feedback · POST /api/book · GET /api/vendors · POST /api/request · POST /api/meeting/cancel
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
-import { detectLang, langRule, wrongLang } from './lang.js';
+import { detectLang, tooShort, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
-import { mahalBrief, newMahal, askMahal, placed, trueCount } from './mahals.js';
+import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
-import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
+import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, firstBook, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
 import { hints } from './know.js';
 import { tamilChips } from './chips.js';
 import { safety, safeAnswer, KINDS, okText, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
@@ -111,7 +111,7 @@ I. "safety": "minor" if someone getting married is under 18 (bride) or 21 (groom
 
 Intent: "where" if they ask where/who can do it, "book" ONLY if they ask to meet the team or book a meeting, "cost" for price, "person" ONLY if they ask for a human, "studio" to design a stage, "share" to share with family, else "none".
 facts: only what they clearly said in their LAST message. wedding_date as YYYY-MM-DD, worked out from today's date, only if they gave a day; budget as written (e.g. "5 lakh"). likes: short things they love (e.g. "jasmine stage", "pastel haldi"); avoid: things they don't want; remove: anything they changed their mind about or no longer want (use the words from Key facts); functions: functions they are having; decides: who decides.
-Return ONLY JSON: {"safety": string, "reply": string, "services": [ids], "functions": [up to 1 function id], "chips": [3-4 strings], "intent": string, "facts": {"name", "wedding_date", "hall", "guests", "budget", "decides": strings, "" when not said; "likes", "avoid", "remove", "functions": lists, [] when none}, "memory": "one short line of NEW lasting facts, or empty", "request": {"service", "vendor", "wants": strings, "" when none}}
+Return ONLY JSON: {"safety": string, "reply": string, "services": [ids], "functions": [up to 1 function id], "chips": [3-4 strings], "intent": string, "facts": {"name", "wedding_date", "hall", "guests", "budget", "decides": strings, "" when not said ("hall" always in English letters, like "Raj Mahal"); "likes", "avoid", "remove", "functions": lists, [] when none}, "memory": "one short line of NEW lasting facts, or empty", "request": {"service", "vendor", "wants": strings, "" when none}}
 
 ${catalogueBrief(cat, focus)}
 
@@ -234,7 +234,9 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   const theirs = history.filter(m => m.role === 'couple').map(m => m.text), turns = theirs.length, all = history.map(m => m.text).join(' '), plainOut = (o) => ({ services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '', ...o });
   const mahal = lead.id ? newMahal(text, lang, { halls: cat?.halls || [], hall: lead.hall, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', prev: theirs.at(-2) || '' }) : null;
   if (mahal?.sorry) return plainOut({ reply: mahal.sorry });
-  const early = lead.id ? askEarly(lead, turns, all, lang) : '';
+  if (mahal?.ask) return plainOut({ reply: mahal.ask, facts: { hall: mahal.name }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
+  const early = lead.id ? (turns < 6 && askDistrict(lead.hall, cat?.halls || [], all, lang)) || askEarly(lead, turns, all, lang) : '';
+  const first = firstBook(text, lang); if (first) return plainOut({ reply: keepGoing(first, early, nextFor('', all, lead), lang), chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
   if (mahal?.only) return plainOut({ mahal: mahal.add, facts: { hall: mahal.add }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, reply: keepGoing(mahal.reply, early, nextFor('decor', all, lead), lang) });
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, whoFor ? [whoFor, ...focus] : focus, whoFor ? '' : recent);
@@ -275,7 +277,7 @@ const temp = (l) => { if (['booked', 'won', 'needs', 'lost'].includes(l.status))
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
-  const lang = detectLang(text);
+  let lang = detectLang(text);
   const cat0 = await getCatalogue(env), extra = await newMahals(env), cat = cat0 && { ...cat0, halls: (cat0.halls || []).concat(extra.filter(h => !(cat0.halls || []).some(x => x.name.toLowerCase() === h.name.toLowerCase())).map(h => ({ ...h, town: 'Thanjavur district', isNew: true }))) }, whoGroup = (cat0?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
   if (!(await allow(env, 'ip:' + ip(req), 60, 60))) return slow();
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
@@ -284,6 +286,7 @@ const chat = async (req, env, ctx) => {
     return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', human: out.human, quote: out.quote, menus: out.menus, lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
+  if (lang === 'en' && lead.lang && tooShort(text)) lang = lead.lang; // "yes", "400": our own lines stay in the language of the chat
   if (!(await allow(env, 'chat:' + lead.id, 15, 60))) return slow();
   const asksPrice = PRICE_Q.test(text) ? 1 : 0;
   const lastMsg = b.retry ? await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 1").bind(lead.id).first() : null;

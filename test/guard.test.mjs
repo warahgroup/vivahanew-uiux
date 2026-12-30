@@ -5,9 +5,9 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, asksWho, namesOf, nonVeg, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
-import { askEarly, saveTips, askHuman, offerStory, tellStory, pickTip, nextFor, splitAsk } from '../worker/guide.js';
+import { firstBook, askEarly, saveTips, askHuman, offerStory, tellStory, pickTip, nextFor, splitAsk } from '../worker/guide.js';
 import { pickMenus } from '../worker/menus.js';
-import { newMahal, askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
+import { newMahal, askDistrict, askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
 import { readFileSync } from 'node:fs';
 import { makeApp } from './ai/env.mjs';
 
@@ -296,13 +296,13 @@ test('the wedding day as a story', async () => {
 
 test('a mahal we do not have: added in Thanjavur district, politely refused outside', () => {
   const H = V.mahals, m = (t, o = {}, l = 'en') => newMahal(t, l, { halls: H, ...o }), q = 'Lovely. Is your mahal in Thanjavur district?';
-  assert.equal(m('Our wedding is at Sree Devi Mahal'), null); assert.equal(m('yes', { last: q, prev: 'Our wedding is at Sree Devi Mahal' }).add, 'Sree Devi Mahal'); assert.equal(m('yes', { last: q, hall: 'KRP Mahal' }).add, 'KRP Mahal'); assert.equal(m('it is in Pattukkottai', { last: q, prev: 'Our wedding is at Sree Devi Mahal' }).add, 'Sree Devi Mahal');
+  assert.match(m('Our wedding is at Sree Devi Mahal').ask, /^Lovely 🌸 Is your mahal in Thanjavur district\?$/); assert.match(askDistrict('KRP Mahal', H, '', 'en'), /district/); assert.equal(askDistrict('Raj Mahal', H, '', 'en'), ''); assert.match(askMahal('அருமை.', 'எங்கள் கல்யாணம் ஸ்ரீ தேவி மஹாலில்', 'ta', { halls: H, hall: 'Sree Devi Mahal' }), /மாவட்டத்தில்/); assert.match(firstBook('What should I book first?', 'en'), /^Book in this order: mahal/); assert.equal(firstBook('I want to book a stage', 'en'), ''); assert.equal(m('yes', { last: q, prev: 'Our wedding is at Sree Devi Mahal' }).add, 'Sree Devi Mahal'); assert.equal(m('yes', { last: q, hall: 'KRP Mahal' }).add, 'KRP Mahal'); assert.equal(m('it is in Pattukkottai', { last: q, prev: 'Our wedding is at Sree Devi Mahal' }).add, 'Sree Devi Mahal');
   assert.equal(m('Wedding at Sree Devi Mahal, Kumbakonam').only, false); assert.match(m('no, Trichy', { last: q }).sorry, /only in Thanjavur district/); assert.match(m('Our wedding is at Sree Devi Mahal in Madurai').sorry, /Thanjavur district/); assert.match(m('illa', { last: q }, 'tanglish').sorry, /Thanjavur district/);
   for (const t of ['madurai malli for the stage', 'yes', 'no roses please', 'Wedding at Raj Mahal, Thanjavur', 'which mahal is good in Thanjavur']) assert.equal(m(t), null, t);
   assert.equal(m('yes', { last: 'Do you like roses?', hall: 'KRP Mahal' }), null);
 });
 
-test('service codes never show', () => { const s = [{ id: 'food-0', name: 'Banana leaf' }]; assert.equal(nameIds('Fewer dishes cost less. food‑0', s), 'Fewer dishes cost less.'); assert.equal(nameIds('Try food‑0 now.', s), 'Try Banana leaf now.'); });
+test('service codes never show', () => { assert.deepEqual(cleanChips(['Photo‑0 candid shots', 'Dosa counter'], 'en'), ['Candid shots', 'Dosa counter']); const s = [{ id: 'food-0', name: 'Banana leaf' }]; assert.equal(nameIds('Fewer dishes cost less. food‑0', s), 'Fewer dishes cost less.'); assert.equal(nameIds('Try food‑0 now.', s), 'Try Banana leaf now.'); });
 
 test('ways to save, three at a time, and the early questions', () => {
   const a = saveTips('how can I save on the food?', '', 'food', 'en'), b = saveTips('more ways to save', a.reply, 'food', 'en'); assert.equal(a.reply.split('•').length, 4); assert.ok(a.more); assert.ok(b.reply.split('•').slice(1).every(x => !a.reply.includes(x.trim())));
@@ -340,7 +340,8 @@ test('teach first through the whole server', async (t) => {
 
   const admin = (p, b, m) => app.call('/admin' + p, b, m, { 'x-admin-key': 'test-key' });
   next = { reply: 'Sounds lovely.', services: [], request: none }; a = await ask('Our wedding is at Sree Devi Mahal', 'teach-8'); assert.match(a.reply, /Thanjavur district\?$/);
-  a = await ask('yes', 'teach-8'); assert.match(a.reply, /^Thank you, I’ll add Sree Devi Mahal to our mahal list\..*\?/); assert.deepEqual((await admin('/new-mahals')).mahals.map(h => h.name), ['Sree Devi Mahal']); assert.equal((await app.call('/new-mahals')).status, 404);
+  a = await ask('yes', 'teach-8'); assert.match(a.reply, /^Thank you, I’ll add Sree Devi Mahal to our mahal list\..*\?/); assert.deepEqual((await admin('/new-mahals')).mahals.map(h => h.name), ['Sree Devi Mahal']); assert.equal((await app.lead('teach-8')).hall, 'Sree Devi Mahal'); assert.equal((await app.call('/new-mahals')).status, 404);
+  await ask('Kalyanam Sree Valli Mahal la nadakkudhu', 'teach-10'); assert.match((await ask('yes', 'teach-10')).reply, /^Nandri, Sree Valli Mahal/); await admin('/new-mahals', { names: ['Sree Valli Mahal'] }, 'DELETE');
   assert.doesNotMatch(JSON.stringify(await app.call('/catalogue')), /Sree Devi/); await admin('/new-mahals', { names: ['Sree Devi Mahal'] }, 'DELETE'); assert.equal((await admin('/new-mahals')).mahals.length, 0);
   const calls = sent; a = await ask('how can we save on catering?', 'teach-9'); assert.equal(a.reply.split('•').length, 4); assert.equal(a.chips[0], 'More ways to save'); assert.equal(sent, calls); // no AI call
 });

@@ -70,7 +70,7 @@ const ID = /(?<![\p{L}])(?:d[eé]cor|flowers|photo|beauty|food|music|rituals|inv
 /* 2027-03-07 reads badly and looks like a phone number */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const niceDates = (t) => t.replace(/\b(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g, (_, y, m, d) => `${+d} ${MONTHS[m - 1]} ${y}`);
-export const plain = (t) => niceDates(String(t || '')).replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+export const plain = (t) => niceDates(String(t || '').replace(/\b(decor|flowers|photo|beauty|food|music|rituals|invites|guests)[‐‑–](?=\d)/gi, '$1-')).replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 /* "10K Decors" is a vendor's name, not a price */
 const pricey = (p) => PRICEY.test(String(p).replace(/\b10\s?k(?=\s+decor)/gi, ''));
 /* hide: a vendor who must not come up in this chat (they chose someone else) */
