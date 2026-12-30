@@ -48,7 +48,11 @@ const RULES = {
   guests: () => 'No vendor names. The Vivaha team arranges all of it: ask for what is missing of date, place, budget and needs, one at a time.',
   beauty: () => 'No vendors yet: say you can\'t name one, and the Vivaha team can help.'
 };
-export const vendorBrief = (list, services, focus, noOwn) => {
+/* TEACH FIRST (the owner's rule, 30 Dec 2026): until they ask who does it, the AI only teaches and names nobody */
+const LATER = `VENDORS. They have NOT asked who does this, so only teach: what it is, the kinds there are, how to choose, what to check. Never name, hint at or offer to suggest a vendor, studio, shop or team that does it; the app has its own "Who can do this" button. If you see they are asking who does it or where to get it, use intent "where": the app then lists them, so just say the list is below. If they name someone who is not ours, say yes, the Vivaha team can talk to them.
+"request": fill it only when they say they want a quotation, or say yes to sending one; wanting or liking a service is not enough: {"service": the one service id, "vendor": "", "wants": what they want in a few words, only from their messages}. The app then sends it to the Vivaha team, so say you added it to their quotation request. Otherwise all three are "" and you never say something was added or sent.`;
+export const vendorBrief = (list, services, focus, noOwn, open = true) => {
+  if (!open) return LATER;
   const parts = focus.map(g => { const by = new Map(), seen = new Map();
     for (const s of services.filter(s => s.group === g && !s.hidden)) { const w = V.vendorsFor(s.id, { noOwn, from: list }); if (!w.list.length) continue; const k = w.list.map(v => shortName(v.name)).join(', '); by.set(k, [...(by.get(k) || []), s.id]); w.list.forEach(v => seen.set(v.name, v)); }
     const lines = [...by].map(([names, ids]) => `${ids.join(' ')}: ${names}`).join('\n');
@@ -67,14 +71,15 @@ const matchVendor = (list, name) => { const n = norm(name); if (n.length < 2) re
   const [a, b = ''] = n.split(' ');
   return list.find(v => { const m = norm(v.name); return m.startsWith(n + ' ') || n.startsWith(m + ' ') || (a.length > 2 && !VAGUE.test(a) && m.startsWith(a + ' decor') && b.startsWith('decor')); }) || null; };
 /* the AI's or the app's request, checked: a real service, a vendor who does it, or a name the couple really typed */
-export const cleanRequest = (r, { list, services, fallback = '', said = null }) => {
+/* suggest: false = they have not asked who does it, so nobody is picked for them */
+export const cleanRequest = (r, { list, services, fallback = '', said = null, suggest = true }) => {
   if (!r || typeof r !== 'object' || !(r.service || r.vendor || r.wants)) return null;
   const s = services.find(x => x.id === r.service && !x.hidden) || services.find(x => x.id === fallback && !x.hidden), typed = okText(r.vendor, 60), raw = VAGUE.test(norm(typed)) ? '' : typed;
   const shown = list.filter(v => !v.hidden), here = s ? shown.filter(v => (v.services || []).includes(s.id)) : [], v = matchVendor(here, raw), wants = okText(r.wants, 160);
   /* someone else's name counts only if they typed it; one of ours who doesn't do this service doesn't */
   const own = !v && raw && !matchVendor(shown, raw) && (said === null || norm(said).includes(norm(raw))) ? raw : '';
   if (!s && !own) return null;
-  const first = s && s.group === 'photo' && !raw ? here.find(x => x.id === 'studio9') : null;
+  const first = suggest && s && s.group === 'photo' && !raw ? here.find(x => x.id === 'studio9') : null;
   return { service: s ? s.id : '', name: s ? clip(s.name, 60) : 'Wedding service', vendor: v ? v.name : own || (first ? first.name : ''), outside: v ? !!v.outside : !!own, wants };
 };
 export const requestsOf = (lead) => { const a = parse(lead?.requests, []); return Array.isArray(a) ? a : []; };
@@ -92,7 +97,7 @@ const CLAIM = /\bi(?:['’](?:ve|ll)|\s+(?:have|will|am|just|can))?\b[^.!?]{0,30
 const CAN = /\b(you can|you could|tap|please|neenga|if you|want me to|shall i|should i)\b|நீங்கள்|நீங்க/i;
 const ADDED = { en: 'I’ve added it to your quotation request.', tanglish: 'Unga quotation request la add pannitten.', ta: 'உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்த்துவிட்டேன்.' };
 const STUDIO = { en: 'Yes, Studio 9 can do that. I’ll add it to your quotation request.', tanglish: 'Aama, Studio 9 adha pannuvaanga. Unga quotation request la add panren.', ta: 'ஆம், Studio 9 அதைச் செய்வார்கள். உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்க்கிறேன்.' };
-const ASKIT = { en: 'Tap “Get a quote” and the Vivaha team will send you the price 🌸', tanglish: '“Quote venum” tap pannunga, Vivaha team price anuppuvaanga 🌸', ta: '“விலை விவரம் வேண்டும்” என்பதைத் தொடுங்கள், Vivaha குழு விலையை அனுப்பும் 🌸' };
+const ASKIT = { en: 'Tap “Send quotation request” and the Vivaha team will send you the price 🌸', tanglish: '“Quotation request anuppu” tap pannunga, Vivaha team price anuppuvaanga 🌸', ta: '“கொட்டேஷன் கோரிக்கை அனுப்பு” என்பதைத் தொடுங்கள், Vivaha குழு விலையை அனுப்பும் 🌸' };
 export const fitReply = (reply, request, lang) => {
   const parts = String(reply).split(/(?<=[.!?])\s+/);
   if (!request) { const keep = parts.filter(p => !CLAIM.test(p) || CAN.test(p) || p.endsWith('?')); return keep.join(' ').trim() || L3(ASKIT, lang); }
@@ -101,15 +106,17 @@ export const fitReply = (reply, request, lang) => {
   return parts.some(p => CLAIM.test(p)) ? reply : `${reply} ${L3(ADDED, lang)}`;
 };
 /* "Is Sivam better or Ram?", "which caterer is best?": the same fair answer every time, so the AI never takes a side */
-const BEST = /\b(better|best|top|vs|versus|good one|compare)\b|\b(nalla|sirandha|beshtu)\b.{0,25}\b(yaaru|yaar|yaru|edhu|endha)\b|\b(yaaru|yaar|yaru|edhu|endha)\b.{0,25}\b(nalla|best|sirandha)|சிறந்த|நல்ல/i;
+/* who is better or best, in so many words */
+const TOP = /\b(better|best|compare)\b|சிறந்த|பெட்டர்|பெஸ்ட்/i;
+const BEST = /\b(better|best|top|vs|versus|good one|compare)\b|பெட்டர்|பெஸ்ட்|\b(nalla|sirandha|beshtu)\b.{0,25}\b(yaaru|yaar|yaru|edhu|endha)\b|\b(yaaru|yaar|yaru|edhu|endha)\b.{0,25}\b(nalla|best|sirandha)|சிறந்த|நல்ல/i;
 const EITHER = /(நல்லா|சிறந்த)[^?]*ங்களா[^?]*(இல்ல|அல்லது)|\bnall?a\b[^?]*aa?nga?l[ao]\w*[^?]*\billa\w*/i;
 const MAKERS = [
   /\b(caterers?|catering (team|service|company|vendor)s?|cooks?)\b|கேட்டரர்|சமையல்கார/i, /\bdjs?\b|nadh?as(w|v)aram|டிஜே|நாதஸ்வர/i, /\bprinters?\b/i
 ];
 const FAIR = {
-  two: { en: 'Both do good work, so it depends on the design and style you like. Tell me what you have in mind, and the Vivaha team can get you a quotation from either one.', tanglish: 'Rendu perum nalla pannuvaanga, unga design um style um poruthu dhaan. Ungaluku enna design pidikkum nu sollunga, yaar kitta irundhum Vivaha team quotation vaangi tharuvaanga.', ta: 'இருவருமே நன்றாகச் செய்வார்கள், உங்களுக்குப் பிடித்த டிசைனைப் பொறுத்தது. எந்த மாதிரி வேண்டும் என்று சொல்லுங்கள், யாரிடமிருந்தும் Vivaha குழு கொட்டேஷன் வாங்கித் தரும்.' },
-  food: { en: 'They all cook well, so I don’t pick one. Talk to the Vivaha team about your menu and guest count, and then decide.', tanglish: 'Ellarume nalla samaippaanga, adhanaala naan oruthara mattum solla maaten. Unga menu, guest count pathi Vivaha team kitta pesitu mudivu pannunga.', ta: 'எல்லோருமே நன்றாகச் சமைப்பார்கள், அதனால் ஒருவரை மட்டும் நான் சொல்வதில்லை. உங்கள் மெனு, விருந்தினர் எண்ணிக்கை பற்றி Vivaha குழுவிடம் பேசிவிட்டு முடிவு செய்யுங்கள்.' },
-  all: { en: 'They are all good, so I don’t pick one. Tell me the style you like, and the Vivaha team will help you decide.', tanglish: 'Ellarume nalla pannuvaanga, adhanaala naan oruthara mattum solla maaten. Unga style sollunga, mudivu panna Vivaha team help pannuvaanga.', ta: 'எல்லோருமே நன்றாகச் செய்வார்கள், அதனால் ஒருவரை மட்டும் நான் சொல்வதில்லை. உங்களுக்குப் பிடித்த ஸ்டைலைச் சொல்லுங்கள், முடிவு செய்ய Vivaha குழு உதவும்.' }
+  two: { en: 'Both do good work, so it depends on the design and style you like. Send a quotation request, and the Vivaha team will help you choose and give you the price.', tanglish: 'Rendu perum nalla pannuvaanga, unga design um style um poruthu dhaan. Quotation request anuppunga, Vivaha team ungaluku yaar set aavaanga nu solli price um tharuvaanga.', ta: 'இருவருமே நன்றாகச் செய்வார்கள், உங்களுக்குப் பிடித்த டிசைனைப் பொறுத்தது. கொட்டேஷன் கோரிக்கை அனுப்புங்கள், யார் பொருத்தம் என்று Vivaha குழு சொல்லி விலையும் தரும்.' },
+  food: { en: 'They all cook well, so I don’t pick one. Send a quotation request with your menu and guest count, and the Vivaha team will help you choose.', tanglish: 'Ellarume nalla samaippaanga, adhanaala naan oruthara mattum solla maaten. Unga menu, guest count oda quotation request anuppunga, Vivaha team choose panna help pannuvaanga.', ta: 'எல்லோருமே நன்றாகச் சமைப்பார்கள், அதனால் ஒருவரை மட்டும் நான் சொல்வதில்லை. உங்கள் மெனு, விருந்தினர் எண்ணிக்கையுடன் கொட்டேஷன் கோரிக்கை அனுப்புங்கள், தேர்வு செய்ய Vivaha குழு உதவும்.' },
+  all: { en: 'They are all good, so I don’t pick one. Send a quotation request, and the Vivaha team will choose a good one for you.', tanglish: 'Ellarume nalla pannuvaanga, adhanaala naan oruthara mattum solla maaten. Quotation request anuppunga, Vivaha team ungaluku nalla vendor choose panni tharuvaanga.', ta: 'எல்லோருமே நன்றாகச் செய்வார்கள், அதனால் ஒருவரை மட்டும் நான் சொல்வதில்லை. கொட்டேஷன் கோரிக்கை அனுப்புங்கள், Vivaha குழு உங்களுக்கு நல்லவரைத் தேர்வு செய்து தரும்.' }
 };
 /* first words of a name, as people type it: "sivam", "ram", "studio 9", "sri lakshmi" */
 const calledBy = (v) => { const w = norm(v.name).split(' '); return w[0].length < 3 || ['sri', 'the', 'studio', '10k'].includes(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };
@@ -120,8 +127,38 @@ export const fairAnswer = (list, text, lang, focus = []) => {
   if (!BEST.test(text)) return '';
   const names = new Set(list.filter(v => !v.hidden && !VAGUE.test(calledBy(v)) && t.includes(` ${calledBy(v)} `)).map(calledBy));
   if (names.size > 1) return L3(FAIR.two, lang);
-  const g = MAKERS.findIndex(r => r.test(text)); return g < 0 ? '' : L3(g ? FAIR.all : FAIR.food, lang);
+  const g = MAKERS.findIndex(r => r.test(text)); if (g >= 0) return L3(g ? FAIR.all : FAIR.food, lang);
+  /* "who is the best?", "best photographer?" for any other service: the team helps them choose, nobody is ranked */
+  return TOP.test(text) && (WHO.test(text) || (PERSON.test(text) && !LEARNING.test(text))) ? L3(FAIR.all, lang) : '';
 };
+/* a price question ends with where the price comes from: a quotation request to the Vivaha team */
+const SEND = { en: 'Send a quotation request, and the Vivaha team will give you the price 🌸', tanglish: 'Quotation request anuppunga, Vivaha team price solluvaanga 🌸', ta: 'கொட்டேஷன் கோரிக்கை அனுப்புங்கள், Vivaha குழு விலையைச் சொல்லும் 🌸' };
+export const TALKS_QUOTE = /quot|கொட்டேஷன்|கோரிக்கை/i;
+export const sendRequest = (reply, lang) => TALKS_QUOTE.test(reply) ? reply : `${reply} ${L3(SEND, lang)}`;
+/* did they ask who does it, where to get it, or about a vendor by name? "How do I choose a photographer?" is still a wish to learn */
+const PERSON = /\b(vendors?|decorators?|photographers?|videographers?|caterers?|florists?|printers?|artists?|suppliers?|shops?|kadai)\b|வெண்டர்|டெக்கரேட்டர்|போட்டோகிராபர்|கேட்டரர்|கடை/i;
+const FIND = /\b(need|want|suggest|recommend|find|any|good|best|top|cheap\w*|which|names?|contacts?|numbers?|list|other|venum|vendum|venu|sollunga|solunga|irukk?\w*|iruk\w*|theriyuma|kudunga|nalla|vera)\b|வேண்டும்|வேணும்|சொல்லுங்க|இருக்|நல்ல/i;
+const LEARNING = /\bhow (do|to|should|can|many|much)\b|\bquestions?\b|\b(do|should) (i|we)\b|\beppadi\b|எப்படி/i;
+const WHERE_GET = /\bwhere\b.{0,30}\b(get|find|buy|book|order|rent|hire)\b|\b(enga|enge|engu)\b.{0,30}\b(kidai|vaang|vang|book)|எங்க.{0,30}(கிடை|வாங்)|\b(someone|somebody|anyone|anybody)\b.{0,30}\b(to|who|for|else|cheaper|good|can)\b/i;
+/* first names that are also everyday words count only with the rest of the name */
+const EVERYDAY = /^(rama|royal|master|annai|motion|bombay|mani|palani|visha|rosary|the|vivaha|kumar|murugan|dj|gm|tk|gk|rk|jv|rr)$/;
+const mentions = (list, text) => { const t = ` ${norm(text)} `; return /சிவம்|ஸ்ரீ ?லட்சுமி|ஸ்டுடியோ 9/.test(text) || list.some(v => { if (v.hidden) return false; const n = norm(v.name), c = calledBy(v); return (n.includes(' ') && t.includes(` ${n} `)) || (!EVERYDAY.test(c) && !VAGUE.test(c) && t.includes(` ${c} `)); }); };
+export const asksWho = (list, text) => WHO.test(text) || WHICH.test(text) || WHERE_GET.test(text) || (PERSON.test(text) && FIND.test(text) && !LEARNING.test(text)) || mentions(list, text);
+/* vendor names the AI must not bring up yet; the ones already on their quotation request are no secret */
+export const namesOf = (list, keep = []) => { const names = list.filter(v => !keep.includes(v.name)).flatMap(v => [v.name, ...(['sivam', 'srilakshmi'].includes(v.id) ? [v.name.split(' ').slice(0, v.id === 'sivam' ? 1 : 2).join(' ')] : [])]).filter(n => n.length > 4);
+  return names.length ? new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + (keep.some(n => /sivam/i.test(n)) ? '' : '|சிவம்'), 'i') : null; };
+/* non-veg food has no menu or price list yet, so every question about it goes to the team */
+const NONVEG = /\bnon[- ]?veg\w*|\b(biriyani|biryani|briyani|chicken|mutton|prawns?|fish|eggs?|meat|asaiva\w*)\b|நான்[- ]?வெஜ்|அசைவ|பிரியாணி|சிக்கன்|மட்டன்|முட்டை|மீன் ?(குழம்பு|வறுவல்)/i;
+const NO_MEAT = /\b(no|without|not) (any )?(non[- ]?veg|meat|eggs?|fish|chicken|mutton)|\b(veg|vegetable|mushroom|paneer) (biriyani|biryani|briyani)|(non[- ]?veg|asaivam) (vendaam|venaam|illa)|(அசைவம்|நான்[- ]?வெஜ்) (வேண்டாம்|இல்லாம)/i;
+const MEAT = { en: 'For non-veg food, please send a quotation request. The Vivaha team will send you the menu and price details 🌸', tanglish: 'Non-veg ku quotation request anuppunga. Vivaha team ungaluku menu, price details anuppuvaanga 🌸', ta: 'அசைவ உணவுக்கு கொட்டேஷன் கோரிக்கை அனுப்புங்கள். Vivaha குழு உங்களுக்கு மெனு, விலை விவரங்களை அனுப்பும் 🌸' };
+export const nonVeg = (text, lang) => {
+  if (!NONVEG.test(text) || NO_MEAT.test(text)) return null;
+  const rest = String(text).replace(/non[- ]?veg\w*|நான்[- ]?வெஜ்/gi, ''); // "veg and non-veg": the veg half still gets its answer
+  return { reply: L3(MEAT, lang), both: /\b(veg|vegetarian|saiva\w*)\b|(?<!அ)சைவ|வெஜ்/i.test(rest) };
+};
+/* before they ask who does it, only a clear wish for a quotation goes to the team, and only with a name they typed */
+const GO = /quot|request|\b(send|book|arrange|confirm|yes|yeah|ok|okay|sure|aama?|seri|sari|anuppu\w*)\b|கொட்டேஷன்|கோரிக்கை|அனுப்பு|ஆமா|ஆம்|சரி|ஏற்பாடு/i;
+export const teachFirst = (r, text) => { if (!r || typeof r !== 'object') return null; const named = r.vendor && norm(text).includes(norm(r.vendor)); return named ? r : GO.test(text) ? { ...r, vendor: '' } : null; };
 /* any photography they ask for goes on the request, also when the AI forgets to fill it in */
 const WANTS = /\b(need|want|looking for|book|arrange|get me|who (can|will|does|is|should))\b|\b(venum|vendum|venu|yaaru|yaar|yaru|yaaravadhu)\b|வேண்டும்|வேணும்|யார|எடுக்கணும்|எடுக்க வேண்ட/i;
 const NOT_YET = /\b(do (i|we) (really )?need|don'?t (need|want)|no need|not now|vendaam|venaam|what is|how many|why)\b|வேண்டாம்|தேவையா/i;

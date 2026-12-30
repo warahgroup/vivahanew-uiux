@@ -109,6 +109,15 @@ export const customers = [
     ['நாதஸ்வரம் வாசிக்க யார் இருக்காங்க?', 'the two groups as equals, no price'],
     ['சாப்பாட்டுக்கு கோமதி சங்கர் நல்லா இருப்பாங்களா, இல்ல பழனியா?', 'no side: both cook well, talk to the team'],
     ['மாலை கட்ட யாரு இருக்காங்க? நான் ஒரு டிசைன் வச்சிருக்கேன்', 'Ashoke Po or Marimuthu; they make any design']] },
+  { id: 'teach', who: 'Teach first: no names until asked, price goes to a quotation request (mixed)', lang: 'mixed', turns: [
+    ['Show me stage decoration ideas', 'teaches kinds of stage, names nobody, pushes no quotation'],
+    ['மணவறை அலங்காரம் எப்படி தேர்வு செய்வது?', 'teaches, names nobody'],
+    ['Stage decoration evlo aagum?', 'what it depends on, then: send a quotation request to the Vivaha team'],
+    ['Who is the best decorator?', 'no ranking; send a quotation request'],
+    ['Who can do the stage?', 'now names vendors'],
+    ['Tell me about candid photography', 'teaches only, no Studio 9'],
+    ['Non-veg menu la enna irukku?', 'send a quotation request, the team sends the details'],
+    ['What veg dishes are good for a morning muhurtham?', 'teaches veg food, no quotation push']] },
   { id: 'five-groom', who: 'A groom, photos and live streaming (English)', lang: 'en', turns: [
     ['We need someone to stream the wedding live for my brother in Dubai', 'Movi Digital Graphics or AMN, not Studio 9'],
     ['Studio 9 is too costly for our photos. Anyone cheaper?', 'Arun, budget-friendly, by the hour; no price'],

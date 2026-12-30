@@ -43,6 +43,7 @@ const TX = { // English, Tanglish, Tamil
   team: ['A real person from the Vivaha team is in this chat and will reply here. Want an answer from me meanwhile?', 'Vivaha team la oruthar indha chat la irukaanga, inga reply pannuvanga. Adhu varaikkum naan bathil sollava?', 'Vivaha குழுவில் ஒருவர் இந்த சாட்டில் இருக்கிறார், இங்கே பதில் தருவார். அதுவரை நான் பதில் சொல்லவா?'],
   who: ['Who can do this', 'Yaar pannuvaanga', 'யார் செய்வார்கள்'], askq: ['Ask for a quotation', 'Quotation kelunga', 'கொட்டேஷன் கேளுங்கள்'],
   reqOk: ['Done! <b>{s}</b> is on your quotation request, and the Vivaha team has it 🌸', '<b>{s}</b> unga quotation request la irukku, Vivaha team ku poyiduchu 🌸', '<b>{s}</b> உங்கள் கொட்டேஷன் கோரிக்கையில் சேர்ந்தது, Vivaha குழுவுக்குச் சென்றுவிட்டது 🌸'],
+  sendq: ['Send quotation request', 'Quotation request anuppu', 'கொட்டேஷன் கோரிக்கை அனுப்பு'],
   onWa: ['Get it on WhatsApp', 'WhatsApp la venum', 'WhatsApp-இல் வேண்டும்'],
   ask: ['Yes, answer me now', 'Aama, ippo sollunga', 'ஆம், இப்போது சொல்லுங்கள்'], wait: ['I’ll wait for the team', 'Team ku wait panren', 'குழுவுக்காகக் காத்திருக்கிறேன்']
 };
@@ -172,8 +173,11 @@ C.hall = () => { const h = S.hall || V.halls[0]; return add(el(`<div class="card
 C.svc = (names) => { const list = names.map(n => typeof n === 'string' ? V.svc(n) : n).filter(Boolean).slice(0, 4); if (list.length === 1) return C.topic(list[0]); const w = add(el(`<div class="hscroll row4" data-swipe>${list.map((s, i) => scard(s, i)).join('')}</div>`)); bindScards(w); return w; };
 const inPlan = (s) => S.items.has(s.id);
 const addLbl = (s) => inPlan(s) ? ic('check') + ' ' + tx('added') : ic('plus') + ' ' + tx('add');
-/* one service, explained on a card: picture, what it is, price range, then samples */
-C.topic = (s) => { const w = add(el(`<div class="card topic" data-id="${s.id}"><div class="tpic" data-a="more">${scene(s)}</div><div class="cb"><div class="tt"><b>${esc(s.name)}</b><span class="tprice">${V.priceOf(s)}</span></div><p>${esc(short(s.blurb))}</p><div class="tacts"><button class="btn sm red" data-a="samples">${ic('photo')} ${tx('smp')}</button><button class="btn sm ghost addp${inPlan(s) ? ' on' : ''}" data-a="add">${addLbl(s)}</button>${hasWho(s) ? `<button class="linkb" data-a="who">${ic('users')}${tx('who')}</button>` : ''}</div></div></div>`)); bindScards(w); return w; };
+/* the other photos of a service, right under the big one: a tap shows it big */
+const thumbs = (s) => (s.photos || []).length > 1 ? `<div class="thumbs">${s.photos.slice(0, 4).map((p, i) => `<button data-ph="${i}" class="${i ? '' : 'on'}" aria-label="Photo ${i + 1} of ${esc(s.name)}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+const bindThumbs = (w) => w.addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return; e.stopPropagation(); const big = b.closest('.thumbs').previousElementSibling.querySelector('img'); if (big) big.src = b.querySelector('img').src; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+/* one service, explained on a card: its photos, what it is, price range. Who does it comes only when they tap for it */
+C.topic = (s) => { const w = add(el(`<div class="card topic" data-id="${s.id}"><div class="tpic" data-a="more">${scene(s)}</div>${thumbs(s)}<div class="cb"><div class="tt"><b>${esc(s.name)}</b><span class="tprice">${V.priceOf(s)}</span></div><p>${esc(short(s.blurb))}</p><div class="tacts"><button class="btn sm red" data-a="samples">${ic('photo')} ${tx('smp')}</button><button class="btn sm ghost addp${inPlan(s) ? ' on' : ''}" data-a="add">${addLbl(s)}</button>${hasWho(s) ? `<button class="linkb" data-a="who">${ic('users')}${tx('who')}</button>` : ''}</div></div></div>`)); bindThumbs(w); bindScards(w); return w; };
 /* ---------- who does it: the vendors behind a service, and asking one of them for a quotation ---------- */
 const hasWho = (s) => { const w = V.vendorsFor(s.id); return !!(w.list.length || w.arranged); };
 const vendorRow = (v, s) => `<div class="vd"><span class="vph">${v.photos && v.photos[0] ? `<img src="${esc(v.photos[0])}" alt="" loading="lazy">` : esc(v.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).slice(0, 2).map((x, i, all) => /^\d/.test(all[0]) ? (i ? '' : x) : x[0]).join('').toUpperCase())}</span><div class="vt"><b>${esc(v.name)}</b>${v.tag || v.confirm ? `<em>${esc(v.confirm ? 'We’ll confirm if they can' : v.tag)}</em>` : ''}</div><div class="vs">${v.place || v.note ? `<small>${esc([v.place, v.note].filter(Boolean).join(' · '))}</small>` : ''}${v.price && V.vendor.showPrices !== false ? `<small class="vpr">${esc(v.price)}</small>` : ''}${v.photos && v.photos.length > 1 ? `<span class="vphs">${v.photos.slice(1, 6).map(p => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="Work by ${esc(v.name)}" loading="lazy"></a>`).join('')}</span>` : ''}</div><button class="btn sm ghost" data-vask="${esc(v.name)}" aria-label="${esc(`Ask ${v.name} for a quotation for ${s.name}`)}">${isAsked(s, v.name) ? ic('check') + ' Asked' : 'Ask price'}</button></div>`;
@@ -184,7 +188,7 @@ const whoHTML = (s, noOwn) => { const w = V.vendorsFor(s.id, { noOwn }), row = v
   const equal = w.list.length > 1 && ['food', 'music', 'invites'].includes(s.group) && s.id !== 'food-8';
   return `${equal ? '<p class="vnote">In no special order. The Vivaha team can help you choose.</p>' : ''}${w.list.slice(0, 4).map(row).join('')}${w.list.length > 4 ? `<details class="vmore"><summary>Show all ${w.list.length}</summary>${w.list.slice(4).map(row).join('')}</details>` : ''}${w.others.length ? `<details class="vmore"><summary>Want another decorator?</summary><p class="vnote">These are not Vivaha vendors. We talk to them for you, help with the price and give design ideas.</p>${w.others.map(v => row({ ...v, note: '' })).join('')}</details>` : ''}`; };
 const bindWho = (w, s, before) => w.addEventListener('click', e => { const b = e.target.closest('[data-vask]'); if (!b) return; const v = b.dataset.vask; before && before(); me(v ? `Can I get a quotation from ${v} for ${s.name.toLowerCase()}?` : `Can the Vivaha team arrange ${s.name.toLowerCase()}?`); runFlow(() => SCR.askVendor(s, v)); });
-C.who = (s) => { if (!hasWho(s)) return null; const w = add(el(`<div class="card who"><div class="ch">${ic('users')}${tx('who')}: ${esc(s.name)}</div><div class="cb">${whoHTML(s, V.steppedBack(S.reqs))}</div></div>`)); bindWho(w, s); return w; };
+C.who = (s) => { if (!hasWho(s)) return null; S.whoFor = s.group; const w = add(el(`<div class="card who"><div class="ch">${ic('users')}${tx('who')}: ${esc(s.name)}</div><div class="cb">${whoHTML(s, V.steppedBack(S.reqs))}</div></div>`)); bindWho(w, s); return w; };
 /* what they asked a quotation for, with a way to take it off again */
 const reqRows = () => S.reqs.map((r, i) => `<div class="rq"><span><b>${esc(r.name)}</b><small>${esc([r.vendor || 'The Vivaha team picks', r.wants].filter(Boolean).join(' · '))}</small></span><button data-rq="${i}" aria-label="Take ${esc(r.name)} off the request">${ic('close')}</button></div>`).join('');
 const keepReq = (r) => { S.reqs = S.reqs.filter(x => !(x.service === r.service && (r.service || x.vendor === r.vendor))).concat({ service: r.service, name: r.name, vendor: r.vendor || '', wants: r.wants || '' }); persist(); if (tab === 2) renderPlan(); };
@@ -616,18 +620,19 @@ const openSvc = (s) => {
   const g = V.groups.find(x => x.id === s.group) || { name: '' };
   const mult = opts ? opts.map((o, i) => Math.min((saved && saved.pick && saved.pick[i]) || 0, o[1].length - 1)) : [], fac = () => 1 + mult.reduce((a, b) => a + b, 0) * .18;
   const price = () => { const f = fac(), q = V.unitQty(s.unit, S.guests), v = { ...s, lo: +(s.lo * f).toFixed(3), hi: +(s.hi * f).toFixed(3) }; return `<b>${V.priceOf(v)}</b>${s.unit && V.vendor.showPrices !== false ? `<small>About ${k(v.lo * q)} to ${k(v.hi * q)} for ${q.toLocaleString('en-IN')} ${V.unitWord(s.unit, q)}</small>` : '<small>Usual market price</small>'}`; };
-  openSheet(`<button class="close" aria-label="Close">${ic('close')}</button><div class="grab"></div><div class="shero">${scene(s)}</div><div class="sb">
+  openSheet(`<button class="close" aria-label="Close">${ic('close')}</button><div class="grab"></div><div class="shero">${scene(s)}</div>${thumbs(s)}<div class="sb">
     <div class="sub">${esc(g.name)}</div><h3>${esc(s.name)}</h3><div class="sprice" data-p>${price()}</div>
     <p class="slead">${esc(s.blurb)}</p>
     ${opts ? `<div class="sopts"><h5>Make it yours <small>the price moves as you tap</small></h5>${opts.map(([l, o], oi) => `<div class="opt"><small>${esc(l)}</small><div class="chips" data-o="${oi}">${o.map((x, xi) => `<button class="chip${xi === mult[oi] ? ' on' : ''}" data-m="${xi}">${esc(x)}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
     ${s.good ? `<div class="stip">${ic('info')}<p>${esc(s.good)}</p></div>` : ''}
-    ${hasWho(s) ? `<div class="swho"><h5>Who can do this</h5>${whoHTML(s)}</div>` : ''}
+    ${hasWho(s) ? `<details class="swho"><summary>${ic('users')}${tx('who')}</summary>${whoHTML(s)}</details>` : ''}
     <div class="susd"><small>Used at</small> ${usedAt(s).map(esc).join(', ')}</div>
     ${(ASK[s.group] || []).length ? `<details class="sask"><summary>Questions to ask before you book</summary><ul>${ASK[s.group].map(q => `<li>${q}</li>`).join('')}</ul></details>` : ''}
     <div class="slinks"><button class="linkb" data-smp>${ic('photo')}See sample images</button><button class="linkb" data-q>${ic('quote')}Get a quote</button></div>
     </div><div class="sacts"><button class="btn red full" data-add>${inPlan(s) ? 'Update my plan' : ic('heart') + ' Add to my plan'}</button></div>`, sh => {
     sh.querySelector('.close').onclick = closeSheet;
-    const wh = sh.querySelector('.swho'); if (wh) bindWho(wh, s, () => { closeSheet(); go(0); });
+    bindThumbs(sh);
+    const wh = sh.querySelector('.swho'); if (wh) wh.addEventListener('toggle', () => { if (wh.open) S.whoFor = s.group; }); if (wh) bindWho(wh, s, () => { closeSheet(); go(0); });
     sh.onclick = e => {
       const c = e.target.closest('[data-m]'); if (c) { const gr = c.parentElement; gr.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); mult[+gr.dataset.o] = +c.dataset.m; const p = sh.querySelector('[data-p]'); p.innerHTML = price(); p.animate([{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 300 }); }
       const a = e.target.closest('[data-add]'); if (a && !a.disabled) { const was = inPlan(s); a.disabled = true; addItem(s, fac(), '', mult.slice()); if (!was) { burst(a); fly(a); } a.textContent = was ? 'Updated ✓' : 'In your plan ✓'; if (tab === 2) renderPlan(); setTimeout(closeSheet, 700); }
@@ -847,7 +852,7 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   const set = LOADS[CTX] || LOADS.general, tl = add(el(`<div class="typing">${ldr}<div class="lt"><b class="tw">Vivaha AI is typing…</b><span>${pick(set)}</span><div class="bar"></div></div></div>`));
   const swap = setInterval(() => { const sp = tl.querySelector('span'); if (sp) sp.textContent = pick(set.concat(LOADS.general)); }, 2200);
   if (early) await early;
-  let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true } : { lead: LV.lead, text: t, retry, askAI } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
+  let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true, who: S.whoFor } : { lead: LV.lead, text: t, retry, askAI, who: S.whoFor } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
   clearInterval(swap); tl.remove();
   if (d.waiting) { startPoll(); if (d.lang) S.lang = d.lang; if (LV.told) { ev('Sent to the Vivaha team ✓'); } else { LV.told = 1; await bot(tx('team'), { ms: 300 }); } chips([[tx('ask'), () => liveAsk(t, true, true)], [tx('wait'), async () => {}]]); return; }
   if (!d.reply && !(d.services || []).length) return missed(t, d.error, retry);
@@ -866,9 +871,13 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   if (d.intent === 'person') { await SCR.person(); return; }
   if (d.intent === 'studio') await SCR.studio();
   else if (d.intent === 'share') C.share();
-  const one = svcs.length === 1 ? svcs[0] : null;
-  const extra = d.request && one && hasWho(one) ? [[tx('who'), async () => { S.busyFlow = true; C.who(one); }]] : one && !d.request ? [[tx('q'), () => { if (!inPlan(one)) addItem(one); return SCR.quote(one); }]] : [];
-  chips(extra.concat((d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)])).slice(0, 4));
+  const one = svcs.length === 1 ? svcs[0] : null, askFor = d.quote ? svcs[0] : one;
+  /* photos and talk first: the quotation button leads only when they ask the price or who is better, and waits at the end once they stay with one service */
+  const talked = one ? ((S.talk = S.talk || {})[one.id] = (S.talk[one.id] || 0) + 1) : 0;
+  const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '')]] : [];
+  const extra = d.request && one && hasWho(one) ? [[tx('who'), async () => { S.busyFlow = true; C.who(one); }]] : d.quote ? sendQ : [];
+  const next = (d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)]);
+  chips(extra.concat(next).slice(0, !d.quote && sendQ.length ? 3 : 4).concat(d.quote ? [] : sendQ));
 };
 /* when the AI can't answer: offline -> send when back; too fast -> wait a minute; else one "Try again", then the built-in answer */
 const missed = async (t, why, retried) => {
