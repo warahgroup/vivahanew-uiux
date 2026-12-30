@@ -1,0 +1,16 @@
+/* function stories (js/tales.js): the reader, the card in the chat, the rows in My plan */
+.tale .tctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:16px 0 4px}.tale .mtog{margin:0}
+.tlang{display:flex;gap:14px}.tlang button{min-height:44px;padding:0 2px;font:inherit;font-size:15px;color:var(--mute);background:none;border:0;border-bottom:2px solid transparent;cursor:pointer}.tlang button.on{color:var(--ink);border-color:var(--gold)}
+.sheet .tale .topen{font-family:var(--serif);font-size:23px;line-height:1.3;font-weight:600;color:var(--head);margin:18px 0 6px}
+.tscenes{list-style:none;margin:0;padding:0}.tscenes li{position:relative;padding:12px 0 14px 26px}
+.tscenes li::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;background:var(--gold)}.tscenes li:first-child::before{top:22px}.tscenes li:last-child::before{bottom:auto;height:22px}
+.tscenes li::after{content:'';position:absolute;left:0;top:17px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px var(--card)}
+.tscenes time{font-size:15px;font-weight:500;color:var(--goldt)}.sheet .tscenes p{margin:4px 0 0;font-size:17.5px;line-height:1.6}
+.tale h4{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--head);margin:20px 0 10px}
+.sheet .tale .tq{font-size:18px;margin:14px 0}.tpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:18px}
+.sheet .tale[lang=ta] .topen{font-size:20px}.sheet .tale[lang=ta] .tscenes p{font-size:16.5px;line-height:1.75}.tale[lang=ta] .mtog button{font-size:14px;padding:0 12px}
+.talebar{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;min-height:60px;padding:10px 16px;margin:14px 0;text-align:left;font:inherit;color:var(--ink);background:rgba(201,162,74,.14);border:1px solid var(--line);border-radius:16px;cursor:pointer}
+.talebar .ico,.talebar .i{color:var(--goldt)}.talebar b{display:block;font-size:16.5px;font-weight:500}.talebar small{font-size:14px;color:var(--mute)}
+.ptales{display:grid;gap:8px}.ptales .talebar{margin:0}
+.card.talec{display:grid;grid-template-columns:112px 1fr;max-width:480px;overflow:hidden;animation:rise .5s var(--ease) both}.talec .tpic{min-height:100%;height:auto;overflow:hidden}.talec .tpic img,.talec .tpic svg{width:100%;height:100%;object-fit:cover}
+.talec .cb>b{font-family:var(--serif);font-size:21px;line-height:1.2;font-weight:600;color:var(--head)}.talec p{font-size:15.5px;line-height:1.45;margin:6px 0 0}.talec .tacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.talec .btn{min-height:44px}
