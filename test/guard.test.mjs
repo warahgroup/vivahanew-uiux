@@ -249,3 +249,17 @@ test('vendors and requests through the whole server', async (t) => {
   assert.equal((await admin('/vendors')).vendors.find(x => x.id === 'ram').phone, '9000000001'); assert.equal((await admin('/vendors/ram', null, 'DELETE')).status, 400); assert.equal((await admin('/vendors/new-one', null, 'DELETE')).ok, true);
   assert.equal((await loadVendors({ DB: app.DB })).some(x => x.id === 'new-one'), false);
 });
+
+test('a new phone number replaces the old one everywhere the owner looks', async () => {
+  const app = await makeApp({ GROK_API: 'gsk_test' }), admin = (p) => app.call('/admin' + p, undefined, undefined, { 'x-admin-key': 'test-key' }), id = 'couple-phone', set = (phone) => app.call('/session/' + id, { phone }, 'PATCH');
+  const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), all = async () => JSON.stringify([await admin('/leads'), await admin('/leads/' + id), await admin('/reminders')]);
+  await app.call('/human', { lead: id, name: 'Priya', phone: '98765 43210', need: 'Rough quote on WhatsApp: Stage', prefer: 'WhatsApp' });
+  assert.equal((await app.call('/book', { lead: id, name: 'Priya', phone: '98765 43210', day, time: '4 PM', place: 'Studio' })).ok, true); assert.match(await all(), /9876543210/);
+  assert.equal((await set('12345')).status, 400); assert.equal((await set('')).status, 400); assert.match(await all(), /9876543210/);
+  assert.equal((await set('+91 91234 56789')).ok, true); let s = await all(); assert.doesNotMatch(s, /9876543210/);
+  const l = (await admin('/leads')).leads[0]; assert.equal(l.phone, '+919123456789'); assert.equal(l.status, 'booked'); assert.match(l.last_text, /^Changed their WhatsApp number/);
+  assert.ok((await admin('/reminders')).reminders.filter(r => r.kind === 'whatsapp').every(r => r.to_phone === '+919123456789'));
+  const n = (await admin('/leads/' + id)).messages.length; await set('+919123456789'); assert.equal((await admin('/leads/' + id)).messages.length, n); // same number again: nothing new
+  await app.call('/human', { lead: id, name: 'Priya', phone: '9000000003', need: 'help', prefer: 'Call' }); s = await all(); assert.doesNotMatch(s, /9123456789/); assert.match(s, /9000000003/); // changed in a form
+  const other = 'couple-other'; await app.call('/session/' + other, { phone: '9000000004' }, 'PATCH'); assert.match(JSON.stringify(await admin('/leads/' + other)), /Added their WhatsApp number · 9000000004/); assert.doesNotMatch(await all(), /couple-other.*9000000003.*couple-other/);
+});
