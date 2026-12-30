@@ -1,0 +1,3 @@
+/* Only for the owner's alerts. It stores nothing and never touches the pages. */
+self.addEventListener('push', (e) => e.waitUntil(self.registration.showNotification('Vivaha: someone is waiting for you', { body: 'Tap to see who, and what to do next.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'vivaha-owner', renotify: true })));
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => { const c = l.find(x => x.url.includes('admin.html')); return c ? c.focus() : self.clients.openWindow('admin.html#close'); })); });

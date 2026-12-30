@@ -4,6 +4,8 @@
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
 import { detectLang, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
+import { dealOf, dealStep, openQuote, sayYes, typedPhone, countDue } from './deals.js';
+import { pushKey, addSub, dropSub, pushOwner } from './push.js';
 import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
 import { tamilChips } from './chips.js';
 import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
@@ -234,6 +236,9 @@ const temp = (l) => { if (['booked', 'won', 'needs', 'lost'].includes(l.status))
   const pts = (l.budget ? 1 : 0) + (dl !== null && dl >= 0 && dl <= 120 ? 1 : 0) + (dl !== null && dl >= 0 && dl <= 45 ? 1 : 0) + (items >= 2 ? 1 : 0) + (items >= 4 ? 1 : 0) + (l.price_asks >= 1 ? 1 : 0) + (l.price_asks >= 3 ? 1 : 0) + (l.phone ? 1 : 0);
   return pts >= 4 ? 'hot' : pts >= 2 ? 'warm' : 'new'; };
 
+/* tell the owner's phone, at most once in ten minutes for the same couple */
+const alertOwner = (env, ctx, lead) => ctx.waitUntil((async () => { if (await allow(env, 'push:' + lead, 1, 600)) await pushOwner(env); })().catch(e => console.log('alert', e.message)));
+
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
@@ -253,12 +258,14 @@ const chat = async (req, env, ctx) => {
     await addMsg(env, lead.id, 'couple', text);
     await env.DB.prepare('UPDATE leads SET last_text=?, unread=unread+1, lang=?, price_asks=price_asks+?, updated_at=? WHERE id=?').bind(clip(text, 200), lang, asksPrice, now(), lead.id).run();
   }
+  const typed = typedPhone(lead, text); if (typed) { await env.DB.prepare('UPDATE leads SET phone=? WHERE id=?').bind(typed, lead.id).run(); lead.phone = typed; }
   if (!lead.ai && !b.askAI && !safety(text, lang)) return J({ reply: null, waiting: true, lang }); // owner has taken over; askAI = the couple tapped “Ask Vivaha AI meanwhile”
   const rows = (await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 12").bind(lead.id).all()).results.reverse();
   let out;
   try { out = await answer(env, cat, lead, lang, text, rows.map(r => ({ role: r.role === 'couple' ? 'couple' : 'ai', text: r.text }))); }
   catch (e) { console.log('ai error', e.message); return J({ reply: null, error: 'ai', lang }, 200); }
   const asked = out.request && !out.request.same ? await saveRequest(env, lead, out.request) : null;
+  if (asked || out.intent === 'person') alertOwner(env, ctx, lead.id);
   const saved = await addMsg(env, lead.id, 'ai', out.reply, { services: out.services, functions: out.functions, chips: out.chips, intent: out.intent });
   ctx.waitUntil((async () => { // remember facts in the background
     const f = out.facts || {}, sets = [], vals = [];
@@ -288,7 +295,7 @@ const saveRequest = async (env, lead, r) => {
   return next;
 };
 /* tapped in the app: ask one vendor for a quotation, or take a service off the request */
-const request = async (req, env) => {
+const request = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   if (!(await allow(env, 'req:' + ip(req), 60, 600))) return slow();
   const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
@@ -299,7 +306,8 @@ const request = async (req, env) => {
     await addMsg(env, l.id, 'event', 'Took off the quotation request · ' + requestLine(gone)); return J({ ok: true });
   }
   const cat = await getCatalogue(env), r = cleanRequest(b, { list: await loadVendors(env), services: cat?.services || [] }); if (!r) return bad('unknown service');
-  return J({ ok: true, request: await saveRequest(env, l, r) });
+  const saved = await saveRequest(env, l, r); alertOwner(env, ctx, l.id);
+  return J({ ok: true, request: saved });
 };
 
 /* 👍 👎 under a reply: kept on that message, so the owner can read the weak answers */
@@ -329,10 +337,10 @@ const taps = async (req, env) => {
 const history = async (lead, url, env) => {
   const after = +(url.searchParams.get('after') || 0);
   const rows = (await env.DB.prepare('SELECT id, role, text, data, created_at FROM messages WHERE lead_id=? AND id>? ORDER BY id LIMIT 100').bind(lead, after).all()).results;
-  const l = await env.DB.prepare('SELECT ai FROM leads WHERE id=?').bind(lead).first();
+  const l = await env.DB.prepare('SELECT * FROM leads WHERE id=?').bind(lead).first();
   /* the meeting as the owner's calendar has it, so a move or cancel made there reaches the couple */
   const mt = await env.DB.prepare("SELECT day, time, place FROM meetings WHERE lead_id=? AND status='booked' AND day>=? ORDER BY day LIMIT 1").bind(lead, istDate()).first();
-  return J({ messages: rows.map(r => ({ ...r, data: parse(r.data, {}) })), ai: l ? !!l.ai : true, meeting: mt ? { ...mt, dayText: fmtDay(mt.day) } : null });
+  return J({ messages: rows.map(r => ({ ...r, data: parse(r.data, {}) })), ai: l ? !!l.ai : true, quote: openQuote(l), meeting: mt ? { ...mt, dayText: fmtDay(mt.day) } : null });
 };
 
 const session = async (lead, req, env) => {
@@ -375,7 +383,7 @@ const cancelMeeting = async (req, env) => {
   ]);
   return J({ ok: true });
 };
-const book = async (req, env) => {
+const book = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
   if (!/^\d{4}-\d\d-\d\d$/.test(b.day || '')) return bad('day must be YYYY-MM-DD');
@@ -393,11 +401,20 @@ const book = async (req, env) => {
     env.DB.prepare('INSERT INTO messages (lead_id, role, text, created_at) VALUES (?,?,?,?)').bind(l.id, 'event', `Meeting ${old ? 'moved to' : 'booked ·'} ${dayTxt}, ${time} · ${place}`, t),
     ...meetingReminders(env, l.id, { name, phone: phone || l.phone, day: b.day, time, place }, v)
   ]);
+  alertOwner(env, ctx, l.id);
   return J({ ok: true, id, day: b.day, dayText: dayTxt, time, place });
 };
 
+/* "Yes" under the quotation in their chat */
+const quoteYes = async (req, env, ctx) => {
+  const b = await req.json().catch(() => ({})); if (!/^[a-z0-9_-]{6,64}$/i.test(b.lead || '')) return bad('bad lead id');
+  if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
+  const q = await sayYes(env, await env.DB.prepare('SELECT * FROM leads WHERE id=?').bind(b.lead).first(), b.id); if (!q) return J({ error: 'changed' }, 409);
+  ctx.waitUntil(pushOwner(env).catch(() => {})); return J({ ok: true, quote: q });
+};
+
 /* chat with a real person: their answers go to the owner's inbox */
-const human = async (req, env) => {
+const human = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({})); const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
   if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
   const name = clip(b.name, 80).trim() || l.name, phone = clip(b.phone, 20).replace(/[^\d+]/g, '') || l.phone, need = clip(b.need, 400), prefer = clip(b.prefer, 20);
@@ -411,6 +428,7 @@ const human = async (req, env) => {
   }
   await env.DB.prepare("UPDATE leads SET name=?, phone=?, profile=?, status='needs', unread=unread+1, last_text=?, updated_at=? WHERE id=?")
     .bind(name || '', phone || '', clip(JSON.stringify({ ...parse(l.profile, {}), contact: { need, prefer, at: now() } }), 4000), clip(line, 200), now(), l.id).run();
+  alertOwner(env, ctx, l.id);
   return J({ ok: true });
 };
 
@@ -442,6 +460,13 @@ const admin = async (path, req, env, url) => {
     const timestamp = Math.floor(Date.now() / 1000), folder = 'vivaha';
     return J({ cloudName: env.CLOUDINARY_CLOUD_NAME, apiKey: env.CLOUDINARY_API_KEY, timestamp, folder, signature: await sha1hex(`folder=${folder}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`) });
   }
+  if (seg[0] === 'push') { // alerts on this phone or laptop
+    if (m === 'GET') return J({ key: (await pushKey(env)).pub });
+    const b = await req.json().catch(() => ({}));
+    if (m === 'POST' && seg[1] === 'test') return J({ sent: await pushOwner(env) });
+    if (m === 'POST') return (await addSub(env, b.endpoint, url.origin)) ? J({ ok: true }) : bad('bad address');
+    if (m === 'DELETE') { await dropSub(env, b.endpoint); return J({ ok: true }); }
+  }
   if (seg[0] === 'overview') {
     const today = istDate();
     const [leads, meet, rem, wh] = await Promise.all([
@@ -454,8 +479,8 @@ const admin = async (path, req, env, url) => {
     return J({ byStatus: Object.fromEntries(leads.results.map(r => [r.status, r.n])), meetings: meet.results, remindersDue: rem.n, whispers: wh.n, perDay, today });
   }
   if (seg[0] === 'leads' && !seg[1]) {
-    const r = await DB.prepare("SELECT id, name, phone, wedding_date, hall, guests, budget, status, ai, lang, unread, last_text, plan, memory, facts, requests, profile, notes, followed_at, created_at, updated_at FROM leads WHERE last_text<>'' OR plan<>'{}' OR name<>'' ORDER BY updated_at DESC LIMIT 300").all();
-    return J({ leads: r.results.map(l => ({ ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l) })) });
+    const r = await DB.prepare("SELECT id, name, phone, wedding_date, hall, guests, budget, status, ai, lang, unread, last_text, plan, memory, facts, requests, deal, profile, notes, followed_at, created_at, updated_at FROM leads WHERE last_text<>'' OR plan<>'{}' OR name<>'' ORDER BY updated_at DESC LIMIT 300").all();
+    return J({ leads: r.results.map(l => ({ ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l), deal: dealOf(l) })) });
   }
   if (seg[0] === 'leads' && seg[1]) {
     const id = seg[1];
@@ -463,7 +488,7 @@ const admin = async (path, req, env, url) => {
       const l = await DB.prepare('SELECT * FROM leads WHERE id=?').bind(id).first(); if (!l) return bad('not found', 404);
       const before = +url.searchParams.get('before') || Number.MAX_SAFE_INTEGER, page = 200; // newest first; ?before=<message id> gives the page before it
       const got = (await DB.prepare('SELECT id, role, text, data, created_at FROM messages WHERE lead_id=? AND id<? ORDER BY id DESC LIMIT ?').bind(id, before, page + 1).all()).results, msgs = got.slice(0, page).reverse();
-      return J({ lead: { ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l) }, more: got.length > page, messages: msgs.map(x => ({ ...x, data: parse(x.data, {}) })) });
+      return J({ lead: { ...l, plan: parse(l.plan, {}), profile: parse(l.profile, {}), facts: parse(l.facts, {}), requests: requestsOf(l), deal: dealOf(l) }, more: got.length > page, messages: msgs.map(x => ({ ...x, data: parse(x.data, {}) })) });
     }
     if (m === 'PATCH') {
       const b = await req.json().catch(() => ({})), sets = [], vals = [];
@@ -475,6 +500,7 @@ const admin = async (path, req, env, url) => {
       await DB.prepare(`UPDATE leads SET ${sets.join(', ')} WHERE id=?`).bind(...vals, id).run();
       return J({ ok: true });
     }
+    if (m === 'POST' && seg[2] === 'deal') { const r = await dealStep(env, id, await req.json().catch(() => ({})), { temp, uid, istISO }); return r.error ? bad(r.error, r.code) : J({ ok: true, ...r }); }
     if (m === 'POST' && seg[2] === 'reply') {
       const b = await req.json().catch(() => ({})); const text = clip(b.text, 2000).trim(); if (!text) return bad('empty');
       const was = await DB.prepare('SELECT ai FROM leads WHERE id=?').bind(id).first(); if (!was) return bad('not found', 404);
@@ -514,6 +540,7 @@ const admin = async (path, req, env, url) => {
 };
 
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { if (await countDue(env)) await pushOwner(env); })()); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
@@ -530,20 +557,21 @@ export default {
       if (p === '/api/catalogue' && req.method === 'GET') { const c = await getCatalogue(env, false); return J(c || { empty: true }); }
       if (Math.random() < 0.01) ctx.waitUntil(env.DB.prepare('DELETE FROM throttle WHERE reset_at < ?').bind(sec() - 3600).run().catch(() => {}));
       if (p === '/api/vendors' && req.method === 'GET') return J({ vendors: publicVendors(await loadVendors(env)) });
-      if (p === '/api/request' && req.method === 'POST') return request(req, env);
+      if (p === '/api/request' && req.method === 'POST') return request(req, env, ctx);
       if (p === '/api/chat' && req.method === 'POST') return chat(req, env, ctx);
       let mm;
       if ((mm = p.match(/^\/api\/chat\/([\w-]+)$/)) && req.method === 'GET') return history(mm[1], url, env);
       if ((mm = p.match(/^\/api\/session\/([\w-]+)$/)) && req.method === 'PATCH') return session(mm[1], req, env);
       if (p === '/api/taps' && req.method === 'POST') return taps(req, env);
       if (p === '/api/feedback' && req.method === 'POST') return feedback(req, env);
-      if (p === '/api/book' && req.method === 'POST') return book(req, env);
+      if (p === '/api/book' && req.method === 'POST') return book(req, env, ctx);
       if (p === '/api/meeting/cancel' && req.method === 'POST') return cancelMeeting(req, env);
       if (p === '/api/slots' && req.method === 'GET') { // taken meeting times, so a couple never picks a slot someone already has
         const from = /^\d{4}-\d\d-\d\d$/.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : istDate();
         return J({ taken: (await env.DB.prepare("SELECT day, time FROM meetings WHERE day>=? AND status='booked' ORDER BY day LIMIT 300").bind(from).all()).results });
       }
-      if (p === '/api/human' && req.method === 'POST') return human(req, env);
+      if (p === '/api/human' && req.method === 'POST') return human(req, env, ctx);
+      if (p === '/api/quote/yes' && req.method === 'POST') return quoteYes(req, env, ctx);
       if (p.startsWith('/api/admin/')) return admin(p.slice('/api/admin/'.length), req, env, url);
       return bad('not found', 404);
     } catch (e) { console.log('error', p, e.stack || e.message); return bad('server error', 500); }
