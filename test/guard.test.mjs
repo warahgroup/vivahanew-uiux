@@ -302,7 +302,7 @@ test('a mahal we do not have: added in Thanjavur district, politely refused outs
   assert.equal(m('yes', { last: 'Do you like roses?', hall: 'KRP Mahal' }), null);
 });
 
-test('service codes never show', () => { const s = [{ id: 'food-0', name: 'Banana leaf' }]; assert.equal(nameIds('Fewer dishes cost less. food‑0', s), 'Fewer dishes cost less.'); assert.equal(nameIds('Try food‑0 now.', s), 'Try Banana leaf now.'); });
+test('service codes never show', () => { assert.deepEqual(cleanChips(['Photo‑0 candid shots', 'Dosa counter'], 'en'), ['Candid shots', 'Dosa counter']); const s = [{ id: 'food-0', name: 'Banana leaf' }]; assert.equal(nameIds('Fewer dishes cost less. food‑0', s), 'Fewer dishes cost less.'); assert.equal(nameIds('Try food‑0 now.', s), 'Try Banana leaf now.'); });
 
 test('ways to save, three at a time, and the early questions', () => {
   const a = saveTips('how can I save on the food?', '', 'food', 'en'), b = saveTips('more ways to save', a.reply, 'food', 'en'); assert.equal(a.reply.split('•').length, 4); assert.ok(a.more); assert.ok(b.reply.split('•').slice(1).every(x => !a.reply.includes(x.trim())));
@@ -341,6 +341,7 @@ test('teach first through the whole server', async (t) => {
   const admin = (p, b, m) => app.call('/admin' + p, b, m, { 'x-admin-key': 'test-key' });
   next = { reply: 'Sounds lovely.', services: [], request: none }; a = await ask('Our wedding is at Sree Devi Mahal', 'teach-8'); assert.match(a.reply, /Thanjavur district\?$/);
   a = await ask('yes', 'teach-8'); assert.match(a.reply, /^Thank you, I’ll add Sree Devi Mahal to our mahal list\..*\?/); assert.deepEqual((await admin('/new-mahals')).mahals.map(h => h.name), ['Sree Devi Mahal']); assert.equal((await app.lead('teach-8')).hall, 'Sree Devi Mahal'); assert.equal((await app.call('/new-mahals')).status, 404);
+  await ask('Kalyanam Sree Valli Mahal la nadakkudhu', 'teach-10'); assert.match((await ask('yes', 'teach-10')).reply, /^Nandri, Sree Valli Mahal/); await admin('/new-mahals', { names: ['Sree Valli Mahal'] }, 'DELETE');
   assert.doesNotMatch(JSON.stringify(await app.call('/catalogue')), /Sree Devi/); await admin('/new-mahals', { names: ['Sree Devi Mahal'] }, 'DELETE'); assert.equal((await admin('/new-mahals')).mahals.length, 0);
   const calls = sent; a = await ask('how can we save on catering?', 'teach-9'); assert.equal(a.reply.split('•').length, 4); assert.equal(a.chips[0], 'More ways to save'); assert.equal(sent, calls); // no AI call
 });

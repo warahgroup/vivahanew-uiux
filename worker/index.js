@@ -2,7 +2,7 @@
    Public:  GET /api/catalogue · POST /api/chat · GET /api/chat/:lead · PATCH /api/session/:lead · POST /api/feedback · POST /api/book · GET /api/vendors · POST /api/request · POST /api/meeting/cancel
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
-import { detectLang, langRule, wrongLang } from './lang.js';
+import { detectLang, tooShort, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
 import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
@@ -277,7 +277,7 @@ const temp = (l) => { if (['booked', 'won', 'needs', 'lost'].includes(l.status))
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
-  const lang = detectLang(text);
+  let lang = detectLang(text);
   const cat0 = await getCatalogue(env), extra = await newMahals(env), cat = cat0 && { ...cat0, halls: (cat0.halls || []).concat(extra.filter(h => !(cat0.halls || []).some(x => x.name.toLowerCase() === h.name.toLowerCase())).map(h => ({ ...h, town: 'Thanjavur district', isNew: true }))) }, whoGroup = (cat0?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
   if (!(await allow(env, 'ip:' + ip(req), 60, 60))) return slow();
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
@@ -286,6 +286,7 @@ const chat = async (req, env, ctx) => {
     return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', human: out.human, quote: out.quote, menus: out.menus, lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
+  if (lang === 'en' && lead.lang && tooShort(text)) lang = lead.lang; // "yes", "400": our own lines stay in the language of the chat
   if (!(await allow(env, 'chat:' + lead.id, 15, 60))) return slow();
   const asksPrice = PRICE_Q.test(text) ? 1 : 0;
   const lastMsg = b.retry ? await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 1").bind(lead.id).first() : null;
