@@ -122,6 +122,8 @@ export const customers = [
     ['Artificial flowers use panna cheap ah?', 'about 5,000 less on up to 50,000; next question'],
     ['Ok thanks', 'asks about another part or function, no goodbye'],
     ['How do I keep the food cost low?', 'native caterer costs less; next question'],
+    ['Which flowers are good for February?', 'teaches, then offers the wedding day story'],
+    ['Yes tell me', 'the story, times are a guess'],
     ['Do you take commission from vendors?', 'sent to a person, nothing denied']] },
   { id: 'menu', who: 'Asks about the wedding menu (mixed)', lang: 'mixed', turns: [
     ['Can you suggest a wedding menu?', 'how the levels differ, 2 special dishes from the list, no price'],

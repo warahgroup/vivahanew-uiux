@@ -6,7 +6,8 @@ import { detectLang, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
 import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
-import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman } from './guide.js';
+import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, offerStory, tellStory } from './guide.js';
+import { hints } from './know.js';
 import { tamilChips } from './chips.js';
 import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
@@ -124,7 +125,7 @@ ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true, menus = null, tip = '', steps = [] } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true, menus = null, tip = '', steps = [], offer = '' } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
   if (menus && ![].concat(out.services || []).some(id => /^food-[01]$/.test(id))) out.services = ['food-0'];
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
@@ -157,7 +158,7 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   if (!fair && !tip) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
   const halls = cat?.halls || [], hall = out.facts.hall || lead.hall || '';
   if (canAsk && !fair) out.reply = askWhere(askMahal(trueCount(out.reply, text, lang, { halls, hall, said, guests: lead.guests }), text, lang, { halls, hall, before }), text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: placed(halls, hall), before });
-  if (!['book', 'person'].includes(out.intent)) out.reply = keepGoing(out.reply, ask, steps, lang); // those two open a form instead
+  if (!['book', 'person'].includes(out.intent)) out.reply = keepGoing(out.reply, (out.offer = !!offer && !ASKS_PRICE.test(text) && !out.request && !fair && !out.reply.includes('?')) ? offer : ask, steps, lang); // those two open a form instead
   out.memory = cleanMemory(out.memory);
   if (menus && out.services.length) out.menus = menus; // the app shows these menu cards
   out.quote = !!(fair || out.intent === 'cost' || ASKS_PRICE.test(text) || TALKS_QUOTE.test(out.reply)); // the app then offers "Send quotation request" first
@@ -221,7 +222,7 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
   return { reply: clip(text, 800), services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' }; };
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
 const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
-  const safe = safety(text, lang) || askHuman(text, lang); if (safe) return safe;
+  const safe = safety(text, lang) || askHuman(text, lang) || tellStory(text, history.filter(m => m.role !== 'couple').at(-1)?.text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, whoFor ? [whoFor, ...focus] : focus, whoFor ? '' : recent);
   const menus = pickMenus(text, history.slice(0, -1).filter(m => m.role === 'couple').at(-1)?.text || '');
@@ -230,14 +231,17 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   const all = history.map(m => m.text).join(' '), group = now3[0] || vf[0] || '';
   const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
   const steps = nextFor(group, `${all} ${factsLine(lead.facts)} ${planLine(lead.plan)} ${requestsOf(lead).map(r => r.name).join(' ')}`, lead);
+  const offer = lead.id ? offerStory(lang, history.filter(m => m.role === 'couple').length, all) : '';
+  /* checked facts for this question, written by hand (know.js) */
+  const known = hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text), factsBrief = known && `CHECKED FACTS for this question. Use what fits, in your own short words; don't contradict them:\n${known}`;
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
-  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), factsBrief, guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, offer, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
 };
 
 /* ---------- leads ---------- */
@@ -292,7 +296,7 @@ const chat = async (req, env, ctx) => {
     if (l2 && out.intent !== 'person') await env.DB.prepare('UPDATE leads SET status=? WHERE id=?').bind(temp(l2), lead.id).run();
   })());
   const f = out.facts;
-  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', human: out.human, quote: out.quote || undefined, menus: out.menus, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
+  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', human: out.human, story: out.story, offer: out.offer || undefined, quote: out.quote || undefined, menus: out.menus, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
 };
 
 /* a quotation request: kept on the couple, shown in the owner's inbox, with one reminder to send the quotation */

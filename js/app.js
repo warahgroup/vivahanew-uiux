@@ -47,6 +47,8 @@ const TX = { // English, Tanglish, Tamil
   menuNote: ['These are ideas. The caterer can change any dish for you.', 'Idhu ellam ideas dhaan. Endha dish um maathikalam.', 'இவை யோசனைகள். எந்த உணவையும் மாற்றிக்கொள்ளலாம்.'],
   person: ['Chat with a person', 'Oruthar kitta pesa', 'ஒருவரிடம் பேச'],
   tell: ['Tell me about: {n}', '{n} pathi sollunga', '{n} பற்றி சொல்லுங்கள்'],
+  storyYes: ['Yes, tell me the story', 'Aama, story sollunga', 'ஆம், கதை சொல்லுங்கள்'], storyT: ['Your wedding day', 'Unga kalyana naal', 'உங்கள் கல்யாண நாள்'], storyAdd: ['Add {n}?', '{n} venuma?', '{n} வேண்டுமா?'],
+  storyN: ['Times are my guess. Your priest and mahal decide the real ones.', 'Time ellam en guess. Unmaiyana time ah iyer um mahal um solluvaanga.', 'நேரங்கள் என் யூகம். சரியான நேரத்தை ஐயரும் மஹாலும் சொல்வார்கள்.'],
   sendq: ['Send quotation request', 'Quotation request anuppu', 'கொட்டேஷன் கோரிக்கை அனுப்பு'],
   onWa: ['Get it on WhatsApp', 'WhatsApp la venum', 'WhatsApp-இல் வேண்டும்'],
   ask: ['Yes, answer me now', 'Aama, ippo sollunga', 'ஆம், இப்போது சொல்லுங்கள்'], wait: ['I’ll wait for the team', 'Team ku wait panren', 'குழுவுக்காகக் காத்திருக்கிறேன்']
@@ -203,6 +205,10 @@ C.menus = ({ ids, kind } = {}) => { const list = V.menus.filter(m => !ids || ids
     const b = e.target.closest('[data-mq]'), m = b && V.menus.find(x => x.id === b.dataset.mq), s = V.services.find(x => x.id === 'food-0'); if (!m || !s) return;
     const wants = `${m.name} menu, ${k === 'veg' ? 'veg' : 'non-veg'}`; me(`${tx('sendq')}: ${wants}`); runFlow(() => SCR.askVendor(s, '', wants)); };
   return w; };
+/* the wedding day as a story, from their plan. What they saved is marked; one thing that is missing can be asked about */
+C.story = () => { const st = V.story({ lang: S.lang, hall: S.hall ? S.hall.name : '', guests: S.guests, items: [...S.items.keys()].concat(S.reqs.map(r => r.service)), funcs: [...S.funcs] }), svc = (id) => V.services.find(s => s.id === id && !s.hidden), nm = (s) => s.name.replace(/\s*\(.*/, '');
+  const w = add(el(`<div class="card dayst"><div class="ch">${ic('sparkle')}${tx('storyT')}${S.date ? ` · ${esc(S.date[0])}` : ''}</div><div class="cb">${st.before.map(id => V.functions.find(f => f.id === id)).filter(Boolean).map(f => `<div class="stp early"><time>${esc(f.sub)}</time><div><b>${esc(f.name)}</b><p>${esc(f.desc)}</p></div></div>`).join('')}${st.days.map(d => `<h5>${esc(d.title)}</h5>${d.parts.map(p => { const miss = p.missing && svc(p.missing); return `<div class="stp"><time>${p.time}</time><div><b>${esc(p.title)}</b><p>${esc(p.text)}</p>${p.mine.map(svc).filter(Boolean).slice(0, 3).map(s => `<em>${ic('heartf')}${esc(nm(s))}</em>`).join('')}${miss ? `<button data-miss="${miss.id}">${ic('plus')}${esc(tx('storyAdd', { n: nm(miss) }))}</button>` : ''}</div></div>`; }).join('')}`).join('')}<p class="vnote">${tx('storyN')}</p></div></div>`));
+  w.onclick = e => { const b = e.target.closest('[data-miss]'), s = b && svc(b.dataset.miss); if (s) { const q = tx('tell', { n: nm(s) }); me(q); runFlow(() => isLive() ? liveAsk(q) : askAbout(s)); } }; return w; };
 C.who = (s) => { if (!hasWho(s)) return null; S.whoFor = s.group; const w = add(el(`<div class="card who"><div class="ch">${ic('users')}${tx('who')}: ${esc(s.name)}</div><div class="cb">${whoHTML(s, V.steppedBack(S.reqs))}</div></div>`)); bindWho(w, s); return w; };
 /* what they asked a quotation for, with a way to take it off again */
 const reqRows = () => S.reqs.map((r, i) => `<div class="rq"><span><b>${esc(r.name)}</b><small>${esc([r.vendor || 'The Vivaha team picks', r.wants].filter(Boolean).join(' · '))}</small></span><button data-rq="${i}" aria-label="Take ${esc(r.name)} off the request">${ic('close')}</button></div>`).join('');
@@ -883,6 +889,7 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   learnFacts(d.facts || {});
   if (d.reply && d.reply.trim()) await bot(esc(d.reply.trim()).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
   if (d.human) return chips([[tx('person'), 'person'], [tx('plan'), () => go(2)]]); // how Vivaha earns: the owner answers that
+  if (d.story) { C.story(); if (!await goOn()) chips([[tx('plan'), () => go(2)]]); return; }
   if (d.safety) return; // a serious message: no cards, no buttons
   const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean).slice(0, ['where', 'book', 'cost'].includes(d.intent) ? 4 : 1);
   if (d.menus) C.menus(d.menus); else if (svcs.length) C.svc(svcs);
@@ -899,7 +906,7 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   const talked = one ? ((S.talk = S.talk || {})[one.id] = (S.talk[one.id] || 0) + 1) : 0;
   const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '')]] : [];
   const extra = d.request && one && hasWho(one) ? [[tx('who'), async () => { S.busyFlow = true; C.who(one); }]] : d.quote ? sendQ : [];
-  const next = (d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)]);
+  const next = (d.offer ? [[tx('storyYes'), () => liveAsk(tx('storyYes'))]] : []).concat((d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)]));
   chips(extra.concat(next).slice(0, !d.quote && sendQ.length ? 3 : 4).concat(d.quote ? [] : sendQ));
 };
 /* when the AI can't answer: offline -> send when back; too fast -> wait a minute; else one "Try again", then the built-in answer */

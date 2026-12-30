@@ -15,7 +15,7 @@ on:
         default: ""
   push:
     branches: ["claude/**"]
-    paths: ["worker/**", "test/**", "js/data.js", "js/mahals.js", "js/vendors.js", "js/menus.js", "js/guide.js", ".github/workflows/ai-test.yml"]
+    paths: ["worker/**", "test/**", "js/data.js", "js/mahals.js", "js/vendors.js", "js/menus.js", "js/guide.js", "js/story.js", ".github/workflows/ai-test.yml"]
 
 permissions:
   contents: read

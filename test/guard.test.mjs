@@ -5,7 +5,7 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, asksWho, namesOf, nonVeg, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
-import { askHuman, pickTip, nextFor, splitAsk } from '../worker/guide.js';
+import { askHuman, offerStory, tellStory, pickTip, nextFor, splitAsk } from '../worker/guide.js';
 import { pickMenus } from '../worker/menus.js';
 import { askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
 import { readFileSync } from 'node:fs';
@@ -284,6 +284,14 @@ test('the talk keeps going, with the owner’s facts', () => {
   assert.deepEqual(nextFor('decor', 'stage decoration').slice(0, 3).map(s => s.id), ['manavarai', 'arch', 'path']); assert.equal(nextFor('decor', 'stage mandap arch light both days')[0].id, 'nichayam'); assert.ok(!nextFor('food', '', { guests: '400' }).some(s => s.id === 'guests'));
   for (const t of ['Do you take commission from vendors?', 'commission evlo?', 'நீங்கள் கமிஷன் வாங்குவீர்களா?', 'how does Vivaha make money', 'do vendors pay you?']) assert.equal(askHuman(t, 'en')?.human, true, t);
   for (const t of ['how much does the stage cost', 'low cost menu', 'how do I pay the vendor']) assert.equal(askHuman(t, 'en'), null, t);
+});
+
+test('the wedding day as a story', async () => {
+  await import('../js/story.js'); const ids = new Set(services.map(s => s.id));
+  for (const lang of ['en', 'tanglish', 'ta']) { const s = V.story({ lang, hall: 'Raj Mahal', guests: 400, items: ['decor-0'], funcs: ['haldi'] }), all = s.days.flatMap(d => d.parts); assert.equal(all.length, 8); assert.deepEqual(s.before, ['haldi']); assert.match(JSON.stringify(s), /Raj Mahal.*400/); assert.doesNotMatch(JSON.stringify(s), /[{]hall|[{]guests|undefined/);
+    assert.deepEqual(all.at(-1).mine, ['decor-0']); assert.equal(all.at(-1).missing, ''); for (const p of all) if (p.missing) assert.ok(ids.has(p.missing)); }
+  assert.equal(offerStory('en', 2, ''), ''); const o = offerStory('tanglish', 5, 'x'); assert.match(o, /story ah sollava/); assert.equal(offerStory('en', 6, o), '');
+  assert.equal(tellStory('aama sollunga', 'Nice. ' + o, 'tanglish').story, true); assert.equal(tellStory('yes', 'Do you like roses?', 'en'), null); assert.ok(tellStory('tell me my wedding day as a story', '', 'en')); assert.equal(tellStory('love story theme for the reception', '', 'en'), null);
 });
 
 test('teach first through the whole server', async (t) => {
