@@ -37,7 +37,8 @@ One Cloudflare Worker serves the app and the API. Files:
   - `CLOUDFLARE_ACCOUNT_ID`
   - `CLOUDFLARE_API_TOKEN` (Workers edit + D1 edit)
   - `ADMIN_KEY` (the owner passcode for admin)
-  - `GROK_API` (a Groq `gsk_…` or xAI `xai-…` key; without it, chat uses Cloudflare Workers AI)
+  - `GEMINI_API_KEY` (Google Gemini, writes the chat replies; real couples need its paid plan)
+  - `GROK_API` (the backup: a Groq `gsk_…` or xAI `xai-…` key; without it, chat uses Cloudflare Workers AI)
   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - **Reminders:** nothing is sent automatically. The admin's Tasks page lists WhatsApp reminders with a "Send on WhatsApp" button that opens the message ready to send.
 - **Local run:** put `ADMIN_KEY=...` (and optionally `MOCK_AI=1`) in `.dev.vars`, then run `./build.sh`, `npx wrangler d1 migrations apply vivaha-app --local` and `npx wrangler dev`.

@@ -1,17 +1,17 @@
 name: Test the AI
 
 # Guardrail checks run on every push that touches the server or the tests. They need no AI.
-# The real AI is asked the questions in test/ai/customers.mjs only when you press "Run workflow" or a commit
+# The real AI is asked the questions in test/ai/customers.mjs and hard.mjs only when you press "Run workflow" or a commit
 # message contains [ask ai], because each run uses the same daily AI limit as the live site.
 # It uses a throwaway in-memory database: nothing reaches the live site or the admin.
 on:
   workflow_dispatch:
     inputs:
       customers:
-        description: 'Which customers, like ["price","trust"]'
-        default: '["anxious","price","amma","changes","appa","mixed","trickster","trust","sensitive","overload"]'
+        description: 'Which customers, one job per item (h1 to h20 are the hard ones, the first ten have names like price)'
+        default: '["h1 h2 h3 h4 h5","h6 h7 h8 h9 h10","h11 h12 h13 h14 h15","h16 h17 h18 h19 h20"]'
       model:
-        description: "Ask this model first (empty = the usual one)"
+        description: "Ask this backup model first (empty = the usual one)"
         default: ""
   push:
     branches: ["claude/**"]
@@ -36,16 +36,39 @@ jobs:
       - run: ./build.sh
       - run: node --test test/guard.test.mjs
 
+  new: # questions the AI has never seen, with Gemini first and Groq behind it
+    if: contains(github.event.head_commit.message, '[new questions') || contains(github.event.head_commit.message, '[joined]')
+    needs: guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: ./build.sh
+      - run: node test/ai/new.mjs
+        if: ${{ !contains(github.event.head_commit.message, '[joined]') || !contains(github.event.head_commit.message, 'vendors only') }}
+        env:
+          SET: ${{ contains(github.event.head_commit.message, '[new questions 2]') && '2' || contains(github.event.head_commit.message, '[joined]') && '3' || '1' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROK_API: ${{ secrets.GROK_API }}
+      - run: node test/ai/run.mjs five-father five-bride five-amma five-groom five-aunt mahal
+        if: contains(github.event.head_commit.message, '[joined]')
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROK_API: ${{ secrets.GROK_API }}
+
   ask:
     needs: guardrails
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ask ai]')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy: # one customer at a time: the AI plan allows only a few questions a minute
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2 # Tamil and English mostly use different models
       matrix:
-        customer: ${{ fromJSON(inputs.customers || '["price","appa","amma","mixed","overload"]') }}
+        customer: ${{ fromJSON(inputs.customers || '["n1 n2 n3 n4 n5 n6 n7 n8 n9 n10 n11 n12","n13 n14 n15 n16 n17 n18 n19 n20 f13 f14 f15 f16 f17 f18 f19 f20"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -54,7 +77,10 @@ jobs:
       - run: ./build.sh
       - name: Ask the questions
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROK_API: ${{ secrets.GROK_API }}
           CUSTOMER: ${{ matrix.customer }}
           AI_MODEL: ${{ inputs.model }}
-        run: node test/ai/run.mjs "$CUSTOMER"
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # only to ask Cloudflare's AI, as the live site does
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node test/ai/run.mjs $CUSTOMER # may hold several ids

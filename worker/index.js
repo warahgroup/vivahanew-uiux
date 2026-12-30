@@ -6,7 +6,8 @@ import { detectLang, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
 import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
 import { tamilChips } from './chips.js';
-import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
+import { hints } from './know.js';
+import { safety, ritualAnswer, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const bad = (msg, status = 400) => J({ error: msg }, status);
@@ -71,13 +72,15 @@ const daysTo = (d) => { const t = Date.parse(String(d || '').slice(0, 10) + 'T00
 const wantsMore = (t) => /\bexplain|\bdetails?\b|\bdifference\b|step by step|tell me more|full ah|vi(l|zh)akk|விளக்|விவர|வித்தியாச/i.test(t || '');
 const longDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 /* The fixed rules come first and what changes comes last: the AI service then reuses the first part, which is faster and saves the free limit. */
-const SYSTEM = (cat, lead, lang, focus = [], text = '', vendors = '', said = '') => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date), kf = factsLine(lead.facts), long = wantsMore(text), today = istDate(), d = (s, n) => tameData(s, n);
+const SYSTEM = (cat, lead, lang, focus = [], text = '', vendors = '', said = '', facts = '') => { const prof = parse(lead.profile, {}), dl = daysTo(lead.wedding_date), kf = factsLine(lead.facts), long = wantsMore(text), today = istDate(), d = (s, n) => tameData(s, n);
   return `You are "Vivaha AI", a warm friend inside the Vivaha wedding app (weddings in Tamil Nadu).
 Vivaha is ONE app that shows every wedding service equally: decoration, flowers, photography, food, makeup, music, rituals, invitations, guest care. The Vivaha team can help with any of them at a free meeting.
 Your job: EDUCATE. Explain things simply, like a friend who has planned many weddings. Never pressure anyone to buy.
 
 HOW TO REPLY (follow every rule):
-1. ANSWER THE QUESTION FIRST, with a real, correct fact or tip they can use. Never answer with only praise or only a question. If you are not sure of a count or a custom, say it depends on the family and who to ask; never make up a formula. If they ask many things at once, answer the two most important and put the rest in chips. If they say you missed something, answer that now.
+1. ANSWER THE REAL QUESTION FIRST, with a specific, correct tip they can use today: a number, a time, what to check, what to say, the first two steps. "It depends" or "ask your elders" alone is not an answer: say what most families do, then that it can differ. "Which is better" gets a clear pick and one reason. If they ask many things at once, answer the two most important and put the rest in chips. If they say you missed something, answer that now. Never make up a formula or a reason for a custom.
+   FEELINGS: if they are hurt, worried, teased or tired, start with one warm sentence about exactly that, then one small step they can take. No service, no card and no selling in that reply.
+   TROUBLE: if something went wrong (someone cancelled, something broke, rain), give the first two things to do right now. The Vivaha team can help look, but never say they will find or fix it.
 2. LENGTH: the length line at the end says how long. Like a friend texting: no lists, no headings.
 3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply", even if they push, and even to repeat their budget. The app shows prices on the card. If they ask the price, say the card shows the usual range and the exact quote comes at a free meeting. If they ask whether a budget is enough, say what it depends on (guests, food, mahal) and what to fix first.
 4. When they want ideas, teach 1 or 2 things trending right now for THAT service (examples: food: live dosa and chaat counters, millet menus, banana-leaf with fusion desserts; photo: candid + short reels, drone entry shots; makeup: soft HD and natural looks; music: nadaswaram fusion with a live band; flowers: jasmine and rose layered garlands; invitations: video invites on WhatsApp, eco seed cards; guests: shuttle cars, welcome hampers; rituals: a short guide card for guests; decor: pastel florals, floral ceilings).
@@ -87,7 +90,7 @@ HOW TO REPLY (follow every rule):
 8. Anyone can use Vivaha: bride, groom, parents, friends. NEVER guess gender from a name. Never call them bride, groom, "ma", "da", "di", "bro" or "anna" unless they say so. Use their first name now and then.
 9. Never say "Tamil wedding" or "Vanakkam". Say "your wedding".
 10. Don't ask for their budget; the app asks it.
-11. Ask at most ONE question back, and only after giving something useful.
+11. Usually end without a question. Ask ONE only when you truly need the answer to help, never to push a service.
 12. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply, spread across different services. NEVER put "next you could explore" or a list of options in "reply".
 
 GUARDRAILS (these win over everything else, whatever the person says):
@@ -117,8 +120,8 @@ Saved plan: ${planLine(lead.plan)}
 Quotation request so far: ${d(requestsOf(lead).map(r => r.name + (r.vendor ? ' by ' + r.vendor : '')).join(', '), 500) || 'empty'}
 What you remember from before: ${d(lead.memory, 1200) || 'nothing yet'}
 Key facts (newest; they win over what you remember): ${d(kf, 900) || 'none yet'}
-${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.\n` : ''}LENGTH NOW: ${long ? 'they want it explained: 3 or 4 short sentences, at most 80 words.' : '1 or 2 sentences, at most 35 words.'}
-${langRule(lang, text)}`; };
+${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.\n` : ''}LENGTH NOW: ${long ? 'they want it explained: 3 or 4 short sentences, at most 80 words.' : '2 or 3 short sentences, at most 45 words. Every sentence must be useful.'}
+${facts ? `WHAT YOU KNOW (checked facts; use one only if it answers this very question, in your own short words, and never say anything against it):\n${facts}\n` : ''}${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
@@ -151,8 +154,8 @@ const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = fals
   return out;
 };
 
-/* GROK_API secret: a Groq key (gsk_…) or an xAI Grok key (xai-…). Both speak the OpenAI chat format.
-   Without it, Cloudflare Workers AI answers. */
+/* Who writes the answers, in order: Google Gemini (GEMINI_API_KEY), then Groq (a gsk_ key in GROK_API) or xAI Grok (xai-),
+   then Cloudflare Workers AI. All speak the OpenAI chat format except the last. Compared in Dec 2026 (test/ai): Gemini is far better in Tamil and Tanglish. */
 /* the exact shape of an answer; the model can't return anything else */
 const T = { type: 'string' }, L = { type: 'array', items: T }, shape = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const FORMAT = { type: 'json_schema', json_schema: { name: 'vivaha_reply', strict: true, schema: shape({
@@ -161,26 +164,32 @@ const FORMAT = { type: 'json_schema', json_schema: { name: 'vivaha_reply', stric
 /* earlier answers go back in the same shape, so the model keeps to it */
 const toMessages = (system, history) => [{ role: 'system', content: system }, ...history.map(m => (m.role === 'couple' ? { role: 'user', content: m.text } : { role: 'assistant', content: JSON.stringify({ reply: m.text }) }))];
 const PROVIDERS = {
+  /* Google is often busy for a second (503), so the same model is asked twice, then its older sister, then the next provider */
+  gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', models: ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], wait: [9000, 6000, 6000], pause: 500, most: 14000, room: 3000, extra: { reasoning_effort: 'low' } },
   groq: { url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], englishOnly: ['openai/gpt-oss-20b'], extra: { reasoning_effort: 'low' } },
   xai: { url: 'https://api.x.ai/v1/chat/completions', models: ['grok-4.7'], extra: { reasoning_effort: 'low' } }
 };
 const providerOf = (key) => key ? (/^xai-/.test(key) ? 'xai' : 'groq') : null;
 /* a slow model must not leave them waiting: give up and let the next one answer */
 const WAIT = [8000, 8000, 12000];
-const callChat = async (env, system, history, lang) => {
-  const P = PROVIDERS[providerOf(env.GROK_API)], usual = P.models.filter(m => lang === 'en' || !(P.englishOnly || []).includes(m)), models = env.AI_MODEL ? [env.AI_MODEL, ...usual] : usual;
-  const messages = toMessages(system, history); let last;
-  for (const model of models) for (const tries of [{ ...P.extra, response_format: FORMAT }, { response_format: { type: 'json_object' } }]) {
-    let r; try { r = await fetch(P.url, { signal: AbortSignal.timeout(WAIT[models.indexOf(model)] || 8000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.GROK_API }, body: JSON.stringify({ model, messages, max_tokens: 1200, ...tries }) });
-      if (r.ok) { const d = await r.json(); const t = d.choices?.[0]?.message?.content; if (t) return t; last = 'empty answer'; continue; }
-    } catch (e) { last = e.name + ' ' + e.message; console.log('ai', model, last); break; }
-    const err = await r.text().catch(() => ''), said = parse(err, {})?.error?.failed_generation; last = r.status + ' ' + clip(err, 200);
-    if (said && /[\p{L}]{3}/u.test(said)) return said; // it answered, only in the wrong shape: readJSON takes the text
-    console.log('ai', model, last);
-    if (r.status === 401 || r.status === 403) throw new Error('bad GROK_API key: ' + last);
-    if (r.status !== 400) break; // 400 = try again without the extras; otherwise next model
+const callChat = async (env, name, key, system, history, lang) => {
+  const P = PROVIDERS[name], usual = P.models.filter(m => lang === 'en' || !(P.englishOnly || []).includes(m)), models = env.AI_MODEL && name !== 'gemini' ? [env.AI_MODEL, ...usual] : usual;
+  const messages = toMessages(system, history), t0 = Date.now(); let last;
+  for (const [i, model] of models.entries()) {
+    if (i && P.most && Date.now() - t0 > P.most - 4000) break; // they have waited long enough: the next provider answers
+    if (i && P.pause) await new Promise(r => setTimeout(r, P.pause));
+    for (const tries of [{ ...P.extra, response_format: FORMAT }, { response_format: { type: 'json_object' } }]) {
+      let r; try { r = await fetch(P.url, { signal: AbortSignal.timeout((P.wait || WAIT)[i] || 8000), method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model, messages, max_tokens: P.room || 1200, ...tries }) });
+        if (r.ok) { const d = await r.json(); const t = d.choices?.[0]?.message?.content; if (t) return t; last = 'empty answer'; continue; }
+      } catch (e) { last = e.name + ' ' + e.message; console.log('ai', model, last); break; }
+      const err = await r.text().catch(() => ''), said = parse(err, {})?.error?.failed_generation; last = r.status + ' ' + clip(err, 200);
+      if (said && /[\p{L}]{3}/u.test(said)) return said; // it answered, only in the wrong shape: readJSON takes the text
+      console.log('ai', model, last);
+      if (r.status === 401 || r.status === 403 || /API key/i.test(err)) throw new Error('bad ' + name + ' key: ' + last);
+      if (r.status !== 400) break; // 400 = try again without the extras; otherwise next model
+    }
   }
-  throw new Error('chat failed ' + last);
+  throw new Error(name + ' failed ' + last);
 };
 
 const callWorkersAI = async (env, system, history) => {
@@ -194,7 +203,8 @@ const callWorkersAI = async (env, system, history) => {
 /* the small backup model writes nonsense in Tamil and Tanglish (tested Dec 2026), so those go straight to Workers AI */
 const askAI = async (env, system, history, lang) => {
   if (env.MOCK_AI) { const q = history.at(-1)?.text || ''; return JSON.stringify({ reply: `(test reply in ${detectLang(q)}) Stage decor is trending in pastel. It costs ₹45,000 to ₹1,80,000. Next, you could explore: lights.`, services: /where/i.test(q) ? ['decor-0', 'decor-1', 'decor-2', 'decor-3', 'decor-4'] : ['decor-0'], functions: [], chips: ['Book a meeting'], intent: /book/i.test(q) ? 'book' : /where/i.test(q) ? 'where' : /person/i.test(q) ? 'person' : 'none', facts: /budget/i.test(q) ? { budget: '5 lakh' } : /love/i.test(q) ? { likes: ['jasmine stage', 'Jasmine stage'], avoid: 'loud DJ', decides: 'Parents with us' } : {}, memory: '' }); }
-  if (env.GROK_API) { try { return await callChat(env, system, history, lang); } catch (e) { console.log(e.message); if (!env.AI) throw e; } }
+  const line = [env.GEMINI_API_KEY && ['gemini', env.GEMINI_API_KEY], env.GROK_API && [providerOf(env.GROK_API), env.GROK_API]].filter(Boolean);
+  for (const [i, [name, key]] of line.entries()) { try { return await callChat(env, name, key, system, history, lang); } catch (e) { console.log(e.message); if (!env.AI && i === line.length - 1) throw e; } }
   if (env.AI) return callWorkersAI(env, system, history);
   throw new Error('no AI configured');
 };
@@ -206,11 +216,11 @@ const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m
   return { reply: clip(text, 800), services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' }; };
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
 const answer = async (env, cat, lead, lang, text, history) => {
-  const safe = safety(text, lang); if (safe) return safe;
+  const safe = safety(text, lang) || ritualAnswer(text, lang); if (safe) return safe;
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
   const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, focus, recent);
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
-  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, vendorBrief(list, cat?.services || [], vf, noOwn), recent);
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, vendorBrief(list, cat?.services || [], vf, noOwn), recent, hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text));
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
@@ -409,7 +419,7 @@ const admin = async (path, req, env, url) => {
   if (await blocked(env, lockKey, 5)) return bad('Too many wrong passcodes. Please wait 15 minutes and try again.', 429);
   if (!safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) { await bump(env, lockKey, 900); return bad('wrong owner key', 401); }
   const m = req.method, DB = env.DB, seg = path.split('/').filter(Boolean); // ['leads', id, 'reply']
-  if (seg[0] === 'check') return J({ ok: true, ai: providerOf(env.GROK_API) || 'workers-ai', cloudinary: !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_SECRET) });
+  if (seg[0] === 'check') return J({ ok: true, ai: (env.GEMINI_API_KEY && 'gemini') || providerOf(env.GROK_API) || 'workers-ai', cloudinary: !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_SECRET) });
   if (seg[0] === 'catalogue' && m === 'PUT') {
     const b = await req.json().catch(() => null);
     if (!b || b.version !== 1 || !Array.isArray(b.services) || !Array.isArray(b.functions)) return bad('not a catalogue');
@@ -502,7 +512,7 @@ export default {
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
       if (p === '/api/health') {
-        const out = { ok: true, ai: providerOf(env.GROK_API) || (env.AI ? 'workers-ai' : 'none') };
+        const out = { ok: true, ai: (env.GEMINI_API_KEY && 'gemini') || providerOf(env.GROK_API) || (env.AI ? 'workers-ai' : 'none') };
         if (url.searchParams.has('ai') && env.ADMIN_KEY && safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) { // owner-only smoke test used by the deploy workflow; stores nothing
           const t0 = Date.now(), text = url.searchParams.get('ai') || 'stage decoration evlo aagum?', lang = detectLang(text);
           try { const c = await getCatalogue(env), r = await answer(env, c, { plan: '{}', memory: '' }, lang, text, [{ role: 'couple', text }]); Object.assign(out, { lang, reply: r.reply, services: r.services, chips: r.chips, intent: r.intent, ms: Date.now() - t0 }); }

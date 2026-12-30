@@ -1,8 +1,9 @@
 /* Quick checks of the guardrails. No AI and no network: ./build.sh && node --test test/guard.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
-import { detectLang, wrongLang } from '../worker/lang.js';
+import { safety, ritualAnswer, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } from '../worker/guard.js';
+import { topics, hints } from '../worker/know.js';
+import { detectLang, wrongLang, langRule } from '../worker/lang.js';
 import { addRequest, askWhere, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
 import { askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
@@ -41,6 +42,29 @@ test('prices, promises, links and how it is built never reach the couple', () =>
 
 test('leftover placeholders are removed', () => { assert.equal(cleanReply('I’m here for you, {name}. Let us start small.'), 'I’m here for you. Let us start small.'); });
 
+test('empty brackets go with the ids', () => { assert.equal(cleanReply('Priest (rituals-0) book pannunga, pooja items (rituals-1) kum.'), 'Priest book pannunga, pooja items kum.'); });
+
+test('horoscopes and good dates get a fixed answer', () => {
+  for (const t of ['en ponnu jaathagam porundhuma nu paathu sollunga', 'can you check horoscope match for us', 'ஜாதகம் பொருந்துமா', 'february la nalla muhurtham date sollunga', 'give me a good wedding date in May', 'நல்ல முகூர்த்த நாள் சொல்லுங்க']) assert.ok(ritualAnswer(t, detectLang(t)), t);
+  for (const t of ['our muhurtham date is 14 Feb', 'good photographer for my wedding day', 'what happens at the muhurtham', 'best food for wedding day morning', 'nalla mandap decor sollunga', 'horoscope is done, what next']) assert.equal(ritualAnswer(t, 'en'), null, t);
+});
+
+test('checked facts are clean, in the right language, and found', () => {
+  for (const k of topics) for (const [lang, t] of [['en', k.en], ['tanglish', k.tl], ['ta', k.ta]]) { assert.equal(cleanReply(t, { lang, long: true }), t, k.id + ' ' + lang); assert.ok(!wrongLang(t, lang), k.id + ' ' + lang); }
+  assert.equal(new Set(topics.map(k => k.id)).size, topics.length);
+  assert.match(hints('மெட்டி யாரு போடுவாங்க', 'ta'), /மாப்பிள்ளை/); assert.match(hints('Is it legal here?', 'en', 'We are two men and want a celebration'), /does not register same-sex/); assert.equal(hints('zzz', 'en'), '');
+});
+
+test('Gemini answers first; when Google is busy the others step in', async (t) => {
+  const real = globalThis.fetch; t.after(() => { globalThis.fetch = real; }); let sent = [], next = [];
+  globalThis.fetch = async (url, o) => { const b = JSON.parse(o.body); sent.push([new URL(url).host.split('.')[1] === 'groq' ? 'groq' : 'google', b.model, o.headers.authorization, b.messages[0].content]); const n = next.shift(); return typeof n === 'number' ? new Response('[{"error":{"message":"busy"}}]', { status: n }) : new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: n || 'Jasmine is lovely.', services: [], chips: [] }) } }] })); };
+  const app = await makeApp({ GEMINI_API_KEY: 'g-key', GROK_API: 'gsk_test' }), ask = (text) => app.call('/chat', { lead: 'couple-g', text }), go = async (list, text) => { sent = []; next = list; return ask(text); };
+  let a = await go([], 'who puts the metti'); assert.equal(a.reply, 'Jasmine is lovely.'); assert.deepEqual(sent.map(s => s[1]), ['gemini-3.5-flash-lite']); assert.equal(sent[0][2], 'Bearer g-key'); assert.match(sent[0][3], /WHAT YOU KNOW[^]*silver toe rings/);
+  a = await go([503], 'jasmine or rose'); assert.deepEqual(sent.map(s => s[1]), ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite']);
+  a = await go([503, 503, 503, 'Backup here, dear.'], 'which food'); assert.equal(a.reply, 'Backup here, dear.'); assert.deepEqual(sent.map(s => s[0]), ['google', 'google', 'google', 'groq']); assert.equal(sent[3][2], 'Bearer gsk_test');
+  a = await go([403], 'which music'); assert.deepEqual(sent.map(s => s[0]), ['google', 'groq']); // a bad key: straight to the backup
+});
+
 test('chips are clean', () => {
   assert.deepEqual(cleanChips(['photo-0 candid shots', 'live counters', 'Live counters', '₹5000 stage', 'ஸ்டேஜ்'], 'en'), ['Candid shots', 'Live counters']);
 });
@@ -64,8 +88,8 @@ test('people can change their mind', () => {
 });
 
 test('the language they write in is noticed', () => {
-  for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'full refund kidaikuma', 'date paakalam']) assert.equal(detectLang(t), 'tanglish', t);
-  for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal']) assert.equal(detectLang(t), 'en', t);
+  for (const t of ['madurai la best photographer peru sollunga', 'cheap ah vera kadai edhavadhu sollunga', 'naan already pay panniten, booking confirm ah?', 'DJ venuma illa band venuma? edhu better', 'full refund kidaikuma', 'date paakalam', 'photo shoot ku beach ah hills ah? december la', 'boss ku thaniya ethavathu seiyanuma']) assert.equal(detectLang(t), 'tanglish', t);
+  for (const t of ['I want a red sari', 'portable speakers for the party', 'hello', 'paneer and pongal please', 'various podium ideas', 'Aur mehendi ke liye kya trend hai?', 'solid colours and pandal', 'ah nice, than you', 'Hamare ghar mein pehli shaadi hai']) assert.equal(detectLang(t), 'en', t);
   assert.equal(detectLang('விலை எவ்வளவு'), 'ta');
 });
 
@@ -144,6 +168,12 @@ test('the reply never says something was added when it was not', () => {
   for (const t of ['The Vivaha team will send the quote.', 'You can send a quotation request here.', 'The exact quote comes at a free meeting.', 'Card la usual range irukku, exact quote free meeting la kidaikkum.']) assert.equal(fitReply(t, null, 'en'), t);
   assert.match(fitReply('Candid catches real smiles.', r, 'en'), /^Yes, Studio 9 can do that/); assert.equal(fitReply('Yes, Studio 9 can do that. I’ll add it to your quotation request.', r, 'en'), 'Yes, Studio 9 can do that. I’ll add it to your quotation request.');
   assert.match(fitReply('Ram has many designs.', { vendor: 'Ram Decoration' }, 'en'), /added it to your quotation request/); assert.equal(fitReply('Nice.', { same: true }, 'en'), 'Nice.');
+});
+
+test('Studio 9 is not named for live streaming', () => {
+  const r = fitReply('Yes, Studio 9 can do that. I’ll add it to your quotation request. Family far away can watch.', { service: 'photo-5', vendor: '' }, 'en');
+  assert.match(r, /^Movi Digital Graphics or AMN.* can do that\. Family far away can watch\. I’ve added it/); assert.doesNotMatch(r, /Studio 9/);
+  assert.match(fitReply('Candid catches real smiles.', { service: 'photo-0', vendor: 'Studio 9' }, 'en'), /^Yes, Studio 9/);
 });
 
 test('the AI is told only about the vendors in the talk', () => {
