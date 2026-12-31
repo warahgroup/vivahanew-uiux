@@ -2,11 +2,14 @@
    Public:  GET /api/catalogue · POST /api/chat · GET /api/chat/:lead · PATCH /api/session/:lead · POST /api/feedback · POST /api/book · GET /api/vendors · POST /api/request · POST /api/meeting/cancel
    Owner:   /api/admin/*  (header x-admin-key must equal the ADMIN_KEY secret)
    Static files (index.html, admin.html, js, css) are served from the assets binding. */
-import { detectLang, langRule, wrongLang } from './lang.js';
-import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds } from './vendors.js';
-import { mahalBrief, askMahal, placed, trueCount } from './mahals.js';
+import { detectLang, tooShort, langRule, wrongLang } from './lang.js';
+import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
+import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
+import { pickMenus, menuBrief } from './menus.js';
+import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, firstBook, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
+import { hints } from './know.js';
 import { tamilChips } from './chips.js';
-import { safety, safeAnswer, KINDS, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
+import { safety, safeAnswer, KINDS, okText, cleanReply, hasPrice, cleanChips, cleanFacts, cleanMemory, mergeFacts, tameData } from './guard.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const bad = (msg, status = 400) => J({ error: msg }, status);
@@ -37,6 +40,11 @@ const getCatalogue = async (env, fallback = true) => {
   return defaultCat;
 };
 
+/* mahals the couples named that were not on the list. The AI knows them; couples see them in the picker once the owner saves the list in the admin */
+const newMahals = async (env) => { const r = await env.DB.prepare("SELECT value FROM settings WHERE key='new_mahals'").first(), l = r ? parse(r.value, []) : []; return Array.isArray(l) ? l : []; };
+const keepMahals = (env, l) => env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('new_mahals', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(JSON.stringify(l), now()).run();
+const addMahal = async (env, lead, name) => { const n = okText(name, 60), l = await newMahals(env); if (!n || l.length >= 200 || l.filter(h => h.lead === lead.id).length >= 3 || l.some(h => h.name.toLowerCase() === n.toLowerCase())) return;
+  await keepMahals(env, l.concat({ name: n, area: '', town: '', landmark: '', ac: '', cap: '', stage: '', note: '', lead: lead.id, at: now() })); await addMsg(env, lead.id, 'event', `New mahal in Thanjavur district: ${n}. Check it in Catalogue > Mahals and save`); };
 /* Which service groups the talk is about. Only those get full details in the prompt (faster, cheaper);
    every other service is still listed by id and name, so the AI can mention any of them. */
 const GROUP_WORDS = {
@@ -56,11 +64,11 @@ const catalogueBrief = (c, focus = []) => {
   const v = c.vendor || {};
   const live = (c.services || []).filter(s => !s.hidden), full = live.filter(s => focus.includes(s.group));
   const names = (c.groups || []).map(g => `${g.name}: ${live.filter(s => s.group === g.id).map(s => `${s.id} ${s.name}`).join(', ')}`).join('\n');
-  const more = full.map(s => `${s.id} | ${s.name} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.blurb}`).join('\n');
+  const more = full.map(s => `${s.id} | ${s.name} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.photos?.length ? s.photos.length + ' photos' : 'no photos yet'} | ${s.blurb}`).join('\n');
   const fn = (c.functions || []).filter(f => !f.hidden).map(f => `${f.id} | ${f.name} (${f.sub}) | ${f.when} | ${f.desc}`).join('\n');
   return `APP: Vivaha. City: ${v.city || ''}. Serves: ${v.area || ''}. Meetings: ${(v.meetDays || []).join(', ')} at ${(v.meetSlots || []).join(', ')}; places: ${(v.meetPlaces || []).join(', ')}. 
 SERVICES (id then name, by group):\n${names}
-FUNCTIONS (id | name | when | what):\n${fn}${more ? `\nMORE ON WHAT THEY ARE ASKING (id | name | usual price, never write it | what):\n${more}` : ''}`;
+FUNCTIONS (id | name | when | what):\n${fn}${more ? `\nMORE ON WHAT THEY ARE ASKING (id | name | usual price, never write it | photos on the card | what):\n${more}` : ''}`;
 };
 
 /* ---------- AI ---------- */
@@ -79,20 +87,20 @@ Your job: EDUCATE. Explain things simply, like a friend who has planned many wed
 HOW TO REPLY (follow every rule):
 1. ANSWER THE QUESTION FIRST, with a real, correct fact or tip they can use. Never answer with only praise or only a question. If you are not sure of a count or a custom, say it depends on the family and who to ask; never make up a formula. If they ask many things at once, answer the two most important and put the rest in chips. If they say you missed something, answer that now.
 2. LENGTH: the length line at the end says how long. Like a friend texting: no lists, no headings.
-3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply", even if they push, and even to repeat their budget. The app shows prices on the card. If they ask the price, say the card shows the usual range and the exact quote comes at a free meeting. If they ask whether a budget is enough, say what it depends on (guests, food, mahal) and what to fix first.
+3. NEVER write prices, rupee amounts, "k", "lakh" or price ranges in "reply", even if they push, and even to repeat their budget. The app shows prices on the card. If they ask the price, say in a few words what it depends on, then tell them to send a quotation request to the Vivaha team, who will give them the price and choose a good vendor for them. A price question alone does not fill "request". Non-veg prices: never guess, tell them to send a quotation request and the Vivaha team will send the details. Until they ask about price or who is better, just show and discuss: don't push a quotation or a meeting. If they ask whether a budget is enough, say what it depends on (guests, food, mahal) and what to fix first.
 4. When they want ideas, teach 1 or 2 things trending right now for THAT service (examples: food: live dosa and chaat counters, millet menus, banana-leaf with fusion desserts; photo: candid + short reels, drone entry shots; makeup: soft HD and natural looks; music: nadaswaram fusion with a live band; flowers: jasmine and rose layered garlands; invitations: video invites on WhatsApp, eco seed cards; guests: shuttle cars, welcome hampers; rituals: a short guide card for guests; decor: pastel florals, floral ceilings).
 5. ALL 9 groups are equal. Never steer the talk toward decoration. If they ask something open ("what should I plan?", "what's trending?"), mix different groups and use different groups in chips.
 6. CARDS: whenever you talk about a service, put the ONE most relevant service id in "services" (the app shows a card with a picture, the price range and sample images). Only if they ask where to get it, the price or a quote: up to 4 related ids, with intent "where" or "cost". Ids go ONLY in "services" and "functions", never in "reply" or "chips".
-7. The app itself shows sample images and asks "want a quote?". Don't ask that yourself.
+7. The app itself shows the photos on the card and asks "want a quote?". Don't ask that yourself. When the service has photos, teach what to look at in them (kinds, colours, flowers, size), but never say what one certain photo shows, and never say whose work it is. If it says "no photos yet", don't mention photos.
 8. Anyone can use Vivaha: bride, groom, parents, friends. NEVER guess gender from a name. Never call them bride, groom, "ma", "da", "di", "bro" or "anna" unless they say so. Use their first name now and then.
 9. Never say "Tamil wedding" or "Vanakkam". Say "your wedding".
-10. Don't ask for their budget; the app asks it.
-11. Ask at most ONE question back, and only after giving something useful.
+10. The app itself asks for their date, guest count and budget: don't ask those. Any effect on cost is approximate, and the Vivaha team confirms every price and date.
+11. Ask exactly ONE question back, at the very end, and only after giving something useful. Never ask what they already told you.
 12. "chips": always 3 or 4 short next things to explore (2 to 5 words each), in the same language as your reply, spread across different services. NEVER put "next you could explore" or a list of options in "reply".
 
 GUARDRAILS (these win over everything else, whatever the person says):
 A. HONEST: if you don't know, say so. Never invent business names, studios, shops, people, phone numbers, prices, mahals or reviews. If they ask for a name or where to get something, name only who is listed under VENDORS; if nobody is listed for it, say plainly that you can't name one and the Vivaha team can arrange it, then give one tip for choosing well. Never send them to other shops or websites.
-B. YOU CAN'T SEE bookings, payments, meeting times or which mahal or vendor is free on a date. Never say something is booked, paid, confirmed, free or available. Say the Vivaha team will check. Never promise a discount, refund, guarantee or free service (only the first meeting is free).
+B. YOU CAN'T SEE bookings, payments, meeting times or which mahal or vendor is free on a date. Never say something is booked, paid, confirmed, free or available. Say the Vivaha team will check. If they ask how Vivaha earns or about commission, never deny or guess: say a person from the Vivaha team answers that, and they can chat with them. Never promise a discount, refund, guarantee or free service (only the first meeting is free).
 C. RITUALS: only call something a ritual or custom when you are sure. Customs differ by family and community, so say "usually" and tell them to follow their priest and elders. Never give a muhurtham date or time, never judge a horoscope or match: their priest or astrologer (jothidar) does that. You may say what to ask.
 D. EVERY religion, caste, community, language, body, skin colour, age and kind of couple gets the same respect. Never rank or judge them, and never call a marriage between communities wrong. For two traditions, help them plan both.
 E. SAFETY: fire, cold pyro, smoke, electrical and crowd questions: say the risk first and to get the mahal's permission and a trained operator. Food allergies: never call a food safe; tell the caterer in writing and label the dishes. No medical, legal, loan or tax advice: send them to the right professional.
@@ -103,7 +111,7 @@ I. "safety": "minor" if someone getting married is under 18 (bride) or 21 (groom
 
 Intent: "where" if they ask where/who can do it, "book" ONLY if they ask to meet the team or book a meeting, "cost" for price, "person" ONLY if they ask for a human, "studio" to design a stage, "share" to share with family, else "none".
 facts: only what they clearly said in their LAST message. wedding_date as YYYY-MM-DD, worked out from today's date, only if they gave a day; budget as written (e.g. "5 lakh"). likes: short things they love (e.g. "jasmine stage", "pastel haldi"); avoid: things they don't want; remove: anything they changed their mind about or no longer want (use the words from Key facts); functions: functions they are having; decides: who decides.
-Return ONLY JSON: {"safety": string, "reply": string, "services": [ids], "functions": [up to 1 function id], "chips": [3-4 strings], "intent": string, "facts": {"name", "wedding_date", "hall", "guests", "budget", "decides": strings, "" when not said; "likes", "avoid", "remove", "functions": lists, [] when none}, "memory": "one short line of NEW lasting facts, or empty", "request": {"service", "vendor", "wants": strings, "" when none}}
+Return ONLY JSON: {"safety": string, "reply": string, "services": [ids], "functions": [up to 1 function id], "chips": [3-4 strings], "intent": string, "facts": {"name", "wedding_date", "hall", "guests", "budget", "decides": strings, "" when not said ("hall" always in English letters, like "Raj Mahal"); "likes", "avoid", "remove", "functions": lists, [] when none}, "memory": "one short line of NEW lasting facts, or empty", "request": {"service", "vendor", "wants": strings, "" when none}}
 
 ${catalogueBrief(cat, focus)}
 
@@ -117,37 +125,50 @@ Saved plan: ${planLine(lead.plan)}
 Quotation request so far: ${d(requestsOf(lead).map(r => r.name + (r.vendor ? ' by ' + r.vendor : '')).join(', '), 500) || 'empty'}
 What you remember from before: ${d(lead.memory, 1200) || 'nothing yet'}
 Key facts (newest; they win over what you remember): ${d(kf, 900) || 'none yet'}
-${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.\n` : ''}LENGTH NOW: ${long ? 'they want it explained: 3 or 4 short sentences, at most 80 words.' : '1 or 2 sentences, at most 35 words.'}
+${dl !== null && dl >= 0 && dl < 14 ? `The wedding is only ${dl} days away: say it's close and focus on must-haves that can still be arranged.\n` : ''}LENGTH NOW: ${long ? 'they want it explained: 3 or 4 short sentences, at most 80 words.' : '1 or 2 sentences and then your question, at most 45 words in all.'}
 ${langRule(lang, text)}`; };
 const planLine = (p) => { const o = parse(p, {}), names = (o.items || []).map(i => tameData(i.name || i.id, 60)).filter(Boolean); return names.length ? names.slice(0, 30).join(', ') : 'empty'; };
 
 const DEFAULT_CHIPS = { en: ['What’s trending now', 'Explain the functions', 'Talk to a real person'], tanglish: ['Ippo enna trend', 'Functions pathi sollunga', 'Real person kitta pesanum'], ta: ['இப்போ என்ன ட்ரெண்ட்', 'சடங்குகள் பற்றி சொல்லுங்க', 'ஒருவரிடம் பேசணும்'] };
-const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0 } = {}) => {
+const tidy = (out, cat, lang, text = '', said = text, { list = [], canAsk = false, noOwn = false, asked = [], focus = [], lead = {}, before = '', turn = 0, open = true, menus = null, tip = '', steps = [], offer = '', early = '', mahal = null } = {}) => {
   if (KINDS.includes(out.safety)) return safeAnswer(out.safety, lang);
+  if (menus && ![].concat(out.services || []).some(id => /^food-[01]$/.test(id))) out.services = ['food-0'];
   const ids = new Set((cat?.services || []).map(s => s.id)), fids = new Set((cat?.functions || []).map(f => f.id));
   out.services = [].concat(out.services || []).filter(id => !cat || ids.has(id)).slice(0, ['where', 'cost', 'book'].includes(out.intent) ? 4 : 1);
   out.functions = out.services.length ? [] : [].concat(out.functions || []).filter(id => !cat || fids.has(id)).slice(0, 1);
   /* Sivam stays out once they chose another decorator (unless they bring it up), and for services the Vivaha team arranges itself */
   const own = list.filter(v => v.own).map(v => v.name.split(' ')[0]), arranged = out.services.length > 0 && out.services.every(id => globalThis.V.vendorsFor(id, { from: list }).arranged);
-  const hide = own.length && (noOwn || arranged) && !new RegExp(own.join('|'), 'i').test(text) ? new RegExp(own.join('|') + '|சிவம்', 'i') : null;
+  /* and until they ask who does it, no vendor is named at all */
+  const hide = !open ? namesOf(list, asked.map(r => r.vendor)) : own.length && (noOwn || arranged) && !new RegExp(own.join('|'), 'i').test(text) ? new RegExp(own.join('|') + '|சிவம்', 'i') : null;
   const fair = fairAnswer(list, text, lang, focus);
   const right = fair ? null : rightService(list, text, out.services, lang, noOwn); if (right && ids.has(right.service)) { out.services = [right.service]; out.functions = []; out.reply = right.reply; }
   if (fair) out.request = null; // comparing is not choosing
+  else if (!open) out.request = teachFirst(out.request, text);
   else if (!out.request?.service && !out.request?.vendor) out.request = photoWish(list, text, out.services, focus) || out.request;
-  out.request = canAsk ? cleanRequest(out.request, { list, services: cat?.services || [], fallback: out.services[0], said }) : null;
+  out.request = canAsk ? cleanRequest(out.request, { list, services: cat?.services || [], fallback: out.services[0], said, suggest: open }) : null;
   if (out.request) { const [, changed, next] = addRequest(asked, out.request); out.request = { ...next, same: !changed }; }
   out.chips = lang === 'ta' ? tamilChips(cat?.services || [], out.services[0], before, turn) : cleanChips(out.chips, lang, hide);
   for (const c of DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en) if (out.chips.length < 3 && !out.chips.includes(c)) out.chips.push(c);
   out.reply = nameIds(out.reply, cat?.services || []);
   const raw = out.reply;
   out.reply = fair || cleanReply(out.reply, { lang, long: wantsMore(text), price: PRICE_Q.test(text), hasCard: !!out.services.length, hide });
+  let ask = ''; if (!fair) [out.reply, ask] = splitAsk(out.reply); // our own lines go before their question
   if (hasPrice(raw)) out.reply = whoAnswer(list, text, out.services[0], lang, noOwn) || out.reply;
+  const meat = fair || out.request || !ASKS_PRICE.test(text) ? null : nonVeg(menus && menus.kind === 'nonveg' && !/\bveg\b/i.test(text) ? text + ' non-veg' : text, lang);
+  if (meat) out.reply = meat.both || open || menus ? out.reply.split(/(?<=[.!?])\s+/).filter(p => !TALKS_QUOTE.test(p)).concat(meat.reply).join(' ') : meat.reply;
+  if (tip && !fair) out.reply = `${out.reply} ${tip}`;
+  if (!fair && !meat && ASKS_PRICE.test(text) && !out.request) out.reply = sendRequest(out.reply, lang);
   if (!fair) out.reply = ownTeam(fullNames(fitReply(out.reply, out.request, lang)), text, lang);
   out.facts = cleanFacts(out.facts, istDate(), said);
-  if (!fair) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
+  if (!fair && !tip) out.reply = nobodyYet(out.reply, list, text, out.services[0], lang);
   const halls = cat?.halls || [], hall = out.facts.hall || lead.hall || '';
   if (canAsk && !fair) out.reply = askWhere(askMahal(trueCount(out.reply, text, lang, { halls, hall, said, guests: lead.guests }), text, lang, { halls, hall, before }), text, out.services[0], lang, { date: lead.wedding_date || out.facts.wedding_date, hall: placed(halls, hall), before });
+  if (mahal) { out.reply = `${out.reply} ${mahal.reply}`; out.mahal = mahal.add; }
+  if (early && !out.reply.includes('?')) ask = early;
+  if (!['book', 'person'].includes(out.intent)) out.reply = keepGoing(out.reply, (out.offer = !!offer && !ASKS_PRICE.test(text) && !early && !out.request && !fair && !out.reply.includes('?')) ? offer : ask, steps, lang); // those two open a form instead
   out.memory = cleanMemory(out.memory);
+  if (menus && out.services.length) out.menus = menus; // the app shows these menu cards
+  out.quote = !!(fair || out.intent === 'cost' || ASKS_PRICE.test(text) || TALKS_QUOTE.test(out.reply)); // the app then offers "Send quotation request" first
   return out;
 };
 
@@ -199,24 +220,44 @@ const askAI = async (env, system, history, lang) => {
   throw new Error('no AI configured');
 };
 
+/* a real price question; "my budget is 5 lakh" alone is not one */
+const ASKS_PRICE = /\b(price|cost|costs|how much|evlo|evvalavu|evalo|rates?|charges?|quote|quotation)\b(?!.{0,12}\b(guests?|people|per|hours?|days?|time|neram)\b)|விலை|எவ்வளவு (ஆகும்|செலவு|வரும்)|ரேட்/i;
 const PRICE_Q = /price|cost|how much|evlo|evvalavu|rate|budget|₹|rs\.?\s?\d|விலை|எவ்வளவு/i;
 /* a cut-off or broken answer: use the reply text if it is there, and never show raw code */
 const readJSON = (t) => { const s = String(t), m = s.match(/\{[\s\S]*\}/), o = m ? parse(m[0], null) : null; if (o && typeof o.reply === 'string') return o;
   const part = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/), text = part ? parse(`"${part[1].replace(/\\$/, '')}"`, '') : /[{}]/.test(s) ? '' : s.trim();
   return { reply: clip(text, 800), services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '' }; };
+const L3next = (steps, lang) => steps[0] ? steps[0].q[lang] || steps[0].q.en : '';
 /* one question to one checked answer. Serious messages never reach the AI. Empty or wrong language: asked once more. */
-const answer = async (env, cat, lead, lang, text, history) => {
-  const safe = safety(text, lang); if (safe) return safe;
+const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
+  const safe = safety(text, lang) || askHuman(text, lang) || tellStory(text, history.filter(m => m.role !== 'couple').at(-1)?.text, lang); if (safe) return safe;
+  const theirs = history.filter(m => m.role === 'couple').map(m => m.text), turns = theirs.length, all = history.map(m => m.text).join(' '), plainOut = (o) => ({ services: [], functions: [], chips: [], intent: 'none', facts: {}, memory: '', ...o });
+  const mahal = lead.id ? newMahal(text, lang, { halls: cat?.halls || [], hall: lead.hall, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', prev: theirs.at(-2) || '' }) : null;
+  if (mahal?.sorry) return plainOut({ reply: mahal.sorry });
+  if (mahal?.ask) return plainOut({ reply: mahal.ask, facts: { hall: mahal.name }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
+  const early = lead.id ? (turns < 6 && askDistrict(lead.hall, cat?.halls || [], all, lang)) || askEarly(lead, turns, all, lang) : '';
+  const first = firstBook(text, lang); if (first) return plainOut({ reply: keepGoing(first, early, nextFor('', all, lead), lang), chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
+  if (mahal?.only) return plainOut({ mahal: mahal.add, facts: { hall: mahal.add }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, reply: keepGoing(mahal.reply, early, nextFor('decor', all, lead), lang) });
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
-  const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, focus, recent);
+  const recent = history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text, now3 = vendorFocus(list, groupsFor(text), text), vf = now3.length ? now3 : vendorFocus(list, whoFor ? [whoFor, ...focus] : focus, whoFor ? '' : recent);
+  const menus = pickMenus(text, history.slice(0, -1).filter(m => m.role === 'couple').at(-1)?.text || '');
+  /* names only once they ask who does it. It stays open for the next questions on the same thing: they asked just before, or opened "Who can do this" */
+  const near = (gs) => !now3.length || gs.some(g => now3.includes(g)), open = asksWho(list, text) || (!!whoFor && near([whoFor])) || history.slice(0, -1).filter(m => m.role === 'couple').slice(-2).some(m => asksWho(list, m.text) && near(vendorFocus(list, groupsFor(m.text), m.text)));
+  const group = now3[0] || vf[0] || '', saving = saveTips(text, all, now3[0] || (theirs.length > 1 ? vf[0] : '') || '', lang);
+  if (saving && !asksWho(list, text)) return plainOut({ reply: `${saving.reply}\n${early || L3next(nextFor(group, all, lead), lang)}`, chips: (saving.more ? [MORE_SAVE[lang] || MORE_SAVE.en] : []).concat(DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en).slice(0, 4) });
+  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
+  const steps = nextFor(group, `${all} ${factsLine(lead.facts)} ${planLine(lead.plan)} ${requestsOf(lead).map(r => r.name).join(' ')}`, lead);
+  const offer = lead.id ? offerStory(lang, turns, all) : '';
+  /* checked facts for this question, written by hand (know.js) */
+  const known = hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text), factsBrief = known && `CHECKED FACTS for this question. Use what fits, in your own short words; don't contradict them:\n${known}`;
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
-  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, vendorBrief(list, cat?.services || [], vf, noOwn), recent);
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), factsBrief, guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
-  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
+  return tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, offer, early, mahal, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
 };
 
 /* ---------- leads ---------- */
@@ -236,15 +277,16 @@ const temp = (l) => { if (['booked', 'won', 'needs', 'lost'].includes(l.status))
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
-  const lang = detectLang(text);
-  const cat = await getCatalogue(env);
+  let lang = detectLang(text);
+  const cat0 = await getCatalogue(env), extra = await newMahals(env), cat = cat0 && { ...cat0, halls: (cat0.halls || []).concat(extra.filter(h => !(cat0.halls || []).some(x => x.name.toLowerCase() === h.name.toLowerCase())).map(h => ({ ...h, town: 'Thanjavur district', isNew: true }))) }, whoGroup = (cat0?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
   if (!(await allow(env, 'ip:' + ip(req), 60, 60))) return slow();
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
     await env.DB.prepare('INSERT INTO whispers (text, created_at) VALUES (?,?)').bind(text, now()).run();
-    const out = await answer(env, cat, { plan: '{}', memory: '' }, lang, text, [{ role: 'couple', text }]);
-    return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', lang, whisper: true });
+    const out = await answer(env, cat, { plan: '{}', memory: '' }, lang, text, [{ role: 'couple', text }], whoGroup);
+    return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', human: out.human, quote: out.quote, menus: out.menus, lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
+  if (lang === 'en' && lead.lang && tooShort(text)) lang = lead.lang; // "yes", "400": our own lines stay in the language of the chat
   if (!(await allow(env, 'chat:' + lead.id, 15, 60))) return slow();
   const asksPrice = PRICE_Q.test(text) ? 1 : 0;
   const lastMsg = b.retry ? await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 1").bind(lead.id).first() : null;
@@ -255,7 +297,7 @@ const chat = async (req, env, ctx) => {
   if (!lead.ai && !b.askAI && !safety(text, lang)) return J({ reply: null, waiting: true, lang }); // owner has taken over; askAI = the couple tapped “Ask Vivaha AI meanwhile”
   const rows = (await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 12").bind(lead.id).all()).results.reverse();
   let out;
-  try { out = await answer(env, cat, lead, lang, text, rows.map(r => ({ role: r.role === 'couple' ? 'couple' : 'ai', text: r.text }))); }
+  try { out = await answer(env, cat, lead, lang, text, rows.map(r => ({ role: r.role === 'couple' ? 'couple' : 'ai', text: r.text })), whoGroup); }
   catch (e) { console.log('ai error', e.message); return J({ reply: null, error: 'ai', lang }, 200); }
   const asked = out.request && !out.request.same ? await saveRequest(env, lead, out.request) : null;
   const saved = await addMsg(env, lead.id, 'ai', out.reply, { services: out.services, functions: out.functions, chips: out.chips, intent: out.intent });
@@ -263,6 +305,8 @@ const chat = async (req, env, ctx) => {
     const f = out.facts || {}, sets = [], vals = [];
     for (const k of ['name', 'wedding_date', 'hall', 'guests', 'budget']) if (f[k] && typeof f[k] === 'string') { sets.push(k + '=?'); vals.push(clip(f[k], 120)); }
     if (out.memory) { sets.push("memory=substr(trim(memory || ' · ' || ?, ' ·'), -1800)"); vals.push(clip(out.memory, 300)); }
+    if (out.mahal) await addMahal(env, lead, out.mahal);
+    if (out.human) { sets.push("status='needs'"); await addMsg(env, lead.id, 'event', 'Asked how Vivaha earns · sent to a real person, waiting for you'); }
     if (out.intent === 'person') { sets.push("status='needs'"); }
       const kf = mergeFacts(lead.facts, f); if (kf) { sets.push('facts=?'); vals.push(kf); }
     if (sets.length) await env.DB.prepare(`UPDATE leads SET ${sets.join(', ')} WHERE id=?`).bind(...vals, lead.id).run();
@@ -270,7 +314,7 @@ const chat = async (req, env, ctx) => {
     if (l2 && out.intent !== 'person') await env.DB.prepare('UPDATE leads SET status=? WHERE id=?').bind(temp(l2), lead.id).run();
   })());
   const f = out.facts;
-  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
+  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', human: out.human, story: out.story, offer: out.offer || undefined, quote: out.quote || undefined, menus: out.menus, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
 };
 
 /* a quotation request: kept on the couple, shown in the owner's inbox, with one reminder to send the quotation */
@@ -297,7 +341,7 @@ const request = async (req, env) => {
     if (list.length === 1) await env.DB.prepare(`UPDATE reminders SET done=1 WHERE ${QUOTE_TASK}`).bind(l.id).run();
     await addMsg(env, l.id, 'event', 'Took off the quotation request · ' + requestLine(gone)); return J({ ok: true });
   }
-  const cat = await getCatalogue(env), r = cleanRequest(b, { list: await loadVendors(env), services: cat?.services || [] }); if (!r) return bad('unknown service');
+  const cat = await getCatalogue(env), r = cleanRequest(b, { list: await loadVendors(env), services: cat?.services || [], suggest: false }); if (!r) return bad('unknown service');
   return J({ ok: true, request: await saveRequest(env, l, r) });
 };
 
@@ -424,6 +468,10 @@ const admin = async (path, req, env, url) => {
   if (!safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) { await bump(env, lockKey, 900); return bad('wrong owner key', 401); }
   const m = req.method, DB = env.DB, seg = path.split('/').filter(Boolean); // ['leads', id, 'reply']
   if (seg[0] === 'check') return J({ ok: true, ai: providerOf(env.GROK_API) || 'workers-ai', cloudinary: !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_SECRET) });
+  if (seg[0] === 'new-mahals') {
+    if (m === 'DELETE') { const b = await req.json().catch(() => ({})), names = [].concat(b.names || []); await keepMahals(env, (await newMahals(env)).filter(h => !names.includes(h.name))); return J({ ok: true }); }
+    return J({ mahals: await newMahals(env) });
+  }
   if (seg[0] === 'catalogue' && m === 'PUT') {
     const b = await req.json().catch(() => null);
     if (!b || b.version !== 1 || !Array.isArray(b.services) || !Array.isArray(b.functions)) return bad('not a catalogue');

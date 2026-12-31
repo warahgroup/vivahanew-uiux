@@ -5,8 +5,10 @@ const STRONG = /\b(enna|epdi|eppadi|evlo|venum|irukku|iruku|illa|panna|romba|nal
 
 /* verb endings that only Tamil has: panniten, sollunga, vaanganum, kidaikuma, paakalam */
 const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama)\b/i;
+export const tooShort = (t) => SHORT.test(t);
 export const detectLang = (t = '') => {
   if (/[஀-௿]/.test(t)) return 'ta';
+  if (/^\W*(aa?maa?|illai?|seri|sari)\W*$/i.test(t)) return 'tanglish';
   const hits = (String(t).match(TANGLISH) || []).length;
   if (STRONG.test(t) || VERB.test(t) || hits >= 2) return 'tanglish';
   return 'en';

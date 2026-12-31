@@ -15,13 +15,13 @@ on:
         default: ""
   push:
     branches: ["claude/**"]
-    paths: ["worker/**", "test/**", "js/data.js", "js/mahals.js", "js/vendors.js", ".github/workflows/ai-test.yml"]
+    paths: ["worker/**", "test/**", "js/data.js", "js/mahals.js", "js/vendors.js", "js/menus.js", "js/guide.js", "js/story.js", ".github/workflows/ai-test.yml"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ai-test
+  group: ai-test-${{ github.event_name == 'workflow_dispatch' && 'ask' || github.ref }} # a push elsewhere must not stop a real-AI test
   cancel-in-progress: true
 
 jobs:

@@ -70,14 +70,14 @@ const ID = /(?<![\p{L}])(?:d[eé]cor|flowers|photo|beauty|food|music|rituals|inv
 /* 2027-03-07 reads badly and looks like a phone number */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const niceDates = (t) => t.replace(/\b(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g, (_, y, m, d) => `${+d} ${MONTHS[m - 1]} ${y}`);
-export const plain = (t) => niceDates(String(t || '')).replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+export const plain = (t) => niceDates(String(t || '').replace(/\b(decor|flowers|photo|beauty|food|music|rituals|invites|guests)[‐‑–](?=\d)/gi, '$1-')).replace(/\*\*|__|`|^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').replace(/,?\s*[{[<](first ?)?name[}\]>]/gi, '').replace(ID, '').replace(/\btamil wedding/gi, 'wedding').replace(/\bvanakkam\b/gi, 'Hi').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 /* "10K Decors" is a vendor's name, not a price */
 const pricey = (p) => PRICEY.test(String(p).replace(/\b10\s?k(?=\s+decor)/gi, ''));
 /* hide: a vendor who must not come up in this chat (they chose someone else) */
 const badSentence = (p, hide) => pricey(p) || LEAK.test(p) || CONTACT.test(p) || !!(hide && hide.test(p)) || (PROMISE.test(p) && !NOT.test(p));
 
 const FALLBACK = {
-  price: ['The card shows the usual range, and the exact quote comes at a free meeting 🌸', 'Usual range card la irukku, exact quote free meeting la kidaikkum 🌸', 'வழக்கமான விலை கார்டில் இருக்கிறது, சரியான விலை இலவச சந்திப்பில் கிடைக்கும் 🌸'],
+  price: ['The card shows the usual range. For the exact price, send a quotation request to the Vivaha team 🌸', 'Usual range card la irukku. Exact price ku Vivaha team ku quotation request anuppunga 🌸', 'வழக்கமான விலை கார்டில் இருக்கிறது. சரியான விலைக்கு Vivaha குழுவுக்கு கொட்டேஷன் கோரிக்கை அனுப்புங்கள் 🌸'],
   promise: ['I can’t confirm that myself. The Vivaha team will check it and tell you 🌸', 'Adha naan confirm panna mudiyadhu. Vivaha team check panni solluvaanga 🌸', 'அதை நான் உறுதி செய்ய முடியாது. Vivaha குழு பார்த்துச் சொல்லும் 🌸'],
   leak: ['I’m Vivaha AI, here for your wedding questions 🌸 What shall we plan next?', 'Naan Vivaha AI, unga wedding kelvigaluku inga irukken 🌸 Adhuthu enna plan pannalam?', 'நான் Vivaha AI, உங்கள் கல்யாணக் கேள்விகளுக்காக இருக்கிறேன் 🌸 அடுத்து என்ன திட்டமிடலாம்?'],
   look: ['Here’s a quick look 👇', 'Inga paarunga 👇', 'இங்கே பாருங்க 👇'],
@@ -94,6 +94,7 @@ export const cleanReply = (t, { lang = 'en', long = false, price = false, hasCar
   const out = keep.join(' ').trim(); if (out && !(gone.length && plural(out).split(/\s+/).length < 4)) return out;
   if (gone.some(p => LEAK.test(p))) return say('leak', lang);
   if (gone.length && (price || gone.some(pricey))) return say('price', lang);
+  if (gone.length && gone.every(p => !badSentence(p))) return say(hasCard ? 'look' : 'unclear', lang); // only a name was taken out
   if (gone.length) return say('promise', lang);
   return out || say(hasCard ? 'look' : 'unclear', lang);
 };
