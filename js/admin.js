@@ -293,19 +293,27 @@ const drawCat = () => {
 
 /* shared editor shell: big modal, photo slot, show toggle, save/delete */
 const editor = (title, item, kind, body, onSave, onDelete) => {
-  const m = $('#modal'), b = $('#mbox'), max = kind === 'vendor' ? 8 : 4; let photos = (item.photos || []).slice();
+  const m = $('#modal'), b = $('#mbox'), max = kind === 'vendor' ? 8 : 4; let photos = (item.photos || []).slice(), video = item.video || '';
   b.className = 'mbox form ed';
   /* up to 4 sample photos: the first is the main picture, all 4 show as samples in the chat */
-  const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : kind === 'vendor' ? '<p class="nopic">No photos yet. Couples see the vendor’s first letters until you add one.</p>' : scene(item, kind)}</div><div class="edslots"><small>${kind === 'vendor' ? 'Photos of their work, up to 8. The first one is the main picture.' : 'Sample photos, up to 4. The first one is the main picture. Couples see all of them under “See sample images”.'}</small><div class="slots">${Array.from({ length: max }, (_, i) => i).map(i => photos[i] ? `<div class="slot"><img src="${photos[i]}" alt=""><button type="button" data-rmp="${i}" aria-label="Remove">×</button></div>` : i === photos.length ? `<label class="slot add">${ic('photo')}<span>Add photo</span><input type="file" accept="image/*" data-up="${i}" hidden></label>` : `<div class="slot empty"></div>`).join('')}</div></div>`;
+  const pic = () => `<div class="edpic">${photos[0] ? `<img src="${photos[0]}" alt="">` : kind === 'vendor' ? '<p class="nopic">No photos yet. Couples see the vendor’s first letters until you add one.</p>' : scene(item, kind)}</div><div class="edslots"><small>${kind === 'vendor' ? 'Photos of their work, up to 8. The first one is the main picture.' : 'Sample photos, up to 4. The first one is the main picture. Couples see all of them under “See sample images”.'}</small><div class="slots">${Array.from({ length: max }, (_, i) => i).map(i => photos[i] ? `<div class="slot"><img src="${photos[i]}" alt=""><button type="button" data-rmp="${i}" aria-label="Remove">×</button></div>` : i === photos.length ? `<label class="slot add">${ic('photo')}<span>Add photo</span><input type="file" accept="image/*" data-up="${i}" hidden></label>` : `<div class="slot empty"></div>`).join('')}</div>${kind ? '' : `<small>One short video, if you have one. It plays only when a couple taps it, and starts without sound.</small><div class="slots">${video ? `<div class="slot"><video src="${esc(video)}#t=1" muted playsinline preload="metadata"></video><button type="button" data-rmv aria-label="Remove the video">×</button></div>` : `<label class="slot add">${ic('photo')}<span>Add video</span><input type="file" accept="video/*" data-upv hidden></label>`}</div>`}</div>`;
   b.innerHTML = `<div class="edh"><h3>${title}</h3><button class="iconbtn" data-x>${ic('close')}</button></div><div class="edb"><div data-pic>${pic()}</div>${body}<label class="swl"><span class="tog${item.hidden ? '' : ' on'}" data-show></span>Show to couples</label></div><div class="edf">${onDelete ? `<button class="btn ghost" data-del>Delete</button>` : ''}<span style="flex:1"></span><button class="btn ghost" data-x>Cancel</button><button class="btn red" data-ok>Save</button></div>`;
   m.classList.add('on'); b.scrollTop = 0;
-  b.onchange = async e => { if (e.target.matches('[data-up]') && e.target.files[0]) { try { const sl = e.target.closest('.slot'); if (sl) sl.innerHTML = '<span>Uploading…</span>'; const url = LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0]); photos[Math.min(+e.target.dataset.up || 0, photos.length)] = url; photos = photos.filter(Boolean).slice(0, max); $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
+  b.onchange = async e => {
+    if (e.target.matches('[data-upv]') && e.target.files[0]) { const f = e.target.files[0], ok = $('[data-ok]', b);
+      if (!LIVE) return notify('Videos work on the live site', 'This demo can not store a video');
+      if (f.size > 40e6) return notify('That video is too big', 'Keep it under 40 MB, about one minute');
+      const sl = e.target.closest('.slot'); if (sl) sl.innerHTML = '<span>Uploading…</span>'; ok.disabled = true;
+      try { video = await cloudUpload(f, 'video'); } catch (x) { notify('Could not upload that video', 'Check your internet, or try an MP4 file'); }
+      ok.disabled = false; $('[data-pic]', b).innerHTML = pic(); return; }
+    if (e.target.matches('[data-up]') && e.target.files[0]) { try { const sl = e.target.closest('.slot'); if (sl) sl.innerHTML = '<span>Uploading…</span>'; const url = LIVE ? await cloudUpload(e.target.files[0]) : await shrink(e.target.files[0]); photos[Math.min(+e.target.dataset.up || 0, photos.length)] = url; photos = photos.filter(Boolean).slice(0, max); $('[data-pic]', b).innerHTML = pic(); } catch (x) { notify('Could not read that photo', 'Try a JPG or PNG'); } } };
   b.onclick = e => {
     if (e.target.closest('[data-x]')) { m.classList.remove('on'); return; }
     if (e.target.closest('[data-show]')) e.target.closest('[data-show]').classList.toggle('on');
     const rp = e.target.closest('[data-rmp]'); if (rp) { photos.splice(+rp.dataset.rmp, 1); $('[data-pic]', b).innerHTML = pic(); }
+    if (e.target.closest('[data-rmv]')) { video = ''; $('[data-pic]', b).innerHTML = pic(); }
     if (e.target.closest('[data-del]')) { m.classList.remove('on'); confirmBox('Delete “' + item.name + '”?', kind === 'vendor' ? 'Couples will no longer see them.' : 'It disappears from Learn and chat. You can import a backup to bring it back.', 'Delete', onDelete); }
-    if (e.target.closest('[data-ok]')) { const o = {}; $$('[data-k]', b).forEach(x => o[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value.trim()); o.hidden = !$('[data-show]', b).classList.contains('on'); o.photos = photos; if (onSave(o) !== false) m.classList.remove('on'); }
+    if (e.target.closest('[data-ok]')) { const o = {}; $$('[data-k]', b).forEach(x => o[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value.trim()); o.hidden = !$('[data-show]', b).classList.contains('on'); o.photos = photos; o.video = video; if (onSave(o) !== false) m.classList.remove('on'); }
   };
 };
 
@@ -321,7 +329,7 @@ const editSvc = (s) => {
   editor(isNew ? 'New service' : 'Edit service', s, null, body, o => {
     if (!o.name) { notify('Name needed', 'Give the service a name'); return false; }
     const lo = (+o.lo || 0) / 1000, hi = (+o.hi || 0) / 1000; if (hi < lo) { notify('Check the price', '“To” should be more than “from”'); return false; }
-    Object.assign(s, { name: o.name, group: o.group, blurb: o.blurb, lo, hi, unit: o.unit, usedAt: unlist(o.usedAt), good: o.good || (V.groups.find(g => g.id === o.group) || {}).good || '', options: optsParse(o.options), hidden: o.hidden, photos: o.photos });
+    Object.assign(s, { name: o.name, group: o.group, blurb: o.blurb, lo, hi, unit: o.unit, usedAt: unlist(o.usedAt), good: o.good || (V.groups.find(g => g.id === o.group) || {}).good || '', options: optsParse(o.options), hidden: o.hidden, photos: o.photos, video: o.video });
     if (isNew) V.allServices.push(s);
     persist((isNew ? 'Added ' : 'Saved ') + s.name);
   }, isNew ? null : () => { V.allServices.splice(V.allServices.indexOf(s), 1); V.allFunctions.forEach(f => f.decor = (f.decor || []).filter(id => id !== s.id)); persist('Deleted ' + s.name); });
@@ -458,11 +466,12 @@ const liveTasks = (p) => {
     $('#tnew').value = ''; A2.call('/reminders', { method: 'POST', body: { title, due_at: d.toISOString() } }).then(() => { loadReminders(); notify('✓ Got it', 'I’ll remind you ' + dueText(d.toISOString())); }); };
   $('#tgo').onclick = add; $('#tnew').onkeydown = e => { if (e.key === 'Enter') add(); };
 };
-const cloudUpload = async (file) => {
+const cloudUpload = async (file, type = 'image') => {
   const sg = await A2.call('/upload-sign', { method: 'POST', body: {} });
   const fd = new FormData(); fd.append('file', file); fd.append('api_key', sg.apiKey); fd.append('timestamp', sg.timestamp); fd.append('folder', sg.folder); fd.append('signature', sg.signature);
-  const r = await fetch(`https://api.cloudinary.com/v1_1/${sg.cloudName}/image/upload`, { method: 'POST', body: fd }); const d = await r.json();
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${sg.cloudName}/${type}/upload`, { method: 'POST', body: fd }); const d = await r.json();
   if (!r.ok) throw new Error(d.error ? d.error.message : 'upload failed');
+  if (type === 'video') return d.secure_url.replace('/upload/', '/upload/c_limit,q_auto:eco,vc_h264,w_480/').replace(/\.\w+$/, '.mp4');
   return d.secure_url.replace('/upload/', '/upload/f_auto,q_auto,w_900/');
 };
 const askKey = (again) => new Promise(res => { const m = $('#modal'), b = $('#mbox'); b.className = 'mbox form'; b.innerHTML = `<h3>Owner key</h3><p style="color:var(--mute);font-size:14px;margin-bottom:12px">${again ? 'That key did not work. ' : ''}Type the admin passcode you set as ADMIN_KEY. This browser remembers it.</p><input id="okey" type="password" autocomplete="current-password" placeholder="Owner key"><button class="btn red full" id="okgo" style="margin-top:6px">Open admin</button>`; m.classList.add('on'); m.dataset.lock = 1; const go = async () => { const k = $('#okey').value.trim(); if (!k) return; API.setKey(k); try { await API.admin('/check'); delete m.dataset.lock; m.classList.remove('on'); res(true); } catch (e) { b.querySelector('p').textContent = e.status === 429 ? e.message : 'That key did not work. Try again.'; } }; $('#okgo').onclick = go; $('#okey').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#okey').focus(), 50); });
