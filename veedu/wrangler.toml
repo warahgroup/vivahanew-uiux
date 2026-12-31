@@ -1,0 +1,7 @@
+# vivahaveedu.org: the countdown page only. Its own Worker, so the Vivaha app (vivaha-app) is never touched.
+name = "vivaha-veedu"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
