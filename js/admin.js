@@ -570,7 +570,7 @@ const goLive = async () => {
   leads.length = 0; tasks.length = 0; meetings.length = 0; alerts.length = 0; V.whispers.length = 0;
   const sub = document.querySelector('.brand small'); if (sub) sub.textContent = 'Owner admin · live';
   try { await API.admin('/check'); } catch (e) { await askKey(!!API.key); }
-  if (!API.serverCatalogue) { await A2.call('/catalogue', { method: 'PUT', body: V.exportData() }).catch(() => {}); API.serverCatalogue = true; }
+  if (API.noCatalogue) { /* only when the server says it has none: a failed load must never overwrite the owner's photos */ await A2.call('/catalogue', { method: 'PUT', body: V.exportData() }).catch(() => {}); API.serverCatalogue = true; }
   await Promise.all([loadLeads(), loadMeetings(), loadReminders(), loadWhispers(), loadVendors(), loadNewMahals()]).catch(e => notify('Could not load', e.message));
   if (!V.whispers.length) { $$('[data-v=whis]').forEach(x => x.style.display = 'none'); if (cur === 'whis') show('brief'); } // couples can't ask anonymously right now
   if (cur) R[cur]();

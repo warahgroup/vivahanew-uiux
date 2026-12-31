@@ -307,7 +307,7 @@ const chat = async (req, env, ctx) => {
   try { out = await answer(env, cat, lead, lang, text, rows.map(r => ({ role: r.role === 'couple' ? 'couple' : 'ai', text: r.text })), whoGroup); }
   catch (e) { console.log('ai error', e.message); return J({ reply: null, error: 'ai', lang }, 200); }
   const asked = out.request && !out.request.same ? await saveRequest(env, lead, out.request) : null;
-  if (asked || out.intent === 'person') alertOwner(env, ctx, lead.id);
+  if (asked || out.human || out.intent === 'person') alertOwner(env, ctx, lead.id);
   const saved = await addMsg(env, lead.id, 'ai', out.reply, { services: out.services, functions: out.functions, chips: out.chips, intent: out.intent });
   ctx.waitUntil((async () => { // remember facts in the background
     const f = out.facts || {}, sets = [], vals = [];
