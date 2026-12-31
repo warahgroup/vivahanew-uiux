@@ -34,3 +34,10 @@
 .hrow2 .iconbtn{grid-column:5;grid-row:1}
 .hfind{width:100%;margin:0 0 14px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font:inherit;color:inherit}
 @media (max-width:760px){.hrow2{grid-template-columns:1fr 1fr}.hrow2 .fld:first-child{grid-column:1/-1}.hrow2 .fld:nth-child(5){grid-column:auto}.hrow2 .fld:nth-child(8){grid-column:1/-1}.hrow2 .iconbtn{grid-column:2;grid-row:auto;justify-self:end}}
+/* hot leads, first thing on Today */
+.hotbox .mrow.hot{border-top:1px solid var(--line);border-radius:0;align-items:flex-start}.hotbox .mrow.hot:first-of-type{border-top:0}
+.hotbox .av{width:40px;height:40px;font-size:18px;flex:none}.hotbox .hl{flex:1;min-width:0}.hotbox .hl b{font-size:16px}.hotbox .hl small{display:block;overflow-wrap:anywhere}
+.hotbox .miss{color:var(--red)}[data-theme=dark] .hotbox .miss{color:#ffb0bd}
+.hotbox .wamsg{margin-top:4px;font-style:italic;color:var(--ink)}
+.hotbox .btn.wa{flex:none;align-self:center}.hotbox .btn.wa .i{width:15px;height:15px}.hotbox .nonum{flex:none;align-self:center;color:var(--mute)}
+@media (max-width:760px){.hotbox .mrow.hot{flex-wrap:wrap;padding:12px 0}.hotbox .hl{flex:1 1 calc(100% - 60px)}.hotbox .btn.wa,.hotbox .nonum{margin-left:52px;min-height:44px}.hotbox .nonum{min-height:0}}
