@@ -345,3 +345,15 @@ test('teach first through the whole server', async (t) => {
   assert.doesNotMatch(JSON.stringify(await app.call('/catalogue')), /Sree Devi/); await admin('/new-mahals', { names: ['Sree Devi Mahal'] }, 'DELETE'); assert.equal((await admin('/new-mahals')).mahals.length, 0);
   const calls = sent; a = await ask('how can we save on catering?', 'teach-9'); assert.equal(a.reply.split('•').length, 4); assert.equal(a.chips[0], 'More ways to save'); assert.equal(sent, calls); // no AI call
 });
+
+test('one story for each function, from the bride or the groom', async () => {
+  await import('../js/tales.js'); const ids = JSON.parse(readFileSync('dist/catalogue.default.json', 'utf8')).functions.map(f => f.id); assert.deepEqual(Object.keys(V.TALES).sort(), [...ids].sort());
+  for (const id of ids) for (const side of ['bride', 'groom']) for (const lang of ['en', 'tanglish', 'ta']) { const t = V.tale(id, { side, name: 'Priya', hall: 'Raj Mahal', lang, when: 'x' }), all = JSON.stringify(t);
+    assert.ok(t.scenes.length >= 4 && t.scenes.every(s => s.time && s.text.length > 20), id); assert.doesNotMatch(all, /[{}](hall|n)[{}]|undefined|\u00ad/); assert.match(t.open, /Priya/);
+    const body = t.scenes.map(s => s.text).join(' ').replace(/Priya|Raj Mahal/g, ''); if (lang === 'ta') assert.doesNotMatch(body, /[a-z]/i, id + side); else assert.doesNotMatch(body, /[\u0B80-\u0BFF]/, id + side); }
+  assert.match(JSON.stringify(V.tale('haldi', { side: 'groom', lang: 'en' })), /I’m the groom/);
+  for (const [n, side] of [['Priya', 'bride'], ['karthik', 'groom'], ['S. Divya', 'bride'], ['Ramkumar', 'groom'], ['Vijayalakshmi', 'bride'], ['ப்ரியா', 'bride'], ['கார்த்திக்', 'groom'], ['Surya', ''], ['Mani', ''], ['Kiran', ''], ['Zq', ''], ['', '']]) assert.equal(V.whoIs(n).side, side, n);
+  const two = V.whoIs('Karthik & Priya'); assert.deepEqual([two.side, two.bride, two.groom], ['', 'Priya', 'Karthik']);
+  assert.equal(V.nextTale({ funcs: ['haldi'] }), 'haldi'); assert.equal(V.nextTale({ funcs: ['haldi'], read: ['haldi'] }), 'muhurtham'); assert.equal(V.nextTale({ read: ids }), '');
+  for (const [t, id] of [['haldi story sollunga', 'haldi'], ['tell me the engagement story', 'nichayam'], ['ரிசப்ஷன் கதை சொல்லுங்கள்', 'reception'], ['tell me my wedding day as a story', ''], ['love story theme for the reception', ''], ['haldi evlo aagum?', ''], ['reception story vendaam', '']]) assert.equal(V.taleAsked(t), id, t);
+});
