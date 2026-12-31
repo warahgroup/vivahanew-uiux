@@ -18,5 +18,9 @@ migrations_dir = "migrations"
 [ai]
 binding = "AI"
 
+# 9 AM India time: one alert if couples are waiting for a price or a follow-up
+[triggers]
+crons = ["30 3 * * *"]
+
 [observability]
 enabled = true
