@@ -387,11 +387,29 @@ const history = async (lead, url, env) => {
   return J({ messages: rows.map(r => ({ ...r, data: parse(r.data, {}) })), ai: l ? !!l.ai : true, quote: openQuote(l), meeting: mt ? { ...mt, dayText: fmtDay(mt.day) } : null });
 };
 
+/* one couple, one number: when they give a new one, the old one goes from their reminders and chat lines too, so the owner never calls it */
+const cleanPhone = (p) => clip(p, 30).replace(/[^\d+]/g, '');
+const phoneOk = (p) => { const n = p.replace(/\D/g, '').length; return n >= 10 && n <= 15; };
+const swapPhone = (env, l, phone) => !phone || phone === l.phone ? [] : [
+  env.DB.prepare("UPDATE reminders SET to_phone=? WHERE lead_id=? AND kind='whatsapp'").bind(phone, l.id),
+  env.DB.prepare("UPDATE messages SET text=replace(text, json_extract(data, '$.phone'), ?), data=json_set(data, '$.phone', ?) WHERE lead_id=? AND role='event' AND json_extract(data, '$.phone')<>''").bind(phone, phone, l.id),
+  ...(l.phone ? [env.DB.prepare('UPDATE leads SET last_text=replace(last_text, ?, ?) WHERE id=?').bind(l.phone, phone, l.id)] : [])
+];
+
 const session = async (lead, req, env) => {
   const l = await ensureLead(env, lead); if (!l) return bad('bad lead id');
   const b = await req.json().catch(() => ({}));
   const sets = [], vals = [];
-  for (const k of ['name', 'phone', 'wedding_date', 'hall', 'guests', 'budget']) if (typeof b[k] === 'string') { sets.push(k + '=?'); vals.push(clip(b[k], 120)); }
+  if (b.phone !== undefined) { // changed in My plan
+    const phone = cleanPhone(b.phone); if (!phoneOk(phone)) return bad('phone');
+    if (phone !== l.phone) {
+      if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
+      const line = `${l.phone ? 'Changed their' : 'Added their'} WhatsApp number · ${phone}`;
+      await env.DB.batch(swapPhone(env, l, phone)); await addMsg(env, l.id, 'event', line, { phone });
+      sets.push('phone=?', 'last_text=?', 'unread=unread+1'); vals.push(phone, line);
+    }
+  }
+  for (const k of ['name', 'wedding_date', 'hall', 'guests', 'budget']) if (typeof b[k] === 'string') { sets.push(k + '=?'); vals.push(clip(b[k], 120)); }
   if (b.plan) { sets.push('plan=?'); vals.push(clip(JSON.stringify(b.plan), 8000)); }
   if (b.profile) { sets.push('profile=?'); vals.push(clip(JSON.stringify({ ...parse(l.profile, {}), ...b.profile }), 4000)); }
   if (b.event) { await addMsg(env, l.id, 'event', clip(b.event, 300)); }
@@ -432,13 +450,14 @@ const book = async (req, env, ctx) => {
   const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
   if (!/^\d{4}-\d\d-\d\d$/.test(b.day || '')) return bad('day must be YYYY-MM-DD');
   if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
-  const name = clip(b.name, 80) || l.name || 'Couple', phone = clip(b.phone, 20).replace(/[^\d+]/g, ''), time = clip(b.time, 20), place = clip(b.place, 60);
-  const digits = (phone || l.phone || '').replace(/\D/g, '').length; if (digits < 10 || digits > 15) return bad('phone');
+  const name = clip(b.name, 80) || l.name || 'Couple', phone = cleanPhone(b.phone), time = clip(b.time, 20), place = clip(b.place, 60);
+  if (!phoneOk(phone || l.phone || '')) return bad('phone');
   if (await env.DB.prepare("SELECT 1 FROM meetings WHERE day=? AND time=? AND status='booked' AND (lead_id IS NULL OR lead_id<>?)").bind(b.day, time, l.id).first()) return J({ error: 'taken' }, 409);
   const cat = await getCatalogue(env), v = cat?.vendor || {};
   const id = uid('m'), t = now(), dayTxt = fmtDay(b.day);
   const old = await env.DB.prepare("SELECT 1 FROM meetings WHERE lead_id=? AND status='booked' AND day>=?").bind(l.id, istDate()).first();
   await env.DB.batch([
+    ...swapPhone(env, l, phone),
     env.DB.prepare("UPDATE meetings SET status='moved' WHERE lead_id=? AND status='booked' AND day>=?").bind(l.id, istDate()), dropMeetingReminders(env, l.id),
     env.DB.prepare('INSERT INTO meetings (id, lead_id, who, day, time, place, created_at) VALUES (?,?,?,?,?,?,?)').bind(id, l.id, name, b.day, time, place, t),
     env.DB.prepare("UPDATE leads SET name=?, phone=CASE WHEN ?<>'' THEN ? ELSE phone END, status='booked', updated_at=? WHERE id=?").bind(name, phone, phone, t, l.id),
@@ -461,8 +480,9 @@ const quoteYes = async (req, env, ctx) => {
 const human = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({})); const l = await ensureLead(env, b.lead); if (!l) return bad('bad lead id');
   if (!(await allow(env, 'form:' + ip(req), 10, 600))) return slow();
-  const name = clip(b.name, 80).trim() || l.name, phone = clip(b.phone, 20).replace(/[^\d+]/g, '') || l.phone, need = clip(b.need, 400), prefer = clip(b.prefer, 20);
+  const name = clip(b.name, 80).trim() || l.name, phone = cleanPhone(b.phone) || l.phone, need = clip(b.need, 400), prefer = clip(b.prefer, 20);
   const line = `Wants a real person · ${need || 'help'} · prefers ${prefer || 'any'}${phone ? ' · ' + phone : ''}`;
+  const swap = swapPhone(env, l, phone); if (swap.length) await env.DB.batch(swap);
   await addMsg(env, l.id, 'event', line, { need, prefer, phone });
   if (/^rough quote/i.test(need) && phone) { // a ready WhatsApp reminder for the owner to fill the price and send
     const what = need.replace(/^rough quote on whatsapp:\s*/i, '');

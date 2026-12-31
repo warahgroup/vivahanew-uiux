@@ -826,6 +826,7 @@ const renderPlan = () => {
     ${fact('hall', 'pin', 'Mahal', S.hall ? esc(S.hall.name) : 'Not added', S.hall)}
     ${fact('guests', 'users', 'Guests', S.guests ? 'About ' + guestLabel() : 'Not added', S.guests)}
     ${fact('budget', 'rupee', 'Budget', bud ? esc(bud.label) : 'Not added', bud)}
+    ${fact('phone', 'wa', 'Your WhatsApp number', S.phone ? esc(S.phone) : 'Not added', S.phone)}
   </div>
   ${S.booked ? `<div class="meet"><span class="ni">${ic('calendar')}</span><div><small>Your free meeting</small><b>${esc(S.booked.long || S.booked.day)}, ${esc(S.booked.time)}</b><p>${esc(S.booked.place)} · with the Vivaha team</p><div class="mbt"><button class="linkb" data-move>Change time</button><button class="linkb" data-cancel>Cancel meeting</button></div></div></div>` : ''}
   <div class="sec"><h4>Saved ideas</h4><small>${items.length || ''}</small></div>
@@ -850,22 +851,24 @@ const renderSide = () => { const h = $('#pside'); if (!h || !h.offsetParent) ret
   <button class="btn ghost full" data-open>Open my plan</button>`; };
 $('#pside').onclick = e => { const s = e.target.closest('[data-step]'); if (s) return doStep(s.dataset.step); if (e.target.closest('[data-open]')) { tabHist.push(tab); go(2); } };
 addEventListener('resize', () => renderSide());
-/* inline editors for date, mahal and budget */
+/* inline editors for date, mahal, guests, budget and phone number */
 const editFact = (f, row) => {
   const openEd = $('#plan .pedit'); if (openEd) { const same = openEd.dataset.f === f; openEd.remove(); if (same) return; }
   const html = f === 'date' ? `<input type="date" aria-label="Wedding date" min="${todayISO()}" value="${S.date ? S.date[3] : ''}"><div class="or">or just the month</div><div class="mrow1">${MONTHS().map(m => `<button class="chip${S.month === m ? ' on' : ''}" data-m="${m}">${m}</button>`).join('')}</div><button class="linkb" data-v="nf">Not fixed yet</button>`
     : f === 'hall' ? `${hallPick(V.halls)}<div class="setfoot"><button class="linkb" data-v="nf">Not booked yet</button><button class="btn red sm" data-hs>Save</button></div>`
     : f === 'guests' ? `<div class="setfoot"><input class="gin" type="number" inputmode="numeric" min="10" max="20000" placeholder="Like 450" aria-label="Number of guests" value="${S.guests || ''}"><button class="btn red sm" data-gs>Save</button></div>${GUESTS.map((g, i) => `<button class="chip" data-v="${i}">${g[0]}</button>`).join('')}`
+    : f === 'phone' ? `<div class="phin"><input inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Like 98765 43210" aria-label="Your WhatsApp number" value="${esc(S.phone)}"></div>${privacy('to reach you about your wedding')}<div class="setfoot"><button class="btn red sm" data-ps>Save</button></div>`
     : `${BUDGETS.map((b, i) => `<button class="chip${S.budget && S.budget.label === b[0] ? ' on' : ''}" data-v="${i}">${b[0]}</button>`).join('')}<button class="linkb" data-v="nf">Not sure</button>`;
   const ed = el(`<div class="pedit" data-f="${f}">${html}</div>`); row.after(ed);
   const done = (what) => { updateHeader(); what ? plus1(what) : persist(); renderPlan(); renderSide(); };
   const inp = ed.querySelector('input'); if (inp && f === 'date') inp.onchange = () => { if (!inp.value || inp.value < todayISO()) return; S.date = dateFromISO(inp.value); S.days = S.date[1]; S.month = ''; saveProfile({ wedding_date: S.date[3] }); done('Wedding date'); };
-  if (inp && f !== 'date') inp.onkeydown = e => { if (e.key === 'Enter') ed.querySelector('[data-hs],[data-gs]').click(); };
+  if (inp && f !== 'date') inp.onkeydown = e => { if (e.key === 'Enter') ed.querySelector('[data-hs],[data-gs],[data-ps]').click(); };
   ed.onclick = e => { const m = e.target.closest('[data-m]'), h = e.target.closest('[data-hn]');
     if (m) { S.date = null; S.month = m.dataset.m; saveProfile({ wedding_date: '', profile: { month: S.month } }); return done('Wedding month'); }
     if (h) { setHall(h.dataset.hn); return done('Mahal'); }
     if (e.target.closest('[data-hs]')) { if (!inp.value.trim()) return fieldErr(inp, 'Type the name, or tap one below'); setHall(inp.value); return done('Mahal'); }
     if (e.target.closest('[data-gs]')) { const n = Math.round(+inp.value); if (!(n >= 10 && n <= 20000)) { toast('Type a number between 10 and 20,000'); return inp.focus(); } setGuests(n); return done('Guests'); }
+    const p = e.target.closest('[data-ps]'); if (p) return savePhone(inp, p, done);
     const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v, nf = v === 'nf';
     if (f === 'date') { S.date = null; S.month = ''; saveProfile({ wedding_date: '', profile: { month: '' } }); }
     if (f === 'hall') { S.hall = null; saveProfile({ hall: '' }); }
@@ -873,6 +876,13 @@ const editFact = (f, row) => {
     if (f === 'budget') setBudget(nf ? null : BUDGETS[+v]);
     done(nf ? '' : f === 'guests' ? 'Guests' : 'Budget'); };
 };
+/* the team calls this number, so it only shows as saved once the server has it */
+const savePhone = async (inp, btn, done) => { const phone = inp.value.trim(), had = S.phone; if (btn.disabled) return;
+  if (!okPhone(phone)) return fieldErr(inp, 'Please check the number. It should have 10 digits, like 98765 43210');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try { if (isLive()) await API.call('/session/' + LV.lead, { method: 'PATCH', body: { phone } }); }
+  catch (e) { btn.disabled = false; btn.textContent = 'Save'; return fieldErr(inp, e.status === 429 ? 'Too many tries. Please wait a few minutes.' : 'Could not save. Please check your internet and try again.'); }
+  S.phone = phone; done(had ? '' : 'WhatsApp number'); if (had) toast('Your new number is saved'); };
 const cancelMeeting = async (b) => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to cancel it'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Cancel meeting'; } }, 4000); return; }
   b.disabled = true; try { if (isLive()) await API.call('/meeting/cancel', { method: 'POST', body: { lead: LV.lead } }); } catch (e) { b.disabled = false; b.textContent = 'Cancel meeting'; delete b.dataset.sure; return toast('Could not cancel. Please check your internet and try again.'); }
   LV.meetAt = Date.now(); S.booked = null; persist(); bumpBadge(); renderPlan(); renderSide(); toast('Your meeting is cancelled'); };
