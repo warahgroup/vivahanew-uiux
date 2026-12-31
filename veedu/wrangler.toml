@@ -1,7 +1,8 @@
 # vivahaveedu.org: the countdown page only. Its own Worker, so the Vivaha app (vivaha-app) is never touched.
 name = "vivaha-veedu"
 compatibility_date = "2026-06-01"
-workers_dev = true
+workers_dev = false # only vivahaveedu.org (route set in the Cloudflare dashboard)
+preview_urls = false
 
 [assets]
 directory = "./public"

@@ -31,4 +31,7 @@ jobs:
       - name: Smoke test
         run: |
           sleep 8
-          curl -s -o /dev/null -w "workers.dev %{http_code}\n" https://vivaha-veedu.warahgroup.workers.dev/
+          curl -sL -o /dev/null -w "vivahaveedu.org %{http_code}\n" https://vivahaveedu.org/
+          curl -sL -o /dev/null -w "www %{http_code}\n" https://www.vivahaveedu.org/
+          curl -s -o /dev/null -w "http redirect %{http_code} %{redirect_url}\n" http://vivahaveedu.org/
+          curl -s -o /dev/null -w "old address %{http_code}\n" https://vivaha-veedu.warahgroup.workers.dev/
