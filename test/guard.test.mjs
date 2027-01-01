@@ -5,6 +5,7 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, asksWho, namesOf, nonVeg, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
+import { suggestTalk } from '../worker/talks.js';
 import { decorAsk, decorTap, decorOpen, decorFn, tapLang } from '../worker/decor.js';
 import { firstBook, askEarly, saveTips, askHuman, offerStory, tellStory, pickTip, nextFor, splitAsk } from '../worker/guide.js';
 import { pickMenus } from '../worker/menus.js';
@@ -219,7 +220,7 @@ test('what the five customers found', () => {
   assert.equal(r.service, 'flowers-0'); assert.match(r.reply, /^Ashoke Po அல்லது Marimuthu.*டிசைனைக்/); assert.equal(rightService(L, q, ['flowers-0'], 'ta', false), null); assert.equal(rightService(L, 'மாலை நேரம் யார் வருவாங்க?', [], 'ta', false), null);
   assert.equal(nameIds('For makeup, try beauty-0; for lights décor-7 (Lighting).', services), `For makeup, try ${services.find(x => x.id === 'beauty-0').name.replace(/\s*\(.*/, '')}; for lights Lighting.`);
   const none = (s, r = 'A soft HD look is popular. The card shows options.') => nobodyYet(r, L, 'Who can do the bridal makeup?', s, 'en');
-  assert.match(none('beauty-0'), /^I can’t name anyone.*HD look is popular\.$/); assert.doesNotMatch(none('decor-0'), /can’t name/); assert.doesNotMatch(none('rituals-0'), /can’t name/);
+  assert.match(none('beauty-0'), /^We don’t have anyone.*HD look is popular\. Can you suggest someone/); assert.doesNotMatch(none('decor-0'), /don’t have anyone/); assert.doesNotMatch(none('rituals-0'), /don’t have anyone/);
   assert.match(askWhere('Sri Lakshmi & Co.', 'Any decorator other than Sivam?', 'decor-0', 'en', { date: '2027-03-07', hall: 'Sree Mahal' }), /in Thanjavur district/);
 });
 
@@ -409,7 +410,14 @@ test('catering, garlands, cake, and someone who is not happy with what they see'
     a = await say('cake-2', 'who makes the wedding cake?'); assert.match(a.reply, /Vivaha team will arrange the baker/); assert.doesNotMatch(a.reply, /local/i); a = await say('cake-2', 'how much is the cake?'); assert.doesNotMatch(a.reply, /₹|\d{3}/);
     for (const t of ['idhu pidikala', 'edhuvum pudikala', 'I don’t like these photos', 'எதுவும் பிடிக்கவில்லை', 'none of these']) { a = await say('sad-' + t.length + 'xxxx', t); assert.match(a.reply, /free|இலவசம்/, t); assert.doesNotMatch(a.reply, /service is free/); }
     assert.equal(calls, 0);
-    assert.equal(nameIds('Nalla choice. Inga irukura service id la card la paarunga. Stage super.', []), 'Nalla choice. Stage super.'); assert.equal(V.priceOf({ name: 'Wedding cake', lo: 5, hi: 25 }), 'Price on request');
+    assert.equal(nameIds('Nalla choice. Inga irukura service id la card la paarunga. Stage super.', []), 'Nalla choice. Stage super.'); assert.match(readFileSync('js/data.js', 'utf8'), /noPrice = \(s\) => s.name === 'Wedding cake'/);
+    a = await say('makeup-1', 'who can do bridal makeup?'); assert.match(a.reply, /on our list.*Can you suggest someone/); assert.equal(a.chips.length, 2);
+    a = await say('makeup-1', 'Yes, I know someone'); assert.match(a.reply, /name and place/); a = await say('makeup-1', 'Meena Beauty Parlour, Kumbakonam 98765 43210'); assert.match(a.reply, /noted Meena Beauty Parlour, Kumbakonam\. The Vivaha team will talk to them/); assert.equal(a.wants, 'suggested vendor: Meena Beauty Parlour, Kumbakonam');
+    await new Promise(r => setTimeout(r, 20)); const ml = await app.lead('makeup-1'); assert.equal(ml.phone || '', ''); assert.match(ml.facts, /suggested vendor: Meena/);
+    for (const t of ['Talk to a real person', 'Functions pathi sollunga', 'ஒருவரிடம் பேசணும்', 'stage decoration']) assert.equal(suggestTalk({ text: t, last: 'Lovely, please tell me their name and place 🌸', prev: 'makeup', who: false, list: [], lang: 'en' }), null, t);
+    a = await say('makeup-2', 'mehendi artist yaaru irukaanga?'); assert.match(a.reply, /namma list la innum yaarum illa/); a = await say('makeup-2', 'Illa, yaaraiyum theriyadhu'); assert.match(a.reply, /thedi solluvaanga/); assert.equal(a.services[0], 'beauty-5');
+    a = await say('makeup-3', 'who draws the kolam?'); assert.match(a.reply, /suggest someone/); assert.equal(calls, 0);
+    a = await say('makeup-4', 'Tell me about bridal makeup'); assert.match(a.reply, /^AI words\..*Can you suggest someone/); assert.equal(a.asking, true); a = await say('makeup-4', 'which makeup lasts long'); assert.doesNotMatch(a.reply, /suggest someone/);
     a = await say('sad-other1', 'I don’t like artificial flowers'); assert.doesNotMatch(a.reply, /completely free/);
   } finally { globalThis.fetch = real; }
 });

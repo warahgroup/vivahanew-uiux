@@ -79,3 +79,28 @@ export const notHappy = (text, { garland = false, lang }) => UNHAPPY.test(text.r
 /* they tapped how many will eat: the guest count is not asked again */
 export const headsSaid = (text) => ASK[1].taps.includes(hitOf(text)?.t);
 export const isGarland = (text) => GARLAND.test(text);
+/* ---------- a service with no vendor of ours yet (all makeup work now): the couple is asked to suggest someone, and the Vivaha team talks to them ---------- */
+const SVC = [['beauty-5', /me(h|hn)?[ea]?ndi|mehe?ndi|henna|maruda?ani|மெஹந்தி|மருதாணி/i], ['beauty-6', /\bnail/i], ['beauty-7', /jewel\w*.{0,12}(rent|hire)|(rent|hire)\w*.{0,14}jewel|வாடகை.{0,10}நகை|நகை.{0,10}வாடகை/i], ['beauty-8', /(groom|mappillai).{0,14}(costume|dress|sherwani).{0,14}(rent|hire)?|sherwani|ஷெர்வானி/i], ['beauty-4', /(saree|sari|pudavai).{0,10}drap|புடவை கட்ட/i], ['beauty-3', /hair ?(style|styling|stylist|do)/i], ['beauty-2', /(family|amma|mother|sister).{0,16}make-?up/i], ['beauty-1', /groom.{0,10}(styling|make-?up|look)/i], ['beauty-0', /make-?up|beauty|beautician|parlou?r|bridal look|மேக்கப்|மேக்அப்|அழகு/i], ['decor-12', /\bkolam\b|rangoli|கோலம்|ரங்கோலி/i], ['flowers-1', /poo ?jadai|hair flowers|பூ ?ஜடை/i]];
+const SUGGEST = { en: 'Can you suggest someone you like for this, so the Vivaha team can talk to them for you?', tanglish: 'Ungaluku therinja oruthara suggest panna mudiyuma, Vivaha team avanga kitta pesuvaanga?', ta: 'உங்களுக்குத் தெரிந்த ஒருவரைச் சொல்ல முடியுமா, Vivaha குழு அவர்களிடம் பேசும்?' };
+const TELL = { en: 'Lovely, please tell me their name and place 🌸', tanglish: 'Super, avanga peru um oor um sollunga 🌸', ta: 'அருமை, அவர்களின் பெயரையும் ஊரையும் சொல்லுங்கள் 🌸' };
+const YES_NO = [{ en: 'Yes, I know someone', tanglish: 'Aama, oruthara theriyum', ta: 'ஆம், ஒருவரைத் தெரியும்' }, { en: 'No, I don’t know anyone', tanglish: 'Illa, yaaraiyum theriyadhu', ta: 'இல்லை, யாரையும் தெரியாது' }];
+const NO_ONE = { en: 'We don’t have anyone on our list for this yet.', tanglish: 'Idhuku namma list la innum yaarum illa.', ta: 'இதற்கு எங்கள் பட்டியலில் இன்னும் யாரும் இல்லை.' };
+const LOOK = { en: 'No problem. Send a quotation request, and the Vivaha team will look for someone for you 🌸', tanglish: 'Parava illa. Quotation request anuppunga, Vivaha team ungalukaaga oruthara thedi solluvaanga 🌸', ta: 'பரவாயில்லை. கொட்டேஷன் கோரிக்கை அனுப்புங்கள், Vivaha குழு உங்களுக்காக ஒருவரைத் தேடிச் சொல்லும் 🌸' };
+const NOTED = { en: (n) => `Thank you, I have noted ${n}. The Vivaha team will talk to them about your wedding 🌸`, tanglish: (n) => `Nandri, ${n} nu note pannitten. Vivaha team avanga kitta unga kalyanam pathi pesuvaanga 🌸`, ta: (n) => `நன்றி, ${n} என்று குறித்துக்கொண்டேன். உங்கள் கல்யாணம் பற்றி Vivaha குழு அவர்களிடம் பேசும் 🌸` };
+const V = globalThis.V, nobody = (id, list) => { const w = V.vendorsFor(id, { from: list }); return !w.list.length && !w.others.length && !w.arranged; };
+const svcNamed = (text) => (SVC.find(([, re]) => re.test(text)) || [])[0] || '';
+/* our last message asked them for a name: a number in this answer is the vendor's, not their own */
+export const wantsName = (last) => LANGS.some(l => String(last).includes(SUGGEST[l]) || String(last).includes(TELL[l]));
+export const suggestLang = (text) => LANGS.find(l => YES_NO.some(o => clean(o[l]) === clean(text))) || '';
+/* asked once, in the first talk about it */
+export const suggestAsk = ({ text, all, group, list, liked = '', lang }) => { const id = svcNamed(text) || (group === 'beauty' ? 'beauty-0' : ''); if (!id.startsWith('beauty-') || !nobody(id, list) || LANGS.some(l => all.includes(SUGGEST[l])) || /suggested vendor/i.test(liked)) return null;
+  return { id: 'suggest', q: L3(SUGGEST, lang), chips: YES_NO.map(o => L3(o, lang)) }; };
+/* they ask who does it, or answer our question. null = the AI answers */
+export const suggestTalk = ({ text, last, prev, who, list, lang }) => {
+  const named = svcNamed(text); if (who && named && nobody(named, list)) return { reply: L3(NO_ONE, lang), ask: L3(SUGGEST, lang), chips: YES_NO.map(o => L3(o, lang)), services: [named], facts: {} };
+  if (!wantsName(last)) return null; const t = text.trim(), svc = svcNamed(prev) || svcNamed(last) || 'beauty-0', n = t.split(/\s+/).length;
+  if (/^(no|nope|nobody|no one|illa|illai|theriyala|theriyadhu|not (yet|now|sure)|இல்ல|இல்லை|தெரியாது|தெரியல|no,? i don.?t know.*|i don.?t know.*|illa,? yaaraiyum.*|இல்லை,? யாரையும்.*)[\s.!]*$/i.test(t)) return { reply: L3(LOOK, lang), services: [svc], quote: true, facts: {} };
+  if (/^(yes|yeah|ya|yep|aama|aamaa?|ama|ok|okay|sure|seri|ஆமா|ஆம்|சரி|yes,? i know.*|aama,? oruthara.*|ஆம்,? ஒருவரை.*)[\s.!]*$/i.test(t)) return { reply: L3(TELL, lang), services: [], facts: {}, chips: [L3(YES_NO[1], lang)] };
+  if (/\?/.test(t) || n > 14 || /\b(how|what|why|when|which|evlo|eppadi|enna|eppo|price|cost|show|explain|want|need|venum|vendum|budget|talk|person|trend\w*|functions?|pathi|pesanum|later|thanks?|thank you|hi|hello|stage|decoration|garlands?|photo\w*|food|catering|mahal)\b|பேச|பற்றி|ட்ரெண்ட்|எவ்வளவு|எப்படி|என்ன|வேண்டும்|வேணும்/i.test(t)) return null;
+  const name = t.replace(/\+?\d[\d\s-]{6,}\d/g, '').replace(/[<>{}"“”]/g, '').replace(/\s+/g, ' ').replace(/[\s,.!-]+$/, '').slice(0, 80).trim(); if (name.length < 2) return { reply: L3(TELL, lang), services: [], facts: {}, chips: [L3(YES_NO[1], lang)] };
+  return { reply: L3(NOTED, lang)(name), services: [svc], facts: { likes: [`suggested vendor: ${name}`] }, quote: true, wants: `suggested vendor: ${name}` }; };

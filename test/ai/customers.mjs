@@ -146,6 +146,12 @@ export const customers = [
     ['Wedding cake venum', 'home-made, egg or eggless, no AI'],
     ['Chocolate flavour cake kidaikkuma?', 'the team talks to the baker, no name, no price'],
     ['idhu enaku pidikala', 'the Vivaha team helps, free, no AI']] },
+  { id: 'makeup', who: 'Makeup, no vendor yet (mixed)', lang: 'mixed', turns: [
+    ['Bridal makeup pathi sollunga', 'teaches, then asks them to suggest someone'],
+    ['Aama, oruthara theriyum', 'asks the name and place, no AI'],
+    ['Meena Beauty Parlour, Kumbakonam', 'noted, the team will talk to them, no AI'],
+    ['HD makeup or airbrush, which is better for a hot day?', 'plain answer, does not ask for a name again'],
+    ['How much does bridal makeup cost?', 'quotation request, no amount']] },
   { id: 'save', who: 'Saving money and a new mahal (mixed)', lang: 'mixed', turns: [
     ['Photography la edhavadhu loophole irukka, kasu kammi panna?', 'three saving tips, no AI call'],
     ['Wedding is at Sree Devi Mahal', 'asks if it is in Thanjavur district'],
