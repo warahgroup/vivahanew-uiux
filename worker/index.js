@@ -7,7 +7,7 @@ import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vend
 import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
 import { photoAsk, photoOpen, photoTap, photoLang } from './photo.js';
-import { decorAsk, decorTap, decorOpen, needsBrief, alsoNeeds, tapLang } from './decor.js';
+import { decorAsk, decorTap, decorOpen, decorFn, needsBrief, alsoNeeds, tapLang } from './decor.js';
 import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, firstBook, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
 import { hints } from './know.js';
 import { dealOf, dealStep, openQuote, sayYes, typedPhone, countDue } from './deals.js';
@@ -255,11 +255,11 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   /* decoration: a few easy questions after the photos, one at a time (decor.js) */
   const kf = parse(lead.facts, {}), deco = pic || (lead.id && !asksWho(list, text) ? decorAsk({ text, theirs, all, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', group: now3[0] || '', liked: [...(kf.likes || []), ...(kf.avoid || []).map(a => 'no ' + a)].join(', '), lang }) : null);
   const tapIn = lead.id ? decorTap({ text, theirs, next: deco, lang }) : null, also = tapIn?.done ? alsoNeeds(theirs, cat, lang) : null; if (deco) early = deco.q;
-  if (tapIn) return plainOut({ reply: tapIn.done || !deco ? keepGoing(tapIn.reply, also?.q || early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : also ? also.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, ask: deco?.q, quote: !!tapIn.done, wants: tapIn.wants });
+  if (tapIn) return plainOut({ reply: tapIn.stop ? tapIn.reply : tapIn.done || !deco ? keepGoing(tapIn.reply, also?.q || early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : also ? also.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, ask: deco?.q, quote: !!tapIn.done, wants: tapIn.wants });
   const opens = decorOpen(text, deco, lang); if (opens) return plainOut({ ...opens, chips: deco.chips, asking: true, ask: deco.q });
   const group = now3[0] || vf[0] || '', saving = saveTips(text, all, now3[0] || (theirs.length > 1 ? vf[0] : '') || '', lang);
   if (saving && !asksWho(list, text)) return plainOut({ reply: `${saving.reply}\n${early || L3next(nextFor(group, all, lead), lang)}`, asking: !!deco, chips: (saving.more ? [MORE_SAVE[lang] || MORE_SAVE.en] : []).concat(deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en).slice(0, 4) });
-  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
+  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), oneDay: ['engagement', 'reception'].includes(decorFn(theirs)), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
   const steps = deco ? [{ q: { en: deco.q, [lang]: deco.q } }] : nextFor(group, `${all} ${factsLine(lead.facts)} ${planLine(lead.plan)} ${requestsOf(lead).map(r => r.name).join(' ')}`, lead);
   const offer = lead.id ? offerStory(lang, turns, all) : '';
   /* checked facts for this question, written by hand (know.js) */

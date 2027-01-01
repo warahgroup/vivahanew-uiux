@@ -76,7 +76,7 @@ export const decorAsk = ({ text, theirs, all, last, group, liked = '', lang }) =
 };
 /* their tap answered: { reply, services, facts, done } or null when they wrote something of their own */
 export const decorTap = ({ text, theirs, next, lang }) => {
-  if (ENOUGH.test(text) && text.length < 60) return { reply: L3(OKAY, lang), services: [], facts: {} };
+  if (ENOUGH.test(text) && text.length < 60) return { reply: L3(OKAY, lang), services: [], facts: {}, stop: true };
   const hit = tapped(text)?.t; if (!hit) return null;
   const picks = ASK.map(a => a.taps.find(t => theirs.some(x => LANGS.some(l => clean(t.label[l]) === clean(x))))).filter(t => t?.like), said = typeof hit.reply === 'string' ? tipText(hit.reply, lang) : L3(hit.reply, lang);
   const done = !next && picks.length > 1; // all asked: say it back, and only now the quotation
