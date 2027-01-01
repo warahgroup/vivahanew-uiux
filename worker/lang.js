@@ -1,7 +1,7 @@
 /* Language mirroring: reply in the language the couple writes in.
    Tamil script -> Tamil. Tamil words in English letters (Tanglish) -> Tanglish. Otherwise English. */
 const TANGLISH = /\b(enna|ennaku|enaku|enakku|epdi|eppadi|epo|eppo|evlo|evvalavu|venum|vendum|venam|irukku|iruku|irukka|irukum|irukkum|illa|illai|panna|pannanum|pannunga|pannalam|solla|sollunga|sollu|romba|nalla|nallaa|nalla irukku|semma|sema|seri|sari|sariya|aama|vaanga|vanga|podu|podunga|theriyum|theriyala|puriyala|purinjuthu|kudunga|kodunga|kedaikuma|kidaikuma|mudiyuma|mudiyum|yaaru|yaar|unga|ungaluku|namma|neenga|avanga|ivanga|konjam|kammi|athigam|adhigam|thaan|dhaan|udaya|vachu|vechu|pathi|paathu|pakkalam|paakalam|ok va|okva|okvaa|venuma|iruka|panrom|panrathu|pannuvom|solren|solrom|kekkuren|ketten|vandhu|vanthu|varuvaanga|varanum)\b/gi;
-const STRONG = /\b(enna|epdi|eppadi|evlo|venum|irukku|iruku|illa|panna|romba|nalla|semma|theriyum|kudunga|kodunga|mudiyuma|unga|namma|neenga|konjam|thaan|dhaan|pathi|venuma|iruka|panrom|solren|vandhu|vanthu)\b/i;
+const STRONG = /\b((pidi|pudi)k+(ala|alai|um|udhu)|en+ak+u|ungalu?k+u|yaaru|enna|epdi|eppadi|evlo|venum|irukku|iruku|illa|panna|romba|nalla|semma|theriyum|kudunga|kodunga|mudiyuma|unga|namma|neenga|konjam|thaan|dhaan|pathi|venuma|iruka|panrom|solren|vandhu|vanthu)\b/i;
 
 /* verb endings that only Tamil has: panniten, sollunga, vaanganum, kidaikuma, paakalam */
 const VERB = /\b(pan+|sol+|kud|kod|pod|vaan?g|paa+[kr]|kidai|kedai|var|po|mudi|ther|iruk?k)\w*?(unga|anga|anum|alam|uma|umaa|iten|itten|iteen|uven|uvom|aagum|uvaanga|udhu)\b|\b(edh?avadhu|edhu|yedhu|aagum|kalyanam|kalyanathu\w*|ponnu|paiyan|venam|venumna|illana|nambalama)\b/i;

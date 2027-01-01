@@ -125,6 +125,33 @@ export const customers = [
     ['Which flowers are good for February?', 'teaches, then offers the wedding day story'],
     ['Yes tell me', 'the story, times are a guess'],
     ['Do you take commission from vendors?', 'sent to a person, nothing denied']] },
+  { id: 'decor', who: 'Decoration, one easy question at a time (mixed)', lang: 'mixed', turns: [
+    ['Show me stage decoration ideas', 'photos, asks which function, no AI'],
+    ['its for our engagement', 'asks about the thambalam plates, nothing about manavarai'],
+    ['Yes, decorate the plates', 'plate facts, then the entrance'],
+    ['What colour goes with a green saree?', 'answers the colour, then the next question once'],
+    ['How much will it cost?', 'quotation request'],
+    ['Kelvi podhum', 'stops asking']] },
+  { id: 'pictalk', who: 'Photography without samples (mixed)', lang: 'mixed', turns: [
+    ['Photography pathi sollunga', 'explains in words, asks the budget, no AI'],
+    ['₹50,000 kulla', 'notes it, quotation request'],
+    ['Reception ku enna ellam venum?', 'suggests from the reception list'],
+    ['Drone venuma?', 'answers, does not ask the budget again']] },
+  { id: 'dish', who: 'Food, garlands, cake, not happy (mixed)', lang: 'mixed', turns: [
+    ['Kalyana saapadu pathi sollunga', 'menus, then veg or non-veg, no AI'],
+    ['Inga nalla live counter edhu vekkalam?', 'suggests counters, a saving tip, then one food question'],
+    ['yaaru best caterer?', 'quotation request to the Vivaha team'],
+    ['I want garlands', 'our photos, or their photo on WhatsApp, no AI'],
+    ['How heavy is a garland usually?', 'plain answer, no vendor, no price'],
+    ['Wedding cake venum', 'home-made, egg or eggless, no AI'],
+    ['Chocolate flavour cake kidaikkuma?', 'the team talks to the baker, no name, no price'],
+    ['idhu enaku pidikala', 'the Vivaha team helps, free, no AI']] },
+  { id: 'makeup', who: 'Makeup, no vendor yet (mixed)', lang: 'mixed', turns: [
+    ['Bridal makeup pathi sollunga', 'teaches, then asks them to suggest someone'],
+    ['Aama, oruthara theriyum', 'asks the name and place, no AI'],
+    ['Meena Beauty Parlour, Kumbakonam', 'noted, the team will talk to them, no AI'],
+    ['HD makeup or airbrush, which is better for a hot day?', 'plain answer, does not ask for a name again'],
+    ['How much does bridal makeup cost?', 'quotation request, no amount']] },
   { id: 'save', who: 'Saving money and a new mahal (mixed)', lang: 'mixed', turns: [
     ['Photography la edhavadhu loophole irukka, kasu kammi panna?', 'three saving tips, no AI call'],
     ['Wedding is at Sree Devi Mahal', 'asks if it is in Thanjavur district'],

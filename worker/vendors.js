@@ -205,13 +205,13 @@ export const rightService = (list, text, services, lang, noOwn) => {
   return names.length ? { service: id, reply: DO[lang](names.join(lang === 'ta' ? ' அல்லது ' : ' illa '), id.startsWith('flowers')) } : null;
 };
 /* the AI sometimes writes "flowers-0" for a service: put its name there, not a hole */
-export const nameIds = (t, services) => String(t || '').replace(/\b(decor|flowers|photo|beauty|food|music|rituals|invites|guests)[‐‑–](?=\d)/gi, '$1-').replace(/(?<=[.!?]\s)(?:decor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\s*$/i, '').trim().replace(/\s*\((?:d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\)/gi, '').replace(/(?<![\p{L}])(d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-(\d+)\b(?!\s*[:|·])(\s*\(([^)]*)\))?/giu, (m, g, n, _, inside) => inside || services.find(s => s.id === `${g.toLowerCase().replace('é', 'e')}-${n}`)?.name.replace(/\s*\(.*/, '') || m);
+export const nameIds = (t, services) => String(t || '').replace(/(^|[.!?]\s+)[^.!?]*\bservice[ _]ids?\b[^.!?]*(?:[.!?]+\s*|$)/gi, '$1').replace(/\b(decor|flowers|photo|beauty|food|music|rituals|invites|guests)[‐‑–](?=\d)/gi, '$1-').replace(/(?<=[.!?]\s)(?:decor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\s*$/i, '').trim().replace(/\s*\((?:d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-\d+\)/gi, '').replace(/(?<![\p{L}])(d[eé]cor|flowers|photo|beauty|food|music|rituals|invites|guests)-(\d+)\b(?!\s*[:|·])(\s*\(([^)]*)\))?/giu, (m, g, n, _, inside) => inside || services.find(s => s.id === `${g.toLowerCase().replace('é', 'e')}-${n}`)?.name.replace(/\s*\(.*/, '') || m);
 /* who does something nobody on the list does yet: said plainly, before any tip */
-const NONE = { en: 'I can’t name anyone for this yet, but the Vivaha team can help you find someone.', tanglish: 'Idhuku ippo naan yaaraiyum solla mudiyadhu, Vivaha team oruthara kandupidikka help pannuvaanga.', ta: 'இதற்கு இப்போது யாரையும் சொல்ல முடியாது, ஒருவரைக் கண்டுபிடிக்க Vivaha குழு உதவும்.' };
+const NONE = { en: ['We don’t have anyone on our list for this yet.', 'Can you suggest someone you like for this, so the Vivaha team can talk to them for you?'], tanglish: ['Idhuku namma list la innum yaarum illa.', 'Ungaluku therinja oruthara suggest panna mudiyuma, Vivaha team avanga kitta pesuvaanga?'], ta: ['இதற்கு எங்கள் பட்டியலில் இன்னும் யாரும் இல்லை.', 'உங்களுக்குத் தெரிந்த ஒருவரைச் சொல்ல முடியுமா, Vivaha குழு அவர்களிடம் பேசும்?'] };
 export const nobodyYet = (reply, list, text, service, lang) => {
   if (!WHO.test(text) || !service || /\bteam\b|குழு/i.test(reply)) return reply;
   const w = V.vendorsFor(service, { from: list }); if (w.list.length || w.others.length || w.arranged) return reply;
-  return `${L3(NONE, lang)} ${reply.split(/(?<=[.!?])\s+/).filter(p => !/\b(card|quote)\b|கார்ட/i.test(p)).slice(0, 1).join(' ')}`.trim();
+  return `${L3(NONE, lang)[0]} ${reply.split(/(?<=[.!?])\s+/).filter(p => !/\?|\b(card|quote)\b|கார்ட/i.test(p)).slice(0, 1).join(' ')} ${L3(NONE, lang)[1]}`.trim();
 };
 /* the couple is told that Sivam Events & Decoration is our own team when it is suggested to them */
 const OWN = { en: 'our own team', tanglish: 'namma sondha team', ta: 'எங்கள் சொந்தக் குழு' };

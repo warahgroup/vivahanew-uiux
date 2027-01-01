@@ -164,7 +164,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const chips = (list) => { lastChips = list; $$('.qchips', chat).forEach(c => c.remove()); const c = add(el(`<div class="qchips">${list.map((x, i) => `<button class="chip" data-i="${i}">${iconLabel(x[0])}</button>`).join('')}</div>`)); c.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const x = list[+b.dataset.i]; c.remove(); lastChips = []; me(stripSym(x[0])); runFlow(typeof x[1] === 'function' ? x[1] : SCR[x[1]]); }; };
 const typeInto = async (t) => { const i = $('#inp'); i.value = ''; for (const ch of t) { i.value += ch; await sleep(reduce ? 0 : 28); } await sleep(250); i.value = ''; me(t); };
 let flows = 0;
-const runFlow = async (fn) => { const tk = ++token; flows++; T.skip = false; try { await fn(tk); if (fn !== SCR.welcome && !S.story && tk === token) { S.answers++; const asked = S.budgetAsked; if (S.name && !S.budget && !S.budgetAsked && !S.booked && (S.answers >= 2 || S.items.size)) { if (S.busyFlow) S.busyFlow = false; else await askBudget(); } if (S.budgetAsked === asked && tk === token) offerTale(); } } catch (e) { if (!(e instanceof Cancel)) console.error(e); } finally { flows--; } };
+const runFlow = async (fn) => { const tk = ++token; flows++; T.skip = false; try { await fn(tk); if (fn !== SCR.welcome && !S.story && tk === token) { S.answers++; const asked = S.budgetAsked; if (S.name && !S.budget && !S.budgetAsked && !S.asking && !S.booked && (S.answers >= 2 || S.items.size)) { if (S.busyFlow) S.busyFlow = false; else await askBudget(); } if (S.budgetAsked === asked && tk === token) offerTale(); } } catch (e) { if (!(e instanceof Cancel)) console.error(e); } finally { flows--; } };
 let lastChips = [];
 /* +1 moment: every new fact lands in My plan */
 const planCount = () => S.items.size + S.funcs.size + (S.date || S.month ? 1 : 0) + (S.hall ? 1 : 0) + (S.guests ? 1 : 0) + (S.budget ? 1 : 0) + (S.booked ? 1 : 0);
@@ -264,7 +264,7 @@ const itemName = (s, look) => look ? `${s.name} · ${look}` : s.name;
 /* price in the plan = price of one × how many. "qty" is only stored when the couple changed it; otherwise it follows the guest count */
 const addItem = (s, f = 1, look = '', pick) => { const was = S.items.get(s.id); S.items.set(s.id, { name: itemName(s, look), lo: +(s.lo * f).toFixed(3), hi: +(s.hi * f).toFixed(3), unit: s.unit || '', qty: was && was.qty, f, pick, motif: s.motif, group: s.group }); syncLearn(); plus1(s.name); };
 const qtyOf = (v) => v.unit ? (v.qty || V.unitQty(v.unit, S.guests)) : 1;
-const itemSum = (v) => { const q = qtyOf(v); return [v.lo * q, v.hi * q]; };
+const itemSum = (v) => { if (V.noPrice(v)) return [0, 0]; const q = qtyOf(v); return [v.lo * q, v.hi * q]; };
 /* plans saved before quantities existed kept "per plate" prices rounded to ₹0: take the right price from the catalogue */
 const fixItems = () => S.items.forEach((v, id) => { if (v.unit !== undefined) return; const s = V.services.find(x => x.id === id); v.unit = s ? s.unit || '' : ''; if (v.unit) { v.lo = s.lo; v.hi = s.hi; } });
 const other = (s) => isLive() ? liveAsk(`Show me something other than ${s.name}`) : (async () => { const alt = V.services.filter(x => x.group === s.group && x.id !== s.id && !x.hidden); const n = alt[Math.floor(Math.random() * alt.length)] || V.services[0]; await bot(`How about <b>${esc(n.name.toLowerCase())}</b>? ${esc(short(n.blurb))}`); C.topic(n); chips([['Something else', () => other(n)], ['See my plan', () => go(2)]]); })();
@@ -398,7 +398,7 @@ const GIC = { decor: 'stage', flowers: 'flower', photo: 'camera', beauty: 'spark
 SCR.explore = async () => { CTX = 'learn';
   await bot('Here’s everything a wedding needs. Pick one and I’ll explain it simply 💬', { ms: 500 });
   const w = add(el(`<div class="card gpick"><div class="cb">${V.groups.map((g, i) => `<button data-g="${g.id}" style="--i:${i}">${ic(GIC[g.id] || 'flower')}<b>${esc(g.name)}</b></button>`).join('')}</div></div>`));
-  w.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = V.groups.find(x => x.id === b.dataset.g); me(g.name); runFlow(isLive() ? () => liveAsk(`Explain ${g.name.toLowerCase()} for my wedding and what's trending`) : () => SCR.group(g)); };
+  w.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = V.groups.find(x => x.id === b.dataset.g); me(g.name); runFlow(isLive() ? () => liveAsk(`Explain ${g.name.toLowerCase()} and what's trending`) : () => SCR.group(g)); };
 };
 SCR.group = async (g) => { CTX = LOADS[g.id] ? g.id : 'general';
   const list = V.services.filter(x => x.group === g.id);
@@ -830,7 +830,7 @@ const renderPlan = () => {
   </div>
   ${S.booked ? `<div class="meet"><span class="ni">${ic('calendar')}</span><div><small>Your free meeting</small><b>${esc(S.booked.long || S.booked.day)}, ${esc(S.booked.time)}</b><p>${esc(S.booked.place)} · with the Vivaha team</p><div class="mbt"><button class="linkb" data-move>Change time</button><button class="linkb" data-cancel>Cancel meeting</button></div></div></div>` : ''}
   <div class="sec"><h4>Saved ideas</h4><small>${items.length || ''}</small></div>
-  ${items.length ? `<div class="pitems">${items.map(([id, v], i) => { const q = qtyOf(v), [a, b] = itemSum(v); return `<div class="pitem" style="--i:${Math.min(i, 8)}"><button class="pmain" data-edit="${id}"><i>${art(v.motif, false)}</i><span class="pt"><b>${esc(v.name)}</b><small>${esc(gname(v, id))}</small></span></button><div class="pp">${showP ? range(a, b) : 'Quote at meeting'}</div><button class="rm" data-rm="${id}" aria-label="Remove ${esc(v.name)}">${ic('close')}</button>${v.unit ? `<div class="qty"><button data-q="${id}|-1" aria-label="Fewer">−</button><b>${q.toLocaleString('en-IN')} ${esc(V.unitWord(v.unit, q))}</b><button data-q="${id}|1" aria-label="More">+</button>${showP ? `<small>${V.fmtPrice(v.lo, v.hi)} each</small>` : ''}</div>` : ''}</div>`; }).join('')}</div>
+  ${items.length ? `<div class="pitems">${items.map(([id, v], i) => { const q = qtyOf(v), [a, b] = itemSum(v); return `<div class="pitem" style="--i:${Math.min(i, 8)}"><button class="pmain" data-edit="${id}"><i>${art(v.motif, false)}</i><span class="pt"><b>${esc(v.name)}</b><small>${esc(gname(v, id))}</small></span></button><div class="pp">${V.noPrice(v) ? 'On request' : showP ? range(a, b) : 'Quote at meeting'}</div><button class="rm" data-rm="${id}" aria-label="Remove ${esc(v.name)}">${ic('close')}</button>${v.unit ? `<div class="qty"><button data-q="${id}|-1" aria-label="Fewer">−</button><b>${q.toLocaleString('en-IN')} ${esc(V.unitWord(v.unit, q))}</b><button data-q="${id}|1" aria-label="More">+</button>${showP ? `<small>${V.fmtPrice(v.lo, v.hi)} each</small>` : ''}</div>` : ''}</div>`; }).join('')}</div>
   <div class="total"><small>${showP ? 'Estimated total' : 'Your list'}</small><div class="num">${showP ? k(lo / 1000) + ' to ' + k(hi / 1000) : items.length + ' idea' + (items.length === 1 ? '' : 's')}</div>
   ${says && showP ? `<div class="bbar ${says[0]}"><div class="track"><i style="left:${lo / scale * 100}%;width:${Math.max(3, (hi - lo) / scale * 100)}%"></i><u style="left:${Math.min(100, bud.max / scale * 100)}%"></u></div><div class="bt"><span>${says[1]}</span><span>Budget ${esc(bud.label)}</span></div></div>` : `<p>${showP ? 'Usual market prices. The exact quote comes at a free meeting.' : 'Exact prices at your free meeting.'}</p>`}
   ${items.some(([, v]) => v.unit && !v.qty) && !S.guests ? `<p>Counted for ${V.GUESTS} guests. Add your guest count for a closer total.</p>` : ''}</div>` : `<div class="emptyplan"><i>${art('heart', false)}</i>Nothing saved yet. Tap “Add to plan” on anything you like and it adds up here.</div>`}
@@ -847,7 +847,7 @@ const renderPlan = () => {
 const renderSide = () => { const h = $('#pside'); if (!h || !h.offsetParent) return; const items = [...S.items], [lo, hi] = planTotal(), says = budgetSays(lo, hi), showP = V.vendor.showPrices !== false;
   h.innerHTML = `<div class="phead">${ringHTML(readiness())}<div><h3>${esc(S.name || 'Your')}${S.name ? '’s' : ''} plan</h3><small>${gdone()} of ${V.groups.length} services sorted</small></div></div>${stepCard()}
   <dl>${[['calendar', S.date ? S.date[0] + ` · ${S.days} days` : S.month ? 'Around ' + S.month : ''], ['pin', S.hall && S.hall.name], ['users', S.guests && 'About ' + guestLabel() + ' guests'], ['rupee', S.budget && S.budget.label]].filter(x => x[1]).map(([i, v]) => `<div>${ic(i)}<span>${esc(v)}</span></div>`).join('')}</dl>
-  ${items.length ? `<h4>Saved ideas</h4><ul>${items.slice(-5).reverse().map(([, v]) => `<li><span>${esc(v.name)}</span>${showP ? `<b>${range(...itemSum(v))}</b>` : ''}</li>`).join('')}</ul>${showP ? `<div class="stot"><small>Estimated total</small><b>${k(lo / 1000)} to ${k(hi / 1000)}</b>${says ? `<em class="${says[0]}">${says[1]}</em>` : ''}</div>` : ''}` : '<p class="pnote l">Ideas you save show up here with the total.</p>'}
+  ${items.length ? `<h4>Saved ideas</h4><ul>${items.slice(-5).reverse().map(([, v]) => `<li><span>${esc(v.name)}</span>${showP ? `<b>${V.noPrice(v) ? 'On request' : range(...itemSum(v))}</b>` : ''}</li>`).join('')}</ul>${showP ? `<div class="stot"><small>Estimated total</small><b>${k(lo / 1000)} to ${k(hi / 1000)}</b>${says ? `<em class="${says[0]}">${says[1]}</em>` : ''}</div>` : ''}` : '<p class="pnote l">Ideas you save show up here with the total.</p>'}
   <button class="btn ghost full" data-open>Open my plan</button>`; };
 $('#pside').onclick = e => { const s = e.target.closest('[data-step]'); if (s) return doStep(s.dataset.step); if (e.target.closest('[data-open]')) { tabHist.push(tab); go(2); } };
 addEventListener('resize', () => renderSide());
@@ -964,18 +964,19 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   if (early) await early;
   let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true, who: S.whoFor } : { lead: LV.lead, text: t, retry, askAI, who: S.whoFor } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
   clearInterval(swap); tl.remove();
-  T.skip = !!(d.waiting || d.offer || d.story || d.human || d.safety); if (d.safety && !T.hush) { T.hush = true; keepTales(); } // no cheerful story offer after these, and none at all after a serious message
+  S.asking = !!d.asking; T.skip = !!(d.asking || d.wants || d.waiting || d.offer || d.story || d.human || d.safety); if (d.safety && !T.hush) { T.hush = true; keepTales(); } // no cheerful story offer after these, and none at all after a serious message
   if (d.waiting) { startPoll(); if (d.lang) S.lang = d.lang; if (LV.told) { ev('Sent to the Vivaha team ✓'); } else { LV.told = 1; await bot(tx('team'), { ms: 300 }); } chips([[tx('ask'), () => liveAsk(t, true, true)], [tx('wait'), async () => {}]]); return; }
   if (!d.reply && !(d.services || []).length) return missed(t, d.error, retry);
   if (!S.whisper) startPoll();
   if (d.lang) S.lang = d.lang;
   learnFacts(d.facts || {});
-  if (d.reply && d.reply.trim()) await bot(esc(d.reply.trim()).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
+  const own = (d.reply || '').trim(), low = d.ask && own.endsWith(d.ask) && own !== d.ask && (d.services || []).length ? d.ask : '', said = low ? own.slice(0, -low.length).trim() : own; // their photos first, then the question right above its answers
+  if (said) await bot(esc(said).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
   if (d.human) return chips([[tx('person'), 'person'], [tx('plan'), () => go(2)]]); // how Vivaha earns: the owner answers that
   if (d.story) { C.story(); if (!await goOn()) chips([[tx('plan'), () => go(2)]]); return; }
   if (d.safety) return; // a serious message: no cards, no buttons
   const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean).slice(0, ['where', 'book', 'cost'].includes(d.intent) ? 4 : 1);
-  if (d.menus) C.menus(d.menus); else if (svcs.length) C.svc(svcs);
+  if (d.menus) C.menus(d.menus); else if (svcs.length && !d.wants) C.svc(svcs); // after all the decoration answers, the summary stands alone
   if (d.request) { keepReq(d.request); C.request(); }
   else if (svcs.length && d.intent === 'where') C.who(svcs[0]);
   const fns = svcs.length ? [] : (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean).slice(0, 1);
@@ -987,9 +988,11 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   const one = svcs.length === 1 ? svcs[0] : null, askFor = d.quote ? svcs[0] : one;
   /* photos and talk first: the quotation button leads only when they ask the price or who is better, and waits at the end once they stay with one service */
   const talked = one ? ((S.talk = S.talk || {})[one.id] = (S.talk[one.id] || 0) + 1) : 0;
-  const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '')]] : [];
+  const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '', d.wants || '')]] : [];
   const extra = d.request && one && hasWho(one) ? [[tx('who'), async () => { S.busyFlow = true; C.who(one); }]] : d.quote ? sendQ : [];
   const next = (d.offer ? [[tx('storyYes'), () => liveAsk(tx('storyYes'))]] : []).concat((d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)]));
+  if (low) await bot(esc(low), { ms: 400 });
+  if (d.asking && !d.quote) return chips(next); // one easy question: only its answers
   chips(extra.concat(next).slice(0, !d.quote && sendQ.length ? 3 : 4).concat(d.quote ? [] : sendQ));
 };
 /* when the AI can't answer: offline -> send when back; too fast -> wait a minute; else one "Try again", then the built-in answer */

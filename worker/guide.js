@@ -24,6 +24,7 @@ const GENERAL = [
 ];
 /* the owner's facts come first, then the saving tips (worker/savings.js) */
 const TIPS = [...OWNER, ...GENERAL, ...SAVINGS], bareTip = (t) => t.replace(/^[^:]{3,16}: /, ''), told = (t, before) => [t.en, t.tanglish, t.ta].some(x => before.toLowerCase().includes(bareTip(x).toLowerCase()));
+export const tipText = (id, lang) => L3(TIPS.find(t => t.id === id), lang);
 /* "how can we save on this?", "any loophole?", "wholesale market?": three tips at once, and three more when they ask again. No AI needed */
 const SAVE = /\b(sav(e|ing)s? (money|cost|on)|save (some|a (bit|little))|cheap(er|est)? (way|option|method)s?|how .{0,40}cheap\w*|reduce|cut (the )?(cost|bill|budget)|low(er)? (the )?(cost|price|budget)|keep .{0,25}\b(cost|bill)s? (low|down)|loop ?holes?|tricks?|wholesale|bulk market|more ways to save|micham|selavu kammi|kammi (panna|aaga|budget|rate|selavu)|kuraikk?a\w*)\b|செலவை? (குறை|கம்மி)|குறைக்க|மிச்ச|மொத்த (விலை|மார்க்கெட்|விற்பனை)|லூப் ?ஹோல்|கம்மி/i;
 const HEAD = { en: 'Yes, there are a few honest ways to bring the cost down:', tanglish: 'Aama, selavu kuraikka sila nalla vazhi irukku:', ta: 'ஆம், செலவைக் குறைக்கச் சில நல்ல வழிகள் இருக்கின்றன:' };
@@ -37,14 +38,14 @@ export const saveTips = (text, before, group, lang, n = 3) => { if (!SAVE.test(t
 const FIRST = /\bbook\w*\b.{0,20}\bfirst\b|\bfirst\b.{0,12}\bbook|(mudhalla|mudhal la|first|முதலில்|முதல்ல).{0,25}(book|புக்)|(book|புக்).{0,20}(mudhalla|முதலில்|முதல்ல)/i;
 export const firstBook = (text, lang) => FIRST.test(text) && /\b(what|which|edhu|edha|enna|endha)\b|எதை|எது|என்ன/i.test(text) ? bareTip(L3(GENERAL.find(t => t.id === 'first'), lang)).replace(/^\p{Ll}/u, c => c.toUpperCase()) : '';
 /* one fact at a time, each only once in a chat: when they touch on it, when they ask the price, or once they have stayed with the subject */
-export const pickTip = (text, before, group, lang, { price = false, turns = 0, who = false, last = '' } = {}) => {
-  const left = TIPS.filter(t => (t.group.test(group || '') || GENERAL.includes(t)) && !told(t, before) && !(who && SAVINGS.includes(t) && !/\\bwho\\b/.test(t.hint.source))), t = left.find(t => t.hint.test(text)) || (price || (turns > 1 && !who && !/Good to know: |Oru vishayam: |ஒரு தகவல்: /.test(last)) ? left.find(t => t.cost && t.group.test(group || '')) : null);
+export const pickTip = (text, before, group, lang, { price = false, turns = 0, who = false, last = '', oneDay = false } = {}) => {
+  const left = TIPS.filter(t => (t.group.test(group || '') || GENERAL.includes(t)) && !told(t, before) && !(oneDay && ['days', 'samebase'].includes(t.id)) && !(who && SAVINGS.includes(t) && !/\\bwho\\b/.test(t.hint.source))), t = left.find(t => t.hint.test(text)) || (price || ((turns > 1 || group === 'food') && !who && !/Good to know: |Oru vishayam: |ஒரு தகவல்: /.test(last)) ? left.find(t => t.cost && t.group.test(group || '')) : null);
   return t ? L3(t, lang) : '';
 };
 
 /* the app asks the date first and the budget on a card; the guest count, and a date that was not fixed then, are asked here early on */
 const has = { date: (l) => l.wedding_date || /month/.test(String(l.profile || '')), guests: (l) => l.guests };
-export const askEarly = (lead, turns, before, lang) => { if (![2, 3, 4, 5].includes(turns)) return '';
+export const askEarly = (lead, turns, before, lang) => { if (turns < 2 || turns > 10) return '';
   const s = ['guests', 'date'].filter(id => !has[id](lead)).map(V.step).find(s => !Object.values(s.q).some(q => before.includes(q))); return s ? L3(s.q, lang) : ''; };
 /* the questions the AI may end with; what they already told us or talked about is left out */
 export const nextFor = (group, said, lead = {}) => V.nextSteps(group, said).filter(s => !(s.id === 'guests' && lead.guests));
