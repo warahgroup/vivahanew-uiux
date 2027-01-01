@@ -1,0 +1,37 @@
+name: Deploy countdown page (vivahaveedu.org)
+
+on:
+  push:
+    branches: [main, claude/project-thread-ramdi5]
+    paths: ['veedu/**', '.github/workflows/veedu.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: veedu-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install -g wrangler@4
+      - run: wrangler deploy
+        working-directory: veedu
+      - name: Smoke test
+        run: |
+          sleep 8
+          curl -sL -o /dev/null -w "vivahaveedu.org %{http_code}\n" https://vivahaveedu.org/
+          curl -sL -o /dev/null -w "www %{http_code}\n" https://www.vivahaveedu.org/
+          curl -s -o /dev/null -w "http redirect %{http_code} %{redirect_url}\n" http://vivahaveedu.org/
+          curl -s -o /dev/null -w "old address %{http_code}\n" https://vivaha-veedu.warahgroup.workers.dev/
