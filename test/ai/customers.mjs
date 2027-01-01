@@ -125,6 +125,13 @@ export const customers = [
     ['Which flowers are good for February?', 'teaches, then offers the wedding day story'],
     ['Yes tell me', 'the story, times are a guess'],
     ['Do you take commission from vendors?', 'sent to a person, nothing denied']] },
+  { id: 'decor', who: 'Decoration, one easy question at a time (mixed)', lang: 'mixed', turns: [
+    ['Show me stage decoration ideas', 'photos, asks which function, no AI'],
+    ['its for our engagement', 'asks about the thambalam plates, nothing about manavarai'],
+    ['Yes, decorate the plates', 'plate facts, then the entrance'],
+    ['What colour goes with a green saree?', 'answers the colour, then the next question once'],
+    ['How much will it cost?', 'quotation request'],
+    ['Kelvi podhum', 'stops asking']] },
   { id: 'save', who: 'Saving money and a new mahal (mixed)', lang: 'mixed', turns: [
     ['Photography la edhavadhu loophole irukka, kasu kammi panna?', 'three saving tips, no AI call'],
     ['Wedding is at Sree Devi Mahal', 'asks if it is in Thanjavur district'],

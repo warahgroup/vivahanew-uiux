@@ -164,7 +164,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const chips = (list) => { lastChips = list; $$('.qchips', chat).forEach(c => c.remove()); const c = add(el(`<div class="qchips">${list.map((x, i) => `<button class="chip" data-i="${i}">${iconLabel(x[0])}</button>`).join('')}</div>`)); c.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const x = list[+b.dataset.i]; c.remove(); lastChips = []; me(stripSym(x[0])); runFlow(typeof x[1] === 'function' ? x[1] : SCR[x[1]]); }; };
 const typeInto = async (t) => { const i = $('#inp'); i.value = ''; for (const ch of t) { i.value += ch; await sleep(reduce ? 0 : 28); } await sleep(250); i.value = ''; me(t); };
 let flows = 0;
-const runFlow = async (fn) => { const tk = ++token; flows++; T.skip = false; try { await fn(tk); if (fn !== SCR.welcome && !S.story && tk === token) { S.answers++; const asked = S.budgetAsked; if (S.name && !S.budget && !S.budgetAsked && !S.booked && (S.answers >= 2 || S.items.size)) { if (S.busyFlow) S.busyFlow = false; else await askBudget(); } if (S.budgetAsked === asked && tk === token) offerTale(); } } catch (e) { if (!(e instanceof Cancel)) console.error(e); } finally { flows--; } };
+const runFlow = async (fn) => { const tk = ++token; flows++; T.skip = false; try { await fn(tk); if (fn !== SCR.welcome && !S.story && tk === token) { S.answers++; const asked = S.budgetAsked; if (S.name && !S.budget && !S.budgetAsked && !S.asking && !S.booked && (S.answers >= 2 || S.items.size)) { if (S.busyFlow) S.busyFlow = false; else await askBudget(); } if (S.budgetAsked === asked && tk === token) offerTale(); } } catch (e) { if (!(e instanceof Cancel)) console.error(e); } finally { flows--; } };
 let lastChips = [];
 /* +1 moment: every new fact lands in My plan */
 const planCount = () => S.items.size + S.funcs.size + (S.date || S.month ? 1 : 0) + (S.hall ? 1 : 0) + (S.guests ? 1 : 0) + (S.budget ? 1 : 0) + (S.booked ? 1 : 0);
@@ -398,7 +398,7 @@ const GIC = { decor: 'stage', flowers: 'flower', photo: 'camera', beauty: 'spark
 SCR.explore = async () => { CTX = 'learn';
   await bot('Here’s everything a wedding needs. Pick one and I’ll explain it simply 💬', { ms: 500 });
   const w = add(el(`<div class="card gpick"><div class="cb">${V.groups.map((g, i) => `<button data-g="${g.id}" style="--i:${i}">${ic(GIC[g.id] || 'flower')}<b>${esc(g.name)}</b></button>`).join('')}</div></div>`));
-  w.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = V.groups.find(x => x.id === b.dataset.g); me(g.name); runFlow(isLive() ? () => liveAsk(`Explain ${g.name.toLowerCase()} for my wedding and what's trending`) : () => SCR.group(g)); };
+  w.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = V.groups.find(x => x.id === b.dataset.g); me(g.name); runFlow(isLive() ? () => liveAsk(`Explain ${g.name.toLowerCase()} and what's trending`) : () => SCR.group(g)); };
 };
 SCR.group = async (g) => { CTX = LOADS[g.id] ? g.id : 'general';
   const list = V.services.filter(x => x.group === g.id);
@@ -964,7 +964,7 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   if (early) await early;
   let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true, who: S.whoFor } : { lead: LV.lead, text: t, retry, askAI, who: S.whoFor } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
   clearInterval(swap); tl.remove();
-  T.skip = !!(d.waiting || d.offer || d.story || d.human || d.safety); if (d.safety && !T.hush) { T.hush = true; keepTales(); } // no cheerful story offer after these, and none at all after a serious message
+  S.asking = !!d.asking; T.skip = !!(d.asking || d.waiting || d.offer || d.story || d.human || d.safety); if (d.safety && !T.hush) { T.hush = true; keepTales(); } // no cheerful story offer after these, and none at all after a serious message
   if (d.waiting) { startPoll(); if (d.lang) S.lang = d.lang; if (LV.told) { ev('Sent to the Vivaha team ✓'); } else { LV.told = 1; await bot(tx('team'), { ms: 300 }); } chips([[tx('ask'), () => liveAsk(t, true, true)], [tx('wait'), async () => {}]]); return; }
   if (!d.reply && !(d.services || []).length) return missed(t, d.error, retry);
   if (!S.whisper) startPoll();
@@ -987,9 +987,10 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   const one = svcs.length === 1 ? svcs[0] : null, askFor = d.quote ? svcs[0] : one;
   /* photos and talk first: the quotation button leads only when they ask the price or who is better, and waits at the end once they stay with one service */
   const talked = one ? ((S.talk = S.talk || {})[one.id] = (S.talk[one.id] || 0) + 1) : 0;
-  const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '')]] : [];
+  const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '', d.wants || '')]] : [];
   const extra = d.request && one && hasWho(one) ? [[tx('who'), async () => { S.busyFlow = true; C.who(one); }]] : d.quote ? sendQ : [];
   const next = (d.offer ? [[tx('storyYes'), () => liveAsk(tx('storyYes'))]] : []).concat((d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)]));
+  if (d.asking && !d.quote) return chips(next); // one easy question: only its answers
   chips(extra.concat(next).slice(0, !d.quote && sendQ.length ? 3 : 4).concat(d.quote ? [] : sendQ));
 };
 /* when the AI can't answer: offline -> send when back; too fast -> wait a minute; else one "Try again", then the built-in answer */

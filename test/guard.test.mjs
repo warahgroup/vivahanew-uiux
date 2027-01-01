@@ -5,6 +5,7 @@ import { safety, cleanReply, cleanChips, cleanFacts, cleanMemory, mergeFacts } f
 import { detectLang, wrongLang } from '../worker/lang.js';
 import { addRequest, askWhere, asksWho, namesOf, nonVeg, cleanRequest, fairAnswer, fitReply, fullNames, nameIds, nobodyYet, ownTeam, photoWish, rightService, whoAnswer, loadVendors, vendorBrief, vendorFocus } from '../worker/vendors.js';
 import { tamilChips } from '../worker/chips.js';
+import { decorAsk, decorTap, decorOpen, decorFn, tapLang } from '../worker/decor.js';
 import { firstBook, askEarly, saveTips, askHuman, offerStory, tellStory, pickTip, nextFor, splitAsk } from '../worker/guide.js';
 import { pickMenus } from '../worker/menus.js';
 import { newMahal, askDistrict, askMahal, hallNamed, mahalBrief, placed, trueCount } from '../worker/mahals.js';
@@ -302,6 +303,16 @@ test('a mahal we do not have: added in Thanjavur district, politely refused outs
   assert.equal(m('yes', { last: 'Do you like roses?', hall: 'KRP Mahal' }), null);
 });
 
+test('decoration: which function first, then one easy question at a time', () => {
+  const talk = (lang, start, pick) => { const theirs = [], all = [], ids = []; let text = start, last = ''; for (let i = 0; i < 9; i++) { theirs.push(text); all.push(text); const next = decorAsk({ text, theirs, all: all.join(' '), last, group: '', lang }), t = decorTap({ text, theirs, next, lang }); if (i && tapLang(text) !== lang) ids.push('lang!'); if (!next) return { ids, t }; ids.push(next.id); last = `${t?.reply || ''} ${next.q}`; all.push(last); text = next.chips[pick[i] ?? 0]; } };
+  for (const lang of ['en', 'tanglish', 'ta']) { const start = { en: 'Show me stage decoration', tanglish: 'stage decoration venum', ta: 'மேடை அலங்காரம்' }[lang];
+    assert.deepEqual(talk(lang, start, [1]).ids, ['fn', 'arch', 'manavarai', 'days', 'flowers']); assert.deepEqual(talk(lang, start, [0]).ids, ['fn', 'plates', 'arch', 'style', 'flowers']); assert.deepEqual(talk(lang, start, [2]).ids, ['fn', 'arch', 'style', 'flowers']);
+    const end = talk(lang, start, [1, 0, 0, 1, 2]); assert.ok(end.t.done); assert.equal(end.t.wants, 'wedding, grand entrance, manavarai decoration, different decoration each day, mix of real and artificial flowers'); assert.equal(talk(lang, start, [1, 3]).ids.length, 2); }
+  assert.equal(talk('en', 'reception stage ideas', []).ids[0], 'arch'); assert.equal(talk('en', 'stage decoration for haldi', []).ids.length, 0); assert.equal(decorFn(['decoration', 'our wedding is at Raj Mahal']), ''); assert.equal(decorFn(['Engagement', 'Yes, manavarai too']), 'engagement');
+  assert.ok(decorOpen('Show me stage decoration', { id: 'fn', q: 'x' }, 'en')); assert.equal(decorOpen('What colour stage is good?', { id: 'fn', q: 'x' }, 'en'), null); assert.equal(decorOpen('stage price', { id: 'fn', q: 'x' }, 'en'), null);
+  const q = { text: 'nice', theirs: ['entrance arch for the wedding decoration', 'nice'], all: '', last: 'Which function is this decoration for?', group: '', lang: 'en' }; assert.equal(decorAsk(q).q, 'Should the entrance be simple or grand?'); assert.equal(decorAsk({ ...q, all: 'Should the entrance be simple or grand?' }).id, 'manavarai'); assert.equal(decorAsk({ ...q, group: 'food' }), null); // never twice, and not while they talk about food
+});
+
 test('service codes never show', () => { assert.deepEqual(cleanChips(['Photo‑0 candid shots', 'Dosa counter'], 'en'), ['Candid shots', 'Dosa counter']); const s = [{ id: 'food-0', name: 'Banana leaf' }]; assert.equal(nameIds('Fewer dishes cost less. food‑0', s), 'Fewer dishes cost less.'); assert.equal(nameIds('Try food‑0 now.', s), 'Try Banana leaf now.'); });
 
 test('ways to save, three at a time, and the early questions', () => {
@@ -317,7 +328,7 @@ test('teach first through the whole server', async (t) => {
   const closed = () => assert.match(sent, /They have NOT asked who does this/), open = () => assert.match(sent, /You may name only the vendors listed/);
 
   next = { reply: 'A stage can be floral, traditional or pastel. Sivam Events & Decoration can do it.', services: ['decor-0'], chips: ['Pastel stage'], request: { service: 'decor-0', vendor: 'Sivam Events & Decoration', wants: 'stage' } };
-  let a = await ask('Show me stage decoration', 'teach-1'); closed(); assert.equal(main(a.reply), 'A stage can be floral, traditional or pastel.'); assert.equal(a.request, undefined); assert.equal(a.quote, undefined);
+  let a = await ask('Which stage decoration is trending?', 'teach-1'); closed(); assert.equal(main(a.reply), 'A stage can be floral, traditional or pastel.'); assert.equal(a.request, undefined); assert.equal(a.quote, undefined);
   next = { reply: 'It depends on size and flowers.', services: ['decor-0'], intent: 'cost', request: none };
   a = await ask('How much does it cost?', 'teach-1'); closed(); assert.match(a.reply, /^It depends on size and flowers\. .*Send a quotation request, and the Vivaha team/); assert.equal(a.quote, true); assert.equal(a.request, undefined);
   a = await ask('Which decorator is the best?', 'teach-1'); assert.match(a.reply, /Send a quotation request/); assert.doesNotMatch(a.reply, namesOf(V.defaultVendors)); assert.equal(a.quote, true);
@@ -335,7 +346,7 @@ test('teach first through the whole server', async (t) => {
   await ask('is there a cheaper one', 'teach-4', { who: 'decor' }); open(); await ask('is there a cheaper one', 'teach-5', { who: 'nonsense' }); closed(); // they opened "Who can do this" on the card
 
   next = { reply: 'It depends on size. Do you like roses?', services: ['decor-0'], request: none }; a = await ask('stage price?', 'teach-7');
-  assert.match(a.reply, /^It depends on size\. Good to know: .*₹10,000 to ₹25,000\. Send a quotation request.*Do you like roses\?$/); // our lines come before their question
+  assert.match(a.reply, /^It depends on size\. Good to know: .*₹10,000 to ₹25,000\. Send a quotation request.*Which function is this decoration for\?$/); assert.deepEqual(a.chips.slice(0, 2), ['Engagement', 'Wedding']); // our lines come before the question
   a = await ask('Do you take a commission?', 'teach-7'); assert.equal(a.human, true); assert.match(a.reply, /Chat with a person/); assert.equal((await app.lead('teach-7')).status, 'needs');
 
   const admin = (p, b, m) => app.call('/admin' + p, b, m, { 'x-admin-key': 'test-key' });
@@ -343,6 +354,10 @@ test('teach first through the whole server', async (t) => {
   a = await ask('yes', 'teach-8'); assert.match(a.reply, /^Thank you, I’ll add Sree Devi Mahal to our mahal list\..*\?/); assert.deepEqual((await admin('/new-mahals')).mahals.map(h => h.name), ['Sree Devi Mahal']); assert.equal((await app.lead('teach-8')).hall, 'Sree Devi Mahal'); assert.equal((await app.call('/new-mahals')).status, 404);
   await ask('Kalyanam Sree Valli Mahal la nadakkudhu', 'teach-10'); assert.match((await ask('yes', 'teach-10')).reply, /^Nandri, Sree Valli Mahal/); await admin('/new-mahals', { names: ['Sree Valli Mahal'] }, 'DELETE');
   assert.doesNotMatch(JSON.stringify(await app.call('/catalogue')), /Sree Devi/); await admin('/new-mahals', { names: ['Sree Devi Mahal'] }, 'DELETE'); assert.equal((await admin('/new-mahals')).mahals.length, 0);
+  const quiet = sent; a = await ask('Show me stage decoration', 'deco-1'); assert.equal(sent, quiet); assert.deepEqual(a.services, ['decor-0']); assert.match(a.reply, /Which function is this decoration for\?$/); assert.equal(a.chips.length, 4); assert.equal(a.asking, true);
+  for (const [say, want] of [['Wedding', /entrance/], ['Grand entrance', /manavarai/], ['Yes, manavarai too', /two different/], ['Two different decorations', /₹10,000 to ₹25,000\. Would you like real/]]) { a = await ask(say, 'deco-1'); assert.match(a.reply, want); assert.equal(a.quote, undefined); }
+  a = await ask('Artificial flowers', 'deco-1'); assert.equal(sent, quiet); assert.match(a.reply, /So your decoration is: grand entrance, manavarai, two different decorations, artificial flowers\..*quotation request.*guests are you expecting\?$/); assert.equal(a.quote, true); assert.equal(a.asking, undefined); assert.match(a.wants, /^wedding, grand entrance/);
+  await new Promise(r => setTimeout(r, 20)); assert.match((await app.lead('deco-1')).facts, /grand entrance/);
   const calls = sent; a = await ask('how can we save on catering?', 'teach-9'); assert.equal(a.reply.split('•').length, 4); assert.equal(a.chips[0], 'More ways to save'); assert.equal(sent, calls); // no AI call
 });
 
