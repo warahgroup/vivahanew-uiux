@@ -7,7 +7,7 @@ import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vend
 import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
 import { photoAsk, photoOpen, photoTap, photoLang } from './photo.js';
-import { foodAsk, talkTap, talkOpen, talkBrief, talkLang, isCake, notHappy, isGarland, headsSaid, suggestAsk, suggestTalk, suggestLang, wantsName } from './talks.js';
+import { foodAsk, talkTap, talkOpen, talkBrief, talkLang, isCake, notHappy, isGarland, headsSaid, suggestAsk, suggestTalk, suggestLang, wantsName, askedIn } from './talks.js';
 import { decorAsk, decorTap, decorOpen, decorFn, needsBrief, alsoNeeds, tapLang } from './decor.js';
 import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, firstBook, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
 import { hints } from './know.js';
@@ -322,7 +322,9 @@ const chat = async (req, env, ctx) => {
     await addMsg(env, lead.id, 'couple', text);
     await env.DB.prepare('UPDATE leads SET last_text=?, unread=unread+1, lang=?, price_asks=price_asks+?, updated_at=? WHERE id=?').bind(clip(text, 200), lang, asksPrice, now(), lead.id).run();
   }
-  const typed = typedPhone(lead, text); if (typed && !wantsName((await env.DB.prepare("SELECT text FROM messages WHERE lead_id=? AND role IN ('ai','team') ORDER BY id DESC LIMIT 1").bind(lead.id).first())?.text || '')) { await env.DB.prepare('UPDATE leads SET phone=? WHERE id=?').bind(typed, lead.id).run(); lead.phone = typed; }
+  const lastOurs = (await env.DB.prepare("SELECT text FROM messages WHERE lead_id=? AND role IN ('ai','team') ORDER BY id DESC LIMIT 1").bind(lead.id).first())?.text || '', naming = wantsName(lastOurs); // the answer is a vendor's name: it shows no language, and a number in it is not the couple's own
+  if (naming && lang === 'en' && !tapped && askedIn(lastOurs)) lang = askedIn(lastOurs);
+  const typed = typedPhone(lead, text); if (typed && !naming) { await env.DB.prepare('UPDATE leads SET phone=? WHERE id=?').bind(typed, lead.id).run(); lead.phone = typed; }
   if (!lead.ai && !b.askAI && !safety(text, lang)) return J({ reply: null, waiting: true, lang }); // owner has taken over; askAI = the couple tapped “Ask Vivaha AI meanwhile”
   const rows = (await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 12").bind(lead.id).all()).results.reverse();
   let out;

@@ -69,7 +69,7 @@ export const talkOpen = ({ text, all, next, who, price, lang }) => {
   if (next && next.id === 'kind' && FOOD.test(text) && !who && !price && short(text)) return { reply: L3(LINE.food, lang), ask: next, services: ['food-0'], menus: true };
   return null; };
 /* what the AI must know when it answers a closer question on these */
-export const talkBrief = (text) => [CAKE.test(text) && 'WEDDING CAKE: home-made, with egg or eggless. The Vivaha team talks to the baker and places the order. Name no baker and no price, and do not say where the baker is from.', GARLAND.test(text) && 'GARLANDS: any design can be made from the couple’s own photo. Our own garland photos are on the card. If they want another design, they send its photo to the Vivaha team on WhatsApp, and the team gives the quotation.'].filter(Boolean).join('\n');
+export const talkBrief = (text) => [CAKE.test(text) && 'WEDDING CAKE: home-made, with egg or eggless. The Vivaha team talks to the baker and places the order. Name no baker and no price, and do not say where the baker is from. For a flavour, size or design, give one idea and say the team will check it with the baker; do not promise it.', GARLAND.test(text) && 'GARLANDS: any design can be made from the couple’s own photo. Our own garland photos are on the card. If they want another design, they send its photo to the Vivaha team on WhatsApp, and the team gives the quotation.'].filter(Boolean).join('\n');
 export const isCake = (text) => CAKE.test(text);
 /* not happy with what they see, in any service: the Vivaha team helps, and that help is free (the help, never the service itself) */
 const UNHAPPY = /\b(not (satisfied|happy|impressed)|(don'?t|do not|didn'?t|did not) like (this|these|that|those|any|it|them|the (photos?|designs?|menus?|models?))\b|none of (these|them|this)|not (what|like what) (i|we) (want|expect)\w*|(nothing|not) (good|nice) here|satisf\w* (illa|aagala|aagal)|(idhu|idhellam|edhuvum|edhuvume|onnum|onnume|design|designs|photos?|models?)\s+(enaku\s+|engaluku\s+|namaku\s+)?(pudi|pidi)k+(ala|kala|alai|kalai|alla)\w*)|^\s*(enaku |engaluku )?(pudi|pidi)k+(ala|alai)\s*[.!]*$|திருப்தி\S* (இல்ல|ஆக)|(இது|இவை|எதுவும்|எதுவுமே|டிசைன்|போட்டோ|ஒன்னும்)\S*\s+(எனக்கு\s+|எங்களுக்கு\s+)?பிடிக்க(ல|வில்லை)|^\s*(எனக்கு |எங்களுக்கு )?பிடிக்க(ல|லை|வில்லை)\s*[.!]*$/i;
@@ -91,6 +91,7 @@ const V = globalThis.V, nobody = (id, list) => { const w = V.vendorsFor(id, { fr
 const svcNamed = (text) => (SVC.find(([, re]) => re.test(text)) || [])[0] || '';
 /* our last message asked them for a name: a number in this answer is the vendor's, not their own */
 export const wantsName = (last) => LANGS.some(l => String(last).includes(SUGGEST[l]) || String(last).includes(TELL[l]));
+export const askedIn = (last) => LANGS.find(l => String(last).includes(SUGGEST[l]) || String(last).includes(TELL[l])) || '';
 export const suggestLang = (text) => LANGS.find(l => YES_NO.some(o => clean(o[l]) === clean(text))) || '';
 /* asked once, in the first talk about it */
 export const suggestAsk = ({ text, all, group, list, liked = '', lang }) => { const id = svcNamed(text) || (group === 'beauty' ? 'beauty-0' : ''); if (!id.startsWith('beauty-') || !nobody(id, list) || LANGS.some(l => all.includes(SUGGEST[l])) || /suggested vendor/i.test(liked)) return null;

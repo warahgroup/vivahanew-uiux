@@ -416,6 +416,7 @@ test('catering, garlands, cake, and someone who is not happy with what they see'
     await new Promise(r => setTimeout(r, 20)); const ml = await app.lead('makeup-1'); assert.equal(ml.phone || '', ''); assert.match(ml.facts, /suggested vendor: Meena/);
     for (const t of ['Talk to a real person', 'Functions pathi sollunga', 'ஒருவரிடம் பேசணும்', 'stage decoration']) assert.equal(suggestTalk({ text: t, last: 'Lovely, please tell me their name and place 🌸', prev: 'makeup', who: false, list: [], lang: 'en' }), null, t);
     a = await say('makeup-2', 'mehendi artist yaaru irukaanga?'); assert.match(a.reply, /namma list la innum yaarum illa/); a = await say('makeup-2', 'Illa, yaaraiyum theriyadhu'); assert.match(a.reply, /thedi solluvaanga/); assert.equal(a.services[0], 'beauty-5');
+    a = await say('makeup-5', 'makeup ku yaaru irukaanga?'); a = await say('makeup-5', 'Meena Beauty Parlour, Kumbakonam'); assert.match(a.reply, /^Nandri, Meena/); for (const t of ['yaaru best caterer?', 'idhu enaku pidikala']) assert.equal(detectLang(t), 'tanglish', t);
     a = await say('makeup-3', 'who draws the kolam?'); assert.match(a.reply, /suggest someone/); assert.equal(calls, 0);
     a = await say('makeup-4', 'Tell me about bridal makeup'); assert.match(a.reply, /^AI words\..*Can you suggest someone/); assert.equal(a.asking, true); a = await say('makeup-4', 'which makeup lasts long'); assert.doesNotMatch(a.reply, /suggest someone/);
     a = await say('sad-other1', 'I don’t like artificial flowers'); assert.doesNotMatch(a.reply, /completely free/);
