@@ -964,18 +964,19 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   if (early) await early;
   let d; if (!navigator.onLine) d = { error: 'offline' }; else try { d = await API.call('/chat', { method: 'POST', body: S.whisper ? { text: t, whisper: true, who: S.whoFor } : { lead: LV.lead, text: t, retry, askAI, who: S.whoFor } }); } catch (e) { d = { error: e.status === 429 ? 'slow' : !navigator.onLine ? 'offline' : 'net' }; }
   clearInterval(swap); tl.remove();
-  S.asking = !!d.asking; T.skip = !!(d.asking || d.waiting || d.offer || d.story || d.human || d.safety); if (d.safety && !T.hush) { T.hush = true; keepTales(); } // no cheerful story offer after these, and none at all after a serious message
+  S.asking = !!d.asking; T.skip = !!(d.asking || d.wants || d.waiting || d.offer || d.story || d.human || d.safety); if (d.safety && !T.hush) { T.hush = true; keepTales(); } // no cheerful story offer after these, and none at all after a serious message
   if (d.waiting) { startPoll(); if (d.lang) S.lang = d.lang; if (LV.told) { ev('Sent to the Vivaha team ✓'); } else { LV.told = 1; await bot(tx('team'), { ms: 300 }); } chips([[tx('ask'), () => liveAsk(t, true, true)], [tx('wait'), async () => {}]]); return; }
   if (!d.reply && !(d.services || []).length) return missed(t, d.error, retry);
   if (!S.whisper) startPoll();
   if (d.lang) S.lang = d.lang;
   learnFacts(d.facts || {});
-  if (d.reply && d.reply.trim()) await bot(esc(d.reply.trim()).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
+  const own = (d.reply || '').trim(), low = d.ask && own.endsWith(d.ask) && own !== d.ask && (d.services || []).length ? d.ask : '', said = low ? own.slice(0, -low.length).trim() : own; // their photos first, then the question right above its answers
+  if (said) await bot(esc(said).replace(/\n/g, '<br>'), { ms: 250, id: d.safety ? 0 : d.id });
   if (d.human) return chips([[tx('person'), 'person'], [tx('plan'), () => go(2)]]); // how Vivaha earns: the owner answers that
   if (d.story) { C.story(); if (!await goOn()) chips([[tx('plan'), () => go(2)]]); return; }
   if (d.safety) return; // a serious message: no cards, no buttons
   const svcs = (d.services || []).map(id => V.services.find(s => s.id === id)).filter(Boolean).slice(0, ['where', 'book', 'cost'].includes(d.intent) ? 4 : 1);
-  if (d.menus) C.menus(d.menus); else if (svcs.length) C.svc(svcs);
+  if (d.menus) C.menus(d.menus); else if (svcs.length && !d.wants) C.svc(svcs); // after all the decoration answers, the summary stands alone
   if (d.request) { keepReq(d.request); C.request(); }
   else if (svcs.length && d.intent === 'where') C.who(svcs[0]);
   const fns = svcs.length ? [] : (d.functions || []).map(id => V.functions.find(f => f.id === id)).filter(Boolean).slice(0, 1);
@@ -990,6 +991,7 @@ const liveAsk = async (t, retry = false, askAI = false) => {
   const sendQ = askFor && !d.request && (d.quote || talked > 1) ? [[tx('sendq'), () => SCR.askVendor(askFor, '', d.wants || '')]] : [];
   const extra = d.request && one && hasWho(one) ? [[tx('who'), async () => { S.busyFlow = true; C.who(one); }]] : d.quote ? sendQ : [];
   const next = (d.offer ? [[tx('storyYes'), () => liveAsk(tx('storyYes'))]] : []).concat((d.chips || []).filter(Boolean).map(c => [c, () => liveAsk(c)]));
+  if (low) await bot(esc(low), { ms: 400 });
   if (d.asking && !d.quote) return chips(next); // one easy question: only its answers
   chips(extra.concat(next).slice(0, !d.quote && sendQ.length ? 3 : 4).concat(d.quote ? [] : sendQ));
 };

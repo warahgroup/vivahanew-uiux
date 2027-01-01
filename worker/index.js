@@ -249,8 +249,8 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   /* decoration: a few easy questions after the photos, one at a time (decor.js) */
   const kf = parse(lead.facts, {}), deco = lead.id && !asksWho(list, text) ? decorAsk({ text, theirs, all, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', group: now3[0] || '', liked: [...(kf.likes || []), ...(kf.avoid || []).map(a => 'no ' + a)].join(', '), lang }) : null;
   const tapIn = lead.id ? decorTap({ text, theirs, next: deco, lang }) : null; if (deco) early = deco.q;
-  if (tapIn) return plainOut({ reply: tapIn.done || !deco ? keepGoing(tapIn.reply, early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, quote: !!tapIn.done, wants: tapIn.wants });
-  const opens = decorOpen(text, deco, lang); if (opens) return plainOut({ ...opens, chips: deco.chips, asking: true });
+  if (tapIn) return plainOut({ reply: tapIn.done || !deco ? keepGoing(tapIn.reply, early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, ask: deco?.q, quote: !!tapIn.done, wants: tapIn.wants });
+  const opens = decorOpen(text, deco, lang); if (opens) return plainOut({ ...opens, chips: deco.chips, asking: true, ask: deco.q });
   const group = now3[0] || vf[0] || '', saving = saveTips(text, all, now3[0] || (theirs.length > 1 ? vf[0] : '') || '', lang);
   if (saving && !asksWho(list, text)) return plainOut({ reply: `${saving.reply}\n${early || L3next(nextFor(group, all, lead), lang)}`, asking: !!deco, chips: (saving.more ? [MORE_SAVE[lang] || MORE_SAVE.en] : []).concat(deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en).slice(0, 4) });
   const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
@@ -266,7 +266,7 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
     if (lang !== 'ta' && /[\u0B80-\u0BFF]/.test(out.reply)) throw new Error('wrong language'); // the app offers "Try again"
   }
   const done = tidy(out, cat, lang, text, history.filter(m => m.role === 'couple').slice(-2).map(m => m.text).join(' ') + ' ' + text, { list, canAsk: !!lead.id, noOwn, asked: requestsOf(lead), focus: now3, lead, open, menus, tip, steps, offer, early, mahal, before: history.map(m => m.text).join(' '), turn: history.filter(m => m.role === 'couple').length });
-  if (deco && done.reply.includes(deco.q)) { done.chips = deco.chips; done.asking = true; }
+  if (deco && done.reply.includes(deco.q)) { done.chips = deco.chips; done.asking = true; done.ask = deco.q; }
   return done;
 };
 
@@ -330,7 +330,7 @@ const chat = async (req, env, ctx) => {
     if (l2 && out.intent !== 'person') await env.DB.prepare('UPDATE leads SET status=? WHERE id=?').bind(temp(l2), lead.id).run();
   })());
   const f = out.facts;
-  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', human: out.human, story: out.story, offer: out.offer || undefined, asking: out.asking || undefined, wants: out.wants || undefined, quote: out.quote || undefined, menus: out.menus, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
+  return J({ reply: out.reply, services: out.services, functions: out.functions, chips: out.chips, intent: out.intent || 'none', human: out.human, story: out.story, offer: out.offer || undefined, asking: out.asking || undefined, ask: out.ask, wants: out.wants || undefined, quote: out.quote || undefined, menus: out.menus, lang, request: asked || undefined, safety: out.safety && out.safety !== 'none' ? out.safety : undefined, id: saved.meta?.last_row_id, facts: { name: f.name || '', wedding_date: f.wedding_date || '', budget: f.budget || '' } });
 };
 
 /* a quotation request: kept on the couple, shown in the owner's inbox, with one reminder to send the quotation */
