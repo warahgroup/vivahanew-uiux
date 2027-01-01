@@ -7,6 +7,7 @@ import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vend
 import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
 import { photoAsk, photoOpen, photoTap, photoLang } from './photo.js';
+import { foodAsk, talkTap, talkOpen, talkBrief, talkLang, isCake, notHappy, isGarland, headsSaid } from './talks.js';
 import { decorAsk, decorTap, decorOpen, decorFn, needsBrief, alsoNeeds, tapLang } from './decor.js';
 import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, firstBook, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
 import { hints } from './know.js';
@@ -68,7 +69,7 @@ const catalogueBrief = (c, focus = []) => {
   const v = c.vendor || {};
   const live = (c.services || []).filter(s => !s.hidden), full = live.filter(s => focus.includes(s.group));
   const names = (c.groups || []).map(g => `${g.name}: ${live.filter(s => s.group === g.id).map(s => `${s.id} ${s.name}`).join(', ')}`).join('\n');
-  const more = full.map(s => `${s.id} | ${s.name} | ₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''} | ${s.photos?.length ? s.photos.length + ' photos' : 'no photos yet'} | ${s.blurb}`).join('\n');
+  const more = full.map(s => `${s.id} | ${s.name} | ${globalThis.V?.noPrice?.(s) ? 'price only from the Vivaha team' : `₹${Math.round(s.lo * 1000)}-${Math.round(s.hi * 1000)} ${s.unit || ''}`} | ${s.photos?.length ? s.photos.length + ' photos' : 'no photos yet'} | ${s.blurb}`).join('\n');
   const fn = (c.functions || []).filter(f => !f.hidden).map(f => `${f.id} | ${f.name} (${f.sub}) | ${f.when} | ${f.desc}`).join('\n');
   return `APP: Vivaha. City: ${v.city || ''}. Serves: ${v.area || ''}. Meetings: ${(v.meetDays || []).join(', ')} at ${(v.meetSlots || []).join(', ')}; places: ${(v.meetPlaces || []).join(', ')}. 
 SERVICES (id then name, by group):\n${names}
@@ -239,7 +240,7 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   const mahal = lead.id ? newMahal(text, lang, { halls: cat?.halls || [], hall: lead.hall, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', prev: theirs.at(-2) || '' }) : null;
   if (mahal?.sorry) return plainOut({ reply: mahal.sorry });
   if (mahal?.ask) return plainOut({ reply: mahal.ask, facts: { hall: mahal.name }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
-  let early = lead.id ? (turns < 11 && askDistrict(lead.hall, cat?.halls || [], all, lang)) || askEarly(lead, turns, all, lang) : '';
+  let early = lead.id ? (turns < 11 && askDistrict(lead.hall, cat?.halls || [], all, lang)) || askEarly(theirs.some(headsSaid) ? { ...lead, guests: lead.guests || 'said' } : lead, turns, all, lang) : '';
   const first = firstBook(text, lang); if (first) return plainOut({ reply: keepGoing(first, early, nextFor('', all, lead), lang), chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
   if (mahal?.only) return plainOut({ mahal: mahal.add, facts: { hall: mahal.add }, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, reply: keepGoing(mahal.reply, early, nextFor('decor', all, lead), lang) });
   const focus = groupsFor(history.filter(m => m.role === 'couple').slice(-3).map(m => m.text).join(' ') + ' ' + text), list = await loadVendors(env), noOwn = globalThis.V.steppedBack(requestsOf(lead), list) && !/sivam|சிவம்/i.test(text);
@@ -247,25 +248,30 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   const menus = pickMenus(text, history.slice(0, -1).filter(m => m.role === 'couple').at(-1)?.text || '');
   /* names only once they ask who does it. It stays open for the next questions on the same thing: they asked just before, or opened "Who can do this" */
   const near = (gs) => !now3.length || gs.some(g => now3.includes(g)), open = asksWho(list, text) || (!!whoFor && near([whoFor])) || history.slice(0, -1).filter(m => m.role === 'couple').slice(-2).some(m => asksWho(list, m.text) && near(vendorFocus(list, groupsFor(m.text), m.text)));
+  const help = lead.id ? notHappy(text, { garland: isGarland(recent), lang }) : '';
+  if (help) return plainOut({ reply: help, quote: true, chips: [...(DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en)].reverse() });
   /* photography has no samples yet: explained in words, then their budget is asked once (photo.js) */
   const lastOurs = history.filter(m => m.role !== 'couple').at(-1)?.text || '', photoSvc = (cat?.services || []).find(s => s.id === 'photo-0' && (s.photos || []).length), paid = lead.id ? photoTap({ text, last: lastOurs, lang }) : null;
   if (paid) return plainOut({ reply: keepGoing(paid.reply, '', nextFor('photo', all, lead), lang), services: ['photo-0'], facts: paid.facts, wants: paid.wants, quote: true, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
   const pic = lead.id && !asksWho(list, text) ? photoAsk({ about: now3[0] === 'photo', all, liked: (parse(lead.facts, {}).likes || []).join(', '), lang }) : null, words = photoOpen(text, pic, lang);
   if (words) return plainOut({ ...words, services: photoSvc ? ['photo-0'] : [], chips: pic.chips, asking: true, ask: pic.q });
   /* decoration: a few easy questions after the photos, one at a time (decor.js) */
-  const kf = parse(lead.facts, {}), deco = pic || (lead.id && !asksWho(list, text) ? decorAsk({ text, theirs, all, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', group: now3[0] || '', liked: [...(kf.likes || []), ...(kf.avoid || []).map(a => 'no ' + a)].join(', '), lang }) : null);
-  const tapIn = lead.id ? decorTap({ text, theirs, next: deco, lang }) : null, also = tapIn?.done ? alsoNeeds(theirs, cat, lang) : null; if (deco) early = deco.q;
+  const kf = parse(lead.facts, {}), likedAll = [...(kf.likes || []), ...(kf.avoid || []).map(a => 'no ' + a)].join(', '),
+    dish = lead.id && !pic && !asksWho(list, text) ? foodAsk({ text, theirs, all, last: lastOurs, group: now3[0] || '', liked: likedAll, guests: lead.guests, lang }) : null, deco = pic || dish || (lead.id && !asksWho(list, text) ? decorAsk({ text, theirs, all, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', group: now3[0] || '', liked: likedAll, lang }) : null);
+  const tapIn = lead.id ? decorTap({ text, theirs, next: deco, lang }) || talkTap({ text, theirs, next: deco, lang }) : null, also = tapIn?.done ? alsoNeeds(theirs, cat, lang) : null; if (deco) early = deco.q;
   if (tapIn) return plainOut({ reply: tapIn.stop ? tapIn.reply : tapIn.done || !deco ? keepGoing(tapIn.reply, also?.q || early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : also ? also.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, ask: deco?.q, quote: !!tapIn.done, wants: tapIn.wants });
+  const talk = lead.id ? talkOpen({ text, all, next: dish, who: asksWho(list, text), price: ASKS_PRICE.test(text), lang }) : null;
+  if (talk) return plainOut({ reply: talk.ask ? `${talk.reply} ${talk.ask.q}` : keepGoing(talk.reply, '', nextFor(now3[0] || '', all, lead), lang), services: talk.services, menus: talk.menus ? menus || pickMenus('wedding menu') : undefined, quote: !!talk.quote, asking: !!talk.ask, ask: talk.ask?.q, chips: talk.ask ? talk.ask.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
   const opens = decorOpen(text, deco, lang); if (opens) return plainOut({ ...opens, chips: deco.chips, asking: true, ask: deco.q });
   const group = now3[0] || vf[0] || '', saving = saveTips(text, all, now3[0] || (theirs.length > 1 ? vf[0] : '') || '', lang);
   if (saving && !asksWho(list, text)) return plainOut({ reply: `${saving.reply}\n${early || L3next(nextFor(group, all, lead), lang)}`, asking: !!deco, chips: (saving.more ? [MORE_SAVE[lang] || MORE_SAVE.en] : []).concat(deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en).slice(0, 4) });
-  const tip = pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), oneDay: ['engagement', 'reception'].includes(decorFn(theirs)), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
+  const tip = isCake(text) ? '' : pickTip(text, all, group, lang, { price: ASKS_PRICE.test(text), oneDay: ['engagement', 'reception'].includes(decorFn(theirs)), who: asksWho(list, text), last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', turns: history.slice(0, -1).filter(m => m.role === 'couple' && vendorFocus(list, groupsFor(m.text), m.text).includes(group)).length });
   const steps = deco ? [{ q: { en: deco.q, [lang]: deco.q } }] : nextFor(group, `${all} ${factsLine(lead.facts)} ${planLine(lead.plan)} ${requestsOf(lead).map(r => r.name).join(' ')}`, lead);
   const offer = lead.id ? offerStory(lang, turns, all) : '';
   /* checked facts for this question, written by hand (know.js) */
   const known = hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text), factsBrief = known && `CHECKED FACTS for this question. Use what fits, in your own short words; don't contradict them:\n${known}`;
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
-  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), needsBrief(theirs, cat), factsBrief, guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), talkBrief(text), needsBrief(theirs, cat), factsBrief, guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
@@ -297,7 +303,7 @@ const alertOwner = (env, ctx, lead) => ctx.waitUntil((async () => { if (await al
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
-  const tapped = tapLang(text) || photoLang(text); let lang = tapped || detectLang(text);
+  const tapped = tapLang(text) || photoLang(text) || talkLang(text); let lang = tapped || detectLang(text);
   const cat0 = await getCatalogue(env), extra = await newMahals(env), cat = cat0 && { ...cat0, halls: (cat0.halls || []).concat(extra.filter(h => !(cat0.halls || []).some(x => x.name.toLowerCase() === h.name.toLowerCase())).map(h => ({ ...h, town: 'Thanjavur district', isNew: true }))) }, whoGroup = (cat0?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
   if (!(await allow(env, 'ip:' + ip(req), 60, 60))) return slow();
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple

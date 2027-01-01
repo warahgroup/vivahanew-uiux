@@ -39,7 +39,7 @@ const FIRST = /\bbook\w*\b.{0,20}\bfirst\b|\bfirst\b.{0,12}\bbook|(mudhalla|mudh
 export const firstBook = (text, lang) => FIRST.test(text) && /\b(what|which|edhu|edha|enna|endha)\b|எதை|எது|என்ன/i.test(text) ? bareTip(L3(GENERAL.find(t => t.id === 'first'), lang)).replace(/^\p{Ll}/u, c => c.toUpperCase()) : '';
 /* one fact at a time, each only once in a chat: when they touch on it, when they ask the price, or once they have stayed with the subject */
 export const pickTip = (text, before, group, lang, { price = false, turns = 0, who = false, last = '', oneDay = false } = {}) => {
-  const left = TIPS.filter(t => (t.group.test(group || '') || GENERAL.includes(t)) && !told(t, before) && !(oneDay && ['days', 'samebase'].includes(t.id)) && !(who && SAVINGS.includes(t) && !/\\bwho\\b/.test(t.hint.source))), t = left.find(t => t.hint.test(text)) || (price || (turns > 1 && !who && !/Good to know: |Oru vishayam: |ஒரு தகவல்: /.test(last)) ? left.find(t => t.cost && t.group.test(group || '')) : null);
+  const left = TIPS.filter(t => (t.group.test(group || '') || GENERAL.includes(t)) && !told(t, before) && !(oneDay && ['days', 'samebase'].includes(t.id)) && !(who && SAVINGS.includes(t) && !/\\bwho\\b/.test(t.hint.source))), t = left.find(t => t.hint.test(text)) || (price || ((turns > 1 || group === 'food') && !who && !/Good to know: |Oru vishayam: |ஒரு தகவல்: /.test(last)) ? left.find(t => t.cost && t.group.test(group || '')) : null);
   return t ? L3(t, lang) : '';
 };
 

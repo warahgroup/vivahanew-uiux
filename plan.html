@@ -70,7 +70,7 @@
   card.innerHTML = `<h1>${p.n ? esc(p.n) + '’s' : 'Our'} wedding plan</h1><div class="orn">✦ ✿ ✦</div>
     <div class="facts"><div class="f"><small>Date</small><b>${esc(when)}</b>${left ? `<em>${left}</em>` : ''}</div><div class="f"><small>Mahal</small><b>${esc(p.h || 'Not set')}</b></div>${p.g ? `<div class="f"><small>Guests</small><b>About ${esc(p.g)}</b></div>` : ''}${p.b ? `<div class="f"><small>Budget</small><b>${esc(p.b)}</b></div>` : ''}${(p.f || []).length ? `<div class="f"><small>Functions</small><b>${p.f.length}</b></div>` : ''}</div>
     ${(p.f || []).length ? `<h2>Functions</h2><div class="pills">${p.f.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
-    <h2>Saved ideas</h2>${items.length ? items.map(x => `<div class="row"><span>${esc(x[0])}</span><span>${k(+x[1] || 0)}–${k(+x[2] || 0)}</span></div>`).join('') + `<div class="tot"><span>Estimated total</span><b>${money(lo * 1000)} to ${money(hi * 1000)}</b></div>` : '<p class="empty">Nothing saved yet.</p>'}
+    <h2>Saved ideas</h2>${items.length ? items.map(x => `<div class="row"><span>${esc(x[0])}</span><span>${+x[2] ? k(+x[1] || 0) + '–' + k(+x[2]) : 'On request'}</span></div>`).join('') + `<div class="tot"><span>Estimated total</span><b>${money(lo * 1000)} to ${money(hi * 1000)}</b></div>` : '<p class="empty">Nothing saved yet.</p>'}
     <p class="note">Prices are market ranges, final quote after meeting.</p>`;
 })();
 </script>

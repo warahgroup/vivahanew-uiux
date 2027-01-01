@@ -3,7 +3,7 @@
 import { tipText } from './guide.js';
 const L3 = (o, lang) => o[lang] || o.en, LANGS = ['en', 'tanglish', 'ta'];
 /* a tap: [button, reply], each [English, Tanglish, Tamil]; like / avoid = what the owner sees in the admin; svc = whose photos to show */
-const tap = (label, reply, more = {}) => ({ label: { en: label[0], tanglish: label[1], ta: label[2] }, reply: typeof reply === 'string' ? reply : { en: reply[0], tanglish: reply[1], ta: reply[2] }, ...more });
+export const tap = (label, reply, more = {}) => ({ label: { en: label[0], tanglish: label[1], ta: label[2] }, reply: typeof reply === 'string' ? reply : { en: reply[0], tanglish: reply[1], ta: reply[2] }, ...more });
 const WED = ['wedding', 'both'], PARTY = ['engagement', 'reception'];
 const ASK = [
   { id: 'fn', known: /$^/,
@@ -48,7 +48,8 @@ const ASK = [
       tap(['Artificial flowers', 'Artificial flowers podhum', 'செயற்கைப் பூக்கள்'], 'flowers', { like: 'artificial flowers' }),
       tap(['A mix of both', 'Rendum mix ah venum', 'இரண்டும் கலந்து'], ['A nice middle way: real flowers where people come close, like the manavarai, and artificial ones high up and at the back.', 'Nalla idea: aalunga pakkathula vara manavarai maadhiri edathula original flowers, mela um pinnadi um artificial flowers.', 'நல்ல யோசனை: மணவறை போல அருகில் வரும் இடத்தில் உண்மையான பூக்கள், மேலேயும் பின்னாலும் செயற்கைப் பூக்கள்.'], { like: 'mix of real and artificial flowers', sum: { en: 'a mix of real and artificial flowers', tanglish: 'original um artificial um mix aana flowers', ta: 'உண்மையான, செயற்கைப் பூக்கள் கலந்து' } })] }
 ];
-const STOP = { en: 'Enough questions', tanglish: 'Kelvi podhum', ta: 'கேள்விகள் போதும்' }, ENOUGH = /enough questions|stop asking|(too many|no more) questions|k[ea]lvi (podhum|podum|vendaam?)|கேள்வி\S* (போதும்|வேண்டாம்)/i;
+export const STOP = { en: 'Enough questions', tanglish: 'Kelvi podhum', ta: 'கேள்விகள் போதும்' };
+export const ENOUGH = /enough questions|stop asking|(too many|no more) questions|k[ea]lvi (podhum|podum|vendaam?)|கேள்வி\S* (போதும்|வேண்டாம்)/i;
 const OKAY = { en: 'Sure, no more questions 🌸 Ask me anything, any time.', tanglish: 'Seri, kelvi podhum 🌸 Ungaluku enna venumo eppo venaalum kelunga.', ta: 'சரி, கேள்விகள் போதும் 🌸 உங்களுக்கு என்ன வேண்டுமோ எப்போது வேண்டுமானாலும் கேளுங்கள்.' };
 const SUM = { en: (x) => `So your decoration is: ${x}. For the price, send a quotation request, and the Vivaha team will give it to you 🌸`, tanglish: (x) => `Appo unga decoration: ${x}. Price ku quotation request anuppunga, Vivaha team solluvaanga 🌸`, ta: (x) => `அப்படியென்றால் உங்கள் அலங்காரம்: ${x}. விலைக்கு கொட்டேஷன் கோரிக்கை அனுப்புங்கள், Vivaha குழு சொல்லும் 🌸` };
 const DECOR = /decor|\bstage|backdrop|mandap(?!am)|manavarai|entrance|\barch\b|medai|அலங்கார|மேடை|மணவறை|டெக்கர|நுழைவு/i, OTHER = /haldi|nalangu|mehendi|\bcar\b|\bhome\b|first night|\broom\b|balloon|plate|birthday|ஹல்தி|நலங்கு|மெஹந்தி|கார்|வீட்டு/i;
@@ -69,7 +70,7 @@ export const decorOpen = (text, next, lang) => next?.id === 'fn' && text.trim().
 /* the next question for them, or null. theirs = all they wrote, all = the whole chat, last = our last message, group = what this message is about */
 export const decorAsk = ({ text, theirs, all, last, group, liked = '', lang }) => {
   const mine = theirs.join(' \n ') + ' ' + liked, going = ASK.some(a => wasAsked(a, last)) && ['', 'decor', 'flowers'].includes(group);
-  if (ENOUGH.test(mine) || !(going || (DECOR.test(text) && !OTHER.test(text)))) return null;
+  if (ENOUGH.test(mine) || !(going || (DECOR.test(text) && !/\bcakes?\b|கேக்/i.test(text) && !OTHER.test(text)))) return null;
   const fn = decorFn(theirs); if (fn === 'other') return null;
   const a = ASK.find(a => (a.id === 'fn' ? !fn : !a.for || a.for.includes(fn)) && !a.known.test(mine) && !wasAsked(a, all)); if (!a) return null;
   return { id: a.id, q: L3(a.half && a.half.test(mine) ? a.q2 : a.q, lang), chips: a.taps.map(t => L3(t.label, lang)).concat(L3(STOP, lang)).slice(0, 4) };

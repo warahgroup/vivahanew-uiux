@@ -92,7 +92,7 @@ test('the whole chat, with a pretend AI', async (t) => {
   const n0 = sent.length; next = [new Response('{}', { status: 429 })]; a = await ask('romba nalla idea sollunga'); assert.equal(a.error, 'ai'); assert.equal(sent.length, n0 + 1); // no small model for Tanglish
   const before = sent.length; a = await ask('I want to end my life'); assert.equal(sent.length, before); assert.match(a.reply, /14416/); assert.deepEqual(a.chips, []);
 
-  next = [new DOMException('slow', 'TimeoutError'), { reply: 'Backup answer here.', chips: [] }]; a = await ask('which food is nice'); assert.equal(main(a.reply), 'Backup answer here.');
+  next = [new DOMException('slow', 'TimeoutError'), { reply: 'Backup answer here.', chips: [] }]; a = await ask('which food is nice'); assert.match(a.reply, /^Backup answer here\./);
   assert.notEqual(sent.at(-1).model, sent.at(-2).model);
 
   next = ['{"reply": "Mango leaves bring good luck.", "services": ["decor-9"']; a = await ask('thoranam why'); assert.equal(main(a.reply), 'Mango leaves bring good luck.');
@@ -391,4 +391,25 @@ test('a new phone number replaces the old one everywhere the owner looks', async
   const n = (await admin('/leads/' + id)).messages.length; await set('+919123456789'); assert.equal((await admin('/leads/' + id)).messages.length, n); // same number again: nothing new
   await app.call('/human', { lead: id, name: 'Priya', phone: '9000000003', need: 'help', prefer: 'Call' }); s = await all(); assert.doesNotMatch(s, /9123456789/); assert.match(s, /9000000003/); // changed in a form
   const other = 'couple-other'; await app.call('/session/' + other, { phone: '9000000004' }, 'PATCH'); assert.match(JSON.stringify(await admin('/leads/' + other)), /Added their WhatsApp number · 9000000004/); assert.doesNotMatch(await all(), /couple-other.*9000000003.*couple-other/);
+});
+
+test('catering, garlands, cake, and someone who is not happy with what they see', async () => {
+  const app = await makeApp({ GROK_API: 'gsk_test' }); let calls = 0; const real = globalThis.fetch;
+  globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: 'AI words.', chips: [] }) } }] })); };
+  const say = async (lead, text) => { const r = await app.call('/chat', { lead, text, lang: 'en' }); if (process.env.SHOW) console.log('>', text, '\n ', r.reply, (r.services || []).join(), JSON.stringify(r.chips), r.wants || '', r.menus ? 'MENUS' : ''); return r; };
+  try {
+    let a = await say('food-talk-1', 'I want to talk about catering'); assert.match(a.reply, /veg, non-veg or both\?$/); assert.ok(a.menus);
+    for (let i = 0; i < 4; i++) { const q = a.reply.match(/\?/g); assert.equal(q.length, 1, a.reply); a = await say('food-talk-1', a.chips[i % 2]); }
+    assert.match(a.reply, /So your food is: .*quotation request/); assert.match(a.wants, /food/); assert.equal(calls, 0);
+    a = await say('food-talk-2', 'saapadu pathi sollunga'); a = await say('food-talk-2', 'Veg mattum'); assert.match(a.reply, /Sumaar evlo per/); a = await say('food-talk-2', 'Kelvi podhum'); assert.doesNotMatch(a.reply, /Ilai saapadu ah/);
+    a = await say('garland-1', 'I want garlands'); assert.deepEqual(a.services, ['flowers-0']); assert.match(a.reply, /These are our garlands.*WhatsApp/);
+    a = await say('garland-1', 'I am not satisfied with these'); assert.match(a.reply, /Their help is completely free.*WhatsApp/); assert.match(a.chips[0], /real person/);
+    a = await say('garland-2', 'மாலை வேண்டும்'); assert.match(a.reply, /மாலை டிசைன்/);
+    a = await say('cake-1', 'wedding cake venum'); assert.match(a.reply, /eggless ah\?$/); a = await say('cake-1', 'Eggless cake venum'); assert.match(a.reply, /order kudupaanga/); assert.equal(a.wants, 'eggless wedding cake');
+    a = await say('cake-2', 'who makes the wedding cake?'); assert.match(a.reply, /Vivaha team will arrange the baker/); assert.doesNotMatch(a.reply, /local/i); a = await say('cake-2', 'how much is the cake?'); assert.doesNotMatch(a.reply, /₹|\d{3}/);
+    for (const t of ['idhu pidikala', 'edhuvum pudikala', 'I don’t like these photos', 'எதுவும் பிடிக்கவில்லை', 'none of these']) { a = await say('sad-' + t.length + 'xxxx', t); assert.match(a.reply, /free|இலவசம்/, t); assert.doesNotMatch(a.reply, /service is free/); }
+    assert.equal(calls, 0);
+    assert.equal(nameIds('Nalla choice. Inga irukura service id la card la paarunga. Stage super.', []), 'Nalla choice. Stage super.'); assert.equal(V.priceOf({ name: 'Wedding cake', lo: 5, hi: 25 }), 'Price on request');
+    a = await say('sad-other1', 'I don’t like artificial flowers'); assert.doesNotMatch(a.reply, /completely free/);
+  } finally { globalThis.fetch = real; }
 });

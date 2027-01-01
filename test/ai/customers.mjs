@@ -137,6 +137,15 @@ export const customers = [
     ['₹50,000 kulla', 'notes it, quotation request'],
     ['Reception ku enna ellam venum?', 'suggests from the reception list'],
     ['Drone venuma?', 'answers, does not ask the budget again']] },
+  { id: 'dish', who: 'Food, garlands, cake, not happy (mixed)', lang: 'mixed', turns: [
+    ['Kalyana saapadu pathi sollunga', 'menus, then veg or non-veg, no AI'],
+    ['Inga nalla live counter edhu vekkalam?', 'suggests counters, a saving tip, then one food question'],
+    ['yaaru best caterer?', 'quotation request to the Vivaha team'],
+    ['I want garlands', 'our photos, or their photo on WhatsApp, no AI'],
+    ['How heavy is a garland usually?', 'plain answer, no vendor, no price'],
+    ['Wedding cake venum', 'home-made, egg or eggless, no AI'],
+    ['Chocolate flavour cake kidaikkuma?', 'the team talks to the baker, no name, no price'],
+    ['idhu enaku pidikala', 'the Vivaha team helps, free, no AI']] },
   { id: 'save', who: 'Saving money and a new mahal (mixed)', lang: 'mixed', turns: [
     ['Photography la edhavadhu loophole irukka, kasu kammi panna?', 'three saving tips, no AI call'],
     ['Wedding is at Sree Devi Mahal', 'asks if it is in Thanjavur district'],

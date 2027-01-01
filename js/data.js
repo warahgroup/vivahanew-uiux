@@ -167,7 +167,9 @@ V.fmtPrice = (lo, hi, unit) => {
   const f = n => n >= 100 ? '₹' + (n / 100).toFixed(n % 100 ? 1 : 0) + 'L' : n >= 1 ? '₹' + n + 'k' : '₹' + Math.round(n * 1000);
   return f(lo) + ' to ' + f(hi) + (unit ? ' ' + unit : '');
 };
-V.priceOf = (s, unit = true) => s.ours && V.vendor && V.vendor.showPrices === false ? 'Exact price at a free meeting' : V.fmtPrice(s.lo, s.hi, unit ? s.unit : '');
+/* the cake is made to order: the Vivaha team gives its price, the app shows none */
+V.noPrice = (s) => s.name === 'Wedding cake';
+V.priceOf = (s, unit = true) => V.noPrice(s) ? 'Price on request' : s.ours && V.vendor && V.vendor.showPrices === false ? 'Exact price at a free meeting' : V.fmtPrice(s.lo, s.hi, unit ? s.unit : '');
 V.svc = name => V.services.find(s => s.name.toLowerCase().startsWith(name.toLowerCase()));
 
 /* Customise options per item we sell (others get a generic set) */
