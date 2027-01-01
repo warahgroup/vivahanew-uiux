@@ -6,7 +6,8 @@ import { detectLang, tooShort, langRule, wrongLang } from './lang.js';
 import { loadVendors, publicVendors, saveVendor, deleteVendor, vendorFocus, vendorBrief, cleanRequest, requestsOf, requestLine, addRequest, fitReply, fullNames, fairAnswer, photoWish, whoAnswer, ownTeam, askWhere, nobodyYet, rightService, nameIds, asksWho, namesOf, teachFirst, nonVeg, sendRequest, TALKS_QUOTE } from './vendors.js';
 import { mahalBrief, newMahal, askDistrict, askMahal, placed, trueCount } from './mahals.js';
 import { pickMenus, menuBrief } from './menus.js';
-import { decorAsk, decorTap, decorOpen, tapLang } from './decor.js';
+import { photoAsk, photoOpen, photoTap, photoLang } from './photo.js';
+import { decorAsk, decorTap, decorOpen, needsBrief, alsoNeeds, tapLang } from './decor.js';
 import { pickTip, nextFor, guideBrief, splitAsk, keepGoing, askHuman, askEarly, firstBook, saveTips, MORE_SAVE, offerStory, tellStory } from './guide.js';
 import { hints } from './know.js';
 import { dealOf, dealStep, openQuote, sayYes, typedPhone, countDue } from './deals.js';
@@ -246,10 +247,15 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   const menus = pickMenus(text, history.slice(0, -1).filter(m => m.role === 'couple').at(-1)?.text || '');
   /* names only once they ask who does it. It stays open for the next questions on the same thing: they asked just before, or opened "Who can do this" */
   const near = (gs) => !now3.length || gs.some(g => now3.includes(g)), open = asksWho(list, text) || (!!whoFor && near([whoFor])) || history.slice(0, -1).filter(m => m.role === 'couple').slice(-2).some(m => asksWho(list, m.text) && near(vendorFocus(list, groupsFor(m.text), m.text)));
+  /* photography has no samples yet: explained in words, then their budget is asked once (photo.js) */
+  const lastOurs = history.filter(m => m.role !== 'couple').at(-1)?.text || '', photoSvc = (cat?.services || []).find(s => s.id === 'photo-0' && (s.photos || []).length), paid = lead.id ? photoTap({ text, last: lastOurs, lang }) : null;
+  if (paid) return plainOut({ reply: keepGoing(paid.reply, '', nextFor('photo', all, lead), lang), services: ['photo-0'], facts: paid.facts, wants: paid.wants, quote: true, chips: DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en });
+  const pic = lead.id && !asksWho(list, text) ? photoAsk({ about: now3[0] === 'photo', all, liked: (parse(lead.facts, {}).likes || []).join(', '), lang }) : null, words = photoOpen(text, pic, lang);
+  if (words) return plainOut({ ...words, services: photoSvc ? ['photo-0'] : [], chips: pic.chips, asking: true, ask: pic.q });
   /* decoration: a few easy questions after the photos, one at a time (decor.js) */
-  const kf = parse(lead.facts, {}), deco = lead.id && !asksWho(list, text) ? decorAsk({ text, theirs, all, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', group: now3[0] || '', liked: [...(kf.likes || []), ...(kf.avoid || []).map(a => 'no ' + a)].join(', '), lang }) : null;
-  const tapIn = lead.id ? decorTap({ text, theirs, next: deco, lang }) : null; if (deco) early = deco.q;
-  if (tapIn) return plainOut({ reply: tapIn.done || !deco ? keepGoing(tapIn.reply, early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, ask: deco?.q, quote: !!tapIn.done, wants: tapIn.wants });
+  const kf = parse(lead.facts, {}), deco = pic || (lead.id && !asksWho(list, text) ? decorAsk({ text, theirs, all, last: history.filter(m => m.role !== 'couple').at(-1)?.text || '', group: now3[0] || '', liked: [...(kf.likes || []), ...(kf.avoid || []).map(a => 'no ' + a)].join(', '), lang }) : null);
+  const tapIn = lead.id ? decorTap({ text, theirs, next: deco, lang }) : null, also = tapIn?.done ? alsoNeeds(theirs, cat, lang) : null; if (deco) early = deco.q;
+  if (tapIn) return plainOut({ reply: tapIn.done || !deco ? keepGoing(tapIn.reply, also?.q || early, nextFor('', all, lead), lang) : `${tapIn.reply} ${deco.q}`, services: tapIn.services.filter(id => (cat?.services || []).some(s => s.id === id)), facts: tapIn.facts, chips: deco ? deco.chips : also ? also.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en, asking: !!deco, ask: deco?.q, quote: !!tapIn.done, wants: tapIn.wants });
   const opens = decorOpen(text, deco, lang); if (opens) return plainOut({ ...opens, chips: deco.chips, asking: true, ask: deco.q });
   const group = now3[0] || vf[0] || '', saving = saveTips(text, all, now3[0] || (theirs.length > 1 ? vf[0] : '') || '', lang);
   if (saving && !asksWho(list, text)) return plainOut({ reply: `${saving.reply}\n${early || L3next(nextFor(group, all, lead), lang)}`, asking: !!deco, chips: (saving.more ? [MORE_SAVE[lang] || MORE_SAVE.en] : []).concat(deco ? deco.chips : DEFAULT_CHIPS[lang] || DEFAULT_CHIPS.en).slice(0, 4) });
@@ -259,7 +265,7 @@ const answer = async (env, cat, lead, lang, text, history, whoFor = '') => {
   /* checked facts for this question, written by hand (know.js) */
   const known = hints(text, lang, history.filter(m => m.role === 'couple').at(-2)?.text), factsBrief = known && `CHECKED FACTS for this question. Use what fits, in your own short words; don't contradict them:\n${known}`;
   /* vendorFocus also reads Tamil script, so the service list matches what they asked about */
-  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), factsBrief, guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
+  const system = SYSTEM(cat, lead, lang, [...new Set([...now3, ...focus])], text, [vendorBrief(list, cat?.services || [], vf, noOwn, open), menuBrief(menus), needsBrief(theirs, cat), factsBrief, guideBrief(steps, tip)].filter(Boolean).join('\n\n'), recent);
   let out = readJSON(await askAI(env, system, history, lang));
   if (!KINDS.includes(out.safety) && (!out.reply.trim() || wrongLang(out.reply, lang))) {
     try { const again = readJSON(await askAI(env, system + `\nYour last try was empty or in the wrong language. Write "reply" and "chips" ONLY in ${lang === 'ta' ? 'Tamil script' : lang === 'tanglish' ? 'Tanglish: Tamil words in English letters' : 'English letters'}.`, history, lang)); if (again.reply && !wrongLang(again.reply, lang)) out = again; } catch (e) { console.log('second try', e.message); }
@@ -291,7 +297,7 @@ const alertOwner = (env, ctx, lead) => ctx.waitUntil((async () => { if (await al
 const chat = async (req, env, ctx) => {
   const b = await req.json().catch(() => ({}));
   const text = clip(b.text, 1000).trim(); if (!text) return bad('empty message');
-  let lang = tapLang(text) || detectLang(text);
+  const tapped = tapLang(text) || photoLang(text); let lang = tapped || detectLang(text);
   const cat0 = await getCatalogue(env), extra = await newMahals(env), cat = cat0 && { ...cat0, halls: (cat0.halls || []).concat(extra.filter(h => !(cat0.halls || []).some(x => x.name.toLowerCase() === h.name.toLowerCase())).map(h => ({ ...h, town: 'Thanjavur district', isNew: true }))) }, whoGroup = (cat0?.groups || []).some(g => g.id === b.who) ? b.who : ''; // the "Who can do this" list they opened last
   if (!(await allow(env, 'ip:' + ip(req), 60, 60))) return slow();
   if (b.whisper) { // anonymous: answered, counted, never linked to the couple
@@ -300,7 +306,7 @@ const chat = async (req, env, ctx) => {
     return J({ reply: out.reply, services: out.services || [], functions: out.functions || [], chips: out.chips || [], intent: 'none', human: out.human, quote: out.quote, menus: out.menus, lang, whisper: true });
   }
   const lead = await ensureLead(env, b.lead); if (!lead) return bad('bad lead id');
-  if (lang === 'en' && lead.lang && !tapLang(text) && tooShort(text)) lang = lead.lang; // "yes", "400": our own lines stay in the language of the chat
+  if (lang === 'en' && lead.lang && !tapped && tooShort(text)) lang = lead.lang; // "yes", "400": our own lines stay in the language of the chat
   if (!(await allow(env, 'chat:' + lead.id, 15, 60))) return slow();
   const asksPrice = PRICE_Q.test(text) ? 1 : 0;
   const lastMsg = b.retry ? await env.DB.prepare("SELECT role, text FROM messages WHERE lead_id=? AND role IN ('couple','ai','team') ORDER BY id DESC LIMIT 1").bind(lead.id).first() : null;

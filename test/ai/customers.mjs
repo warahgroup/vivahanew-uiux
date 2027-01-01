@@ -132,6 +132,11 @@ export const customers = [
     ['What colour goes with a green saree?', 'answers the colour, then the next question once'],
     ['How much will it cost?', 'quotation request'],
     ['Kelvi podhum', 'stops asking']] },
+  { id: 'pictalk', who: 'Photography without samples (mixed)', lang: 'mixed', turns: [
+    ['Photography pathi sollunga', 'explains in words, asks the budget, no AI'],
+    ['₹50,000 kulla', 'notes it, quotation request'],
+    ['Reception ku enna ellam venum?', 'suggests from the reception list'],
+    ['Drone venuma?', 'answers, does not ask the budget again']] },
   { id: 'save', who: 'Saving money and a new mahal (mixed)', lang: 'mixed', turns: [
     ['Photography la edhavadhu loophole irukka, kasu kammi panna?', 'three saving tips, no AI call'],
     ['Wedding is at Sree Devi Mahal', 'asks if it is in Thanjavur district'],
